@@ -120,6 +120,8 @@ export const strings = {
     pause: 'Pause',
     back: '−10 s',
     backSpoken: 'Back 10 seconds',
+    speed: (speed: string) => `Speed: ${speed}`,
+    speeds: 'Speed',
     playFrom: (sentence: string) => `Play from: ${sentence}`,
     current: (sentence: string) => `Current sentence: ${sentence}`,
     backToCurrent: 'Back to current sentence',

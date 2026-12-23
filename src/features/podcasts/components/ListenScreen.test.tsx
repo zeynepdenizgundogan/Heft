@@ -82,6 +82,19 @@ it('plays from a sentence, and goes back 10 seconds', async () => {
   expect(sound.now().currentTime).toBe(10);
 });
 
+it('changes the speed, and goes on where it was', async () => {
+  await renderApp(data(), '/listen/ep');
+  await press(listen.play);
+  await sound.moveTo(6);
+  await press(listen.speed('1×'));
+  expect(screen.getByRole('radio', { name: '1×' })).toBeChecked();
+  await fireEvent.press(screen.getByRole('radio', { name: '0.75×' }));
+  expect(sound.now()).toMatchObject({ playing: true, currentTime: 6, playbackRate: 0.75 });
+  expect(screen.queryByRole('radio')).toBeNull();
+  await press(listen.speed('0.75×'));
+  expect(screen.getByRole('radio', { name: '0.75×' })).toBeChecked();
+});
+
 it('pauses for a word, saves it with its sentence, and goes on', async () => {
   const stored = data();
   await renderApp(stored, '/listen/ep');

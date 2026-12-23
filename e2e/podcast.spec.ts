@@ -86,6 +86,9 @@ test('an episode is prepared once, then opens and plays without internet', async
   if (browserName === 'chromium') {
     await page.getByRole('button', { name: 'Play from: Das ist der 6. Satz' }).tap();
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await page.getByRole('button', { name: 'Speed: 1×' }).tap();
+    await page.getByRole('radio', { name: '1.5×' }).tap();
+    await expect(page.getByRole('button', { name: 'Speed: 1.5×' })).toBeVisible();
     const next = page.getByRole('button', { name: 'Current sentence: Das ist der 7. Satz' });
     await expect(next).toBeVisible({ timeout: 8000 });
     await page.getByRole('button', { name: 'Pause' }).tap();

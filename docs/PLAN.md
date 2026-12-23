@@ -8,6 +8,7 @@ A phase starts only after the owner has approved the one before it. The app is f
    - Preparing shows its steps, and an error gives the reason and a way to try again
    - Listen offline. The current sentence is marked and the page follows it. Scrolling by hand stops that until the owner taps "Back to current sentence".
    - A small play mark left of each sentence plays from there. Tapping a word pauses and opens the word sheet, and closing it goes on playing.
+   - Five speeds, from 0.5× to 1.5×. An episode always opens at normal speed.
    - English meanings come from a free dictionary where it has the word
    - Podcasts have their own section in the Library tab. Today shows "Continue listening".
    - Only chosen episodes are kept. Deleting one removes its audio and transcript, and saved words stay.

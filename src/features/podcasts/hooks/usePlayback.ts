@@ -19,6 +19,7 @@ export function usePlayback(episode: Episode, uri: string) {
   /** The time to show until the player has reached the target. */
   const [shown, setShown] = useState<number | null>(episode.position);
   const time = shown ?? status.currentTime;
+  const [speed, setSpeed] = useState(1);
 
   const seek = useCallback(
     (seconds: number) => {
@@ -77,6 +78,15 @@ export function usePlayback(episode: Episode, uri: string) {
     };
   }, [player, playFrom]);
 
+  const changeSpeed = useCallback(
+    (next: number) => {
+      // "high" keeps the voice from getting deeper or higher.
+      player.setPlaybackRate(next, 'high');
+      setSpeed(next);
+    },
+    [player],
+  );
+
   const duration = status.duration || (episode.seconds ?? 0);
   return {
     time,
@@ -87,6 +97,8 @@ export function usePlayback(episode: Episode, uri: string) {
     pause: useCallback(() => player.pause(), [player]),
     playFrom,
     interrupt,
+    speed,
+    changeSpeed,
     back: useCallback((seconds: number) => seek(latest.current - seconds), [seek]),
   };
 }

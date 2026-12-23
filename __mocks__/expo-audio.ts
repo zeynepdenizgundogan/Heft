@@ -2,7 +2,7 @@
 import { act } from '@testing-library/react-native';
 import { useSyncExternalStore } from 'react';
 
-const STOPPED = { playing: false, currentTime: 0, duration: 60, error: null };
+const STOPPED = { playing: false, currentTime: 0, duration: 60, error: null, playbackRate: 1 };
 type Status = typeof STOPPED;
 
 let status: Status = STOPPED;
@@ -19,6 +19,7 @@ const player = {
   play: () => update({ playing: true }),
   pause: () => update({ playing: false }),
   seekTo: async (currentTime: number) => update({ currentTime }),
+  setPlaybackRate: (playbackRate: number) => update({ playbackRate }),
   addListener: (_event: string, listener: (status: Status) => void) => {
     listeners.add(listener);
     return { remove: () => listeners.delete(listener) };
