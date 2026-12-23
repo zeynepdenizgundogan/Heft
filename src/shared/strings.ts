@@ -56,7 +56,7 @@ export const strings = {
   },
   sync: {
     busy: 'Checking for changes on your other devices…',
-    done: 'Your words and episodes are the same on all your devices.',
+    done: 'Up to date. Your other devices get your changes when you open Heft there.',
     waiting: 'Not up to date with your other devices. Heft tries again when there is internet.',
     full: 'Heft’s server is full. New episodes stay on this device only. Delete an episode everywhere to make room.',
   },

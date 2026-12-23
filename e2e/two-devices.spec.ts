@@ -19,7 +19,7 @@ test('an episode and a word reach the other device, and are deleted everywhere',
   await expect.poll(() => storage.files.size).toBe(2);
   await phone.goto(`${HOME}/`);
   await phone.getByRole('button', { name: 'Account' }).tap();
-  await expect(phone.getByText('are the same on all your devices')).toBeVisible();
+  await expect(phone.getByText('Up to date.')).toBeVisible();
 
   await fakeServer(tablet, undefined, storage);
   await tablet.goto(`${HOME}/`);
