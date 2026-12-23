@@ -11,6 +11,14 @@ const SENTENCES = Array.from({ length: 60 }, (_, index) => ({
 }));
 const GLOSSARY = { Bahnhof: { word: 'der Bahnhof', meaning: 'train station' } };
 
+// In Playwright's WebKit the fake helper below is skipped once a service worker is active, and the
+// test would talk to the real Hugging Face. So opening offline is tested in Chrome only.
+test.use({
+  serviceWorkers: async ({ browserName }, provide) => {
+    await provide(browserName === 'chromium' ? 'allow' : 'block');
+  },
+});
+
 /** Two minutes of a quiet hum as a WAV file. */
 function hum(): Buffer {
   const rate = 8000;
@@ -90,10 +98,10 @@ test('an episode is prepared once, then opens and plays without internet', async
   await fakeHelper(page);
   await page.goto(`${HOME}/`);
   await prepareEpisode(page);
-  await page.evaluate(() => navigator.serviceWorker.ready);
-
-  // Playwright's WebKit can't cut the connection for a page kept by a service worker.
-  if (browserName === 'chromium') await context.setOffline(true);
+  if (browserName === 'chromium') {
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await context.setOffline(true);
+  }
   await page.goto(`${HOME}/`);
   await page.getByRole('button', { name: /Continue listening/ }).tap();
 
