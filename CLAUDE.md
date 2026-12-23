@@ -39,6 +39,8 @@ Expo's docs may be blocked in cloud sessions. The same pages are at `https://raw
 - A feature reaches another feature only through its `index.ts`. `data/` and `shared/` never import features. Lint enforces both.
 - `src/data/` holds the repository interfaces. Phones use `sqlite/`, the web uses `indexeddb/`, and one test suite (`repositories.test.ts`) covers both. Never use `expo-sqlite` on the web.
 - Web-only code stays in `*.web.ts` files and `public/index.html`.
+- `src/data/podcastHelper/podcastHelper.ts` is the only file that may use `fetch`. Lint enforces it.
+- `tools/make-installable.mjs` and `tools/service-worker.js` make the exported site open offline from the home screen.
 - `server/` is the Python podcast helper, a private Hugging Face Space. It is not part of the app.
 - `content/` is what ships in the app. All of it must be `distributable`.
 
@@ -55,4 +57,6 @@ Expo's docs may be blocked in cloud sessions. The same pages are at `https://raw
 ## Words we use
 
 - **Text**: something to read. **Library**: all texts. **Glossary**: a text's words with their dictionary form and meaning.
+- **Podcast**, **episode**: an episode on this device has its audio and a **transcript**, which is a list of sentences with their times and a glossary.
+- **Podcast helper**: the owner's private Hugging Face Space that prepares episodes.
 - **Saved word**: a word the user kept, with its article, meaning and sentence.

@@ -25,7 +25,7 @@ Later: tapping words in PDFs (the owner's PDFs are probably scans and need a tex
 
 ## How podcasts are prepared
 
-A web page can't run Python, so `server/` does it on Hugging Face's free ZeroGPU hardware. The owner never sees it. Tried with a real 31 minute episode: the free account allows it, it took 33 seconds (15 of them on the GPU, of 5 free minutes a day), and the transcript has no gaps. The owner still has to judge its quality. If it ever stops working, the same Python runs on the owner's Windows computer and the app opens the finished file.
+A web page can't run Python, so `server/` does it on Hugging Face's free ZeroGPU hardware. The owner never sees it. Tried with a real 31 minute episode: the free account allows it, it took 33 seconds (15 of them on the GPU, of 5 free minutes a day), and the transcript has no gaps. The owner read the transcript and is happy with its quality. If it ever stops working, the same Python runs on the owner's Windows computer and the app opens the finished file.
 
 ## If the app is ever sold
 
