@@ -1,12 +1,12 @@
 # Heft
 
-An offline pocket notebook for learning German: read a text, tap a word, save it. Built with Expo (iOS and Android). The web export is only a preview on GitHub Pages.
+An offline pocket notebook for learning German: read a text, tap a word, save it. Built with Expo (iOS and Android). The owner uses the web export on GitHub Pages, added to the home screen of an iPhone and an iPad.
 
 The owner does not write code. Talk to them in Turkish, briefly and in plain words. Everything in the app and the repo is in English.
 
 ## Rules that never change
 
-1. **The app never uses the network.** `fetch`, `XMLHttpRequest` and `WebSocket` are banned in `src/` by lint. No analytics, no remote fonts.
+1. **The app works without the network.** The only exception is the Google Drive sync planned for phase 5, and only when the owner presses Sync. Until then `fetch`, `XMLHttpRequest` and `WebSocket` are banned in `src/` by lint. No analytics, no remote fonts.
 2. **Personal files never enter the repo.** The repo is public. PDF, EPUB, audio and zip files are in `.gitignore`, and CI fails if one is committed.
 3. Every content item has `source`, `license` and `visibility`. `visibility` defaults to `personal`, and only `distributable` content may go into a store build.
 4. The app works fine with an empty library.
@@ -48,7 +48,7 @@ Expo's docs may be blocked in cloud sessions. The same pages are at `https://raw
 - Touch targets are at least 44 pt. Color never carries meaning alone. Icon buttons need a label.
 - Virtualize long lists. Tapping a word must not re-render the whole text (there is a test).
 - Every new package must work in Expo Go and gets a one-line reason in `docs/DECISIONS.md`. Ask the owner if that is impossible.
-- Ask the owner before anything that starts a build, submits to a store, spends money or changes an account.
+- The app must cost the owner nothing: no paid service, API key or membership. Ask the owner before anything that starts a build, submits to a store, spends money or changes an account.
 
 ## Words we use
 
