@@ -48,6 +48,7 @@ export function ReaderScreen({ textId }: { textId: string }) {
             data={paragraphs}
             keyExtractor={(_, index) => String(index)}
             extraData={selection}
+            ItemSeparatorComponent={ParagraphGap}
             contentContainerStyle={[
               styles.padded,
               { paddingBottom: spacing.xxl + insets.bottom },
@@ -74,16 +75,21 @@ export function ReaderScreen({ textId }: { textId: string }) {
       </View>
       {item !== null && selectedParagraph && (
         <BottomSheet onClose={clearSelection} animated={!reducedMotion}>
-          <WordSheet item={item} paragraph={selectedParagraph} tokenIndex={selection.token} />
+          <WordSheet textId={item.id} glossary={item.glossary} paragraph={selectedParagraph} tokenIndex={selection.token} />
         </BottomSheet>
       )}
     </View>
   );
 }
 
+function ParagraphGap() {
+  return <View style={styles.gap} />;
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { flex: 1, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
   padded: { paddingHorizontal: spacing.l },
+  gap: { height: spacing.xl },
   heading: { gap: spacing.xs, paddingTop: spacing.s, paddingBottom: spacing.l },
 });
