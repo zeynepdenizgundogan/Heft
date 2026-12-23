@@ -6,10 +6,11 @@ import { IconButton } from '@/shared/ui';
 
 interface ReaderHeaderProps {
   onBack: () => void;
+  canStep: (direction: 1 | -1) => boolean;
   onChangeFontSize: (direction: 1 | -1) => void;
 }
 
-export function ReaderHeader({ onBack, onChangeFontSize }: ReaderHeaderProps) {
+export function ReaderHeader({ onBack, canStep, onChangeFontSize }: ReaderHeaderProps) {
   return (
     <View style={styles.header}>
       <IconButton icon="chevron-left" label={strings.common.back} onPress={onBack} />
@@ -17,11 +18,13 @@ export function ReaderHeader({ onBack, onChangeFontSize }: ReaderHeaderProps) {
         <IconButton
           icon="zoom-out"
           label={strings.reader.smaller}
+          disabled={!canStep(-1)}
           onPress={() => onChangeFontSize(-1)}
         />
         <IconButton
           icon="zoom-in"
           label={strings.reader.larger}
+          disabled={!canStep(1)}
           onPress={() => onChangeFontSize(1)}
         />
       </View>

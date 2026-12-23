@@ -14,7 +14,7 @@ function contrast(a: string, b: string): number {
 }
 
 const TEXT_PAIRS: [keyof Palette, keyof Palette][] = [
-  ...(['text', 'textSecondary', 'primary', 'der', 'die', 'das'] as const).flatMap(
+  ...(['text', 'textSecondary', 'primary', 'der', 'die', 'das', 'error'] as const).flatMap(
     (color): [keyof Palette, keyof Palette][] => [
       [color, 'background'],
       [color, 'surface'],

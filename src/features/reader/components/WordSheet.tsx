@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import type { ContentItem } from '@/data';
+import { useAnnouncement } from '@/shared/lib/useAnnouncement';
 import { strings } from '@/shared/strings';
 import { spacing, useTheme } from '@/shared/theme';
 import { AppText, Button, TextField } from '@/shared/ui';
@@ -25,6 +26,7 @@ export function WordSheet({ item, paragraph, tokenIndex }: WordSheetProps) {
     sentence: sentence.map((token) => token.text).join(''),
     textId: item.id,
   });
+  useAnnouncement(form.failed ? strings.reader.saveFailed : null);
   // Where the sentence starts in the paragraph, to highlight the right one of two equal words.
   const sentenceStart = paragraph.findIndex(
     (token) => token.sentence === paragraph[tokenIndex]?.sentence,
@@ -62,7 +64,11 @@ export function WordSheet({ item, paragraph, tokenIndex }: WordSheetProps) {
           ))}
         </AppText>
       </View>
-      {form.failed && <AppText color="die">{strings.reader.saveFailed}</AppText>}
+      {form.failed && (
+        <AppText color="error" accessibilityLiveRegion="assertive">
+          {strings.reader.saveFailed}
+        </AppText>
+      )}
       <Button
         label={form.saved ? strings.reader.saved : strings.reader.save}
         disabled={!form.canSave}

@@ -1,6 +1,6 @@
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
-import { fonts, radius, spacing, TOUCH_TARGET, useTheme } from '../theme';
+import { radius, spacing, TOUCH_TARGET, typography, useTheme } from '../theme';
 import { AppText } from './AppText';
 
 interface TextFieldProps extends TextInputProps {
@@ -18,6 +18,7 @@ export function TextField({ label, ...rest }: TextFieldProps) {
         accessibilityLabel={label}
         placeholderTextColor={theme.textSecondary}
         style={[
+          typography.field,
           styles.input,
           { color: theme.text, borderColor: theme.textSecondary, backgroundColor: theme.background },
         ]}
@@ -35,7 +36,5 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.s,
     borderRadius: radius.control,
     borderWidth: 1,
-    fontFamily: fonts.interface,
-    fontSize: 18,
   },
 });

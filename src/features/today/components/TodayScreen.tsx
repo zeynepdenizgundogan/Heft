@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { NotebookPage, useSavedWords, WordRow } from '@/features/words';
+import { useSavedWords, WordRow } from '@/features/words';
 import { strings } from '@/shared/strings';
 import { spacing } from '@/shared/theme';
 import { AppText, Button, EmptyState, Screen } from '@/shared/ui';
@@ -42,11 +42,11 @@ export function TodayScreen() {
             <AppText variant="heading" accessibilityRole="header" style={styles.padded}>
               {strings.today.recentWords}
             </AppText>
-            <NotebookPage>
+            <View>
               {words.map((word) => (
                 <WordRow key={word.id} word={word} />
               ))}
-            </NotebookPage>
+            </View>
             <View style={styles.padded}>
               <Button
                 kind="quiet"

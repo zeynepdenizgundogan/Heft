@@ -26,7 +26,11 @@ export function ReaderScreen({ textId }: { textId: string }) {
   return (
     <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]}>
       <View style={styles.content}>
-        <ReaderHeader onBack={goBack} onChangeFontSize={reader.changeFontSize} />
+        <ReaderHeader
+          onBack={goBack}
+          canStep={reader.canStep}
+          onChangeFontSize={reader.changeFontSize}
+        />
         {item === null && (
           <View style={styles.padded}>
             <EmptyState

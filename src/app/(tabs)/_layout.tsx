@@ -3,7 +3,7 @@ import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { strings } from '@/shared/strings';
-import { fonts, useTheme } from '@/shared/theme';
+import { typography, useTheme } from '@/shared/theme';
 
 /** Room for a 44 pt target with an icon and a label. */
 const TAB_BAR_HEIGHT = 60;
@@ -28,7 +28,9 @@ export default function TabsLayout() {
           backgroundColor: theme.surface,
           borderTopColor: theme.rule,
         },
-        tabBarLabelStyle: { fontFamily: fonts.interface, fontSize: 12, lineHeight: 16 },
+        tabBarLabelStyle: typography.tab,
+        // Like the system tab bar on iOS: its height is fixed, so its labels are too.
+        tabBarAllowFontScaling: false,
       }}>
       {TABS.map(({ name, title, icon }) => (
         <Tabs.Screen

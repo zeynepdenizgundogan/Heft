@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import type { SavedWord } from '@/data';
 import { splitArticle } from '@/shared/lib/article';
 import { strings } from '@/shared/strings';
-import { spacing, useTheme } from '@/shared/theme';
+import { RULED_LINE, spacing, useTheme } from '@/shared/theme';
 import { AppText, IconButton } from '@/shared/ui';
 
 interface WordRowProps {
@@ -45,7 +45,7 @@ export const WordRow = memo(function WordRow({ word, onDelete }: WordRowProps) {
 });
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', minHeight: 56, borderBottomWidth: 1 },
+  row: { flexDirection: 'row', minHeight: RULED_LINE, borderBottomWidth: 1 },
   strip: { position: 'absolute', left: 0, top: 6, bottom: 6, width: 4, borderRadius: 2 },
   german: {
     width: '50%',

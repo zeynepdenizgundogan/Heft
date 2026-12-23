@@ -1,22 +1,17 @@
 import { useEffect, useState } from 'react';
 
 import { useData, type SavedWord } from '@/data';
-import { createSavedWord, isSaved } from '@/features/words';
+import { createSavedWord, isSaved, type WordDraft } from '@/features/words';
 import { useAsyncError } from '@/shared/lib/useAsyncError';
 
-interface TappedWord {
-  word: string;
-  meaning: string;
-  sentence: string;
-  textId: string;
-}
-
 /** The editable word in the sheet, and saving it. */
-export function useWordForm(tapped: TappedWord) {
+export function useWordForm(tapped: WordDraft) {
   const { words: repository } = useData();
   const [word, setWord] = useState(tapped.word);
   const [meaning, setMeaning] = useState(tapped.meaning);
   const [savedWords, setSavedWords] = useState<SavedWord[] | null>(null);
+  /** What this sheet has saved. Saving again corrects it instead of adding a second word. */
+  const [ownEntry, setOwnEntry] = useState<SavedWord | null>(null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const fail = useAsyncError();
@@ -32,10 +27,14 @@ export function useWordForm(tapped: TappedWord) {
     if (!canSave) return;
     setSaving(true);
     setFailed(false);
-    const entry = createSavedWord({ ...tapped, word, meaning }, Date.now());
+    const created = createSavedWord({ ...tapped, word, meaning }, Date.now());
+    const entry = ownEntry
+      ? { ...created, id: ownEntry.id, createdAt: ownEntry.createdAt }
+      : created;
     try {
       await repository.put(entry);
-      setSavedWords([entry, ...savedWords]);
+      setOwnEntry(entry);
+      setSavedWords([entry, ...savedWords.filter((other) => other.id !== entry.id)]);
     } catch {
       setFailed(true);
     } finally {

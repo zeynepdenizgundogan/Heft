@@ -1,3 +1,3 @@
 export { stepFontSize } from './fontSize';
 export { lookUp } from './lookUp';
-export { parseText, sentenceAt, type Paragraph, type Token } from './parseText';
+export { parseText, sentenceAt, type Paragraph } from './parseText';

@@ -7,6 +7,7 @@ describe('defineContent', () => {
   it('treats content as personal unless told otherwise', () => {
     const item = defineContent({
       id: 'a', title: 'A', level: null, body: 'Hallo.', source: 'me', license: 'none', glossary: {},
+      visibility: undefined,
     });
     expect(item.visibility).toBe('personal');
   });

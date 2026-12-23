@@ -11,6 +11,7 @@
 | `expo-font`, `@expo-google-fonts/literata`, `@expo-google-fonts/atkinson-hyperlegible-next` | The two typefaces as files inside the app (SIL Open Font License) |
 | `@expo/vector-icons` | Icons. Only the small Feather set (MIT) is bundled. |
 | `expo-splash-screen`, `expo-status-bar` | No flash at start, readable status bar |
+| `expo-system-ui` | Android ignores the dark mode setting without it |
 | `react-dom`, `react-native-web` | The web preview |
 | `jest`, `jest-expo`, `@react-native/jest-preset`, `@testing-library/react-native`, `test-renderer` | Unit and component tests |
 | `fake-indexeddb` | Runs the web storage in unit tests |
@@ -27,6 +28,7 @@
 - **Our own bottom sheet** on React Native's `Modal`, instead of a sheet library.
 - **The article is part of the word** ("der Bahnhof") and is read from it. There is no second field that could disagree.
 - **The same word can be saved with different meanings**, because many German words have several.
+- **Saving twice in one sheet corrects the word** instead of adding a second one.
 - **Bundled content is not copied into the database.** Imported files come in phase 2.
 
 ## Design
@@ -34,5 +36,6 @@
 - Colors not in the brief: `rule` (`#D3DCE6` / `#2C374A`) for ruled lines, and `backdrop` behind the sheet.
 - A unit test checks that all text colors reach WCAG AA contrast (4.5:1).
 - Words inside the text are smaller than 44 pt, because a line is only 30 pt high. WCAG exempts targets inside a sentence. All other targets are 44 pt or more.
+- The red line appears only on the Words screen. The other screens stay quiet.
 - The meaning is editable too, so unknown words can be saved and notes can be in Turkish.
 - The Undo message stays until it is dismissed, so nobody has to hurry.

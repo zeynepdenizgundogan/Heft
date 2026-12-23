@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { strings } from '@/shared/strings';
-import { spacing, useTheme } from '@/shared/theme';
+import { RULED_LINE, spacing, useTheme } from '@/shared/theme';
 import { AppText, EmptyState, Screen, Snackbar } from '@/shared/ui';
 
 import { useNotebook } from '../hooks/useNotebook';
@@ -28,7 +28,7 @@ export function WordsScreen() {
       {words !== null && words.length > 0 && (
         <>
           <ColumnHeadings />
-          <NotebookPage fill>
+          <NotebookPage>
             <FlatList
               data={words}
               keyExtractor={(word) => word.id}
@@ -38,7 +38,6 @@ export function WordsScreen() {
           </NotebookPage>
         </>
       )}
-      {words?.length === 0 && <View style={styles.spacer} />}
       {deleted && (
         <Snackbar
           message={strings.words.deleted(deleted.word)}
@@ -71,10 +70,9 @@ function BlankLines() {
 }
 
 const styles = StyleSheet.create({
-  empty: { paddingHorizontal: spacing.l },
-  spacer: { flex: 1 },
+  empty: { flex: 1, paddingHorizontal: spacing.l },
   headings: { flexDirection: 'row', paddingBottom: spacing.s },
   german: { width: '50%', paddingLeft: spacing.l },
   meaning: { width: '50%', paddingLeft: spacing.m },
-  blankLine: { height: 56, borderBottomWidth: 1 },
+  blankLine: { height: RULED_LINE, borderBottomWidth: 1 },
 });

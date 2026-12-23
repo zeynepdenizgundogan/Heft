@@ -36,7 +36,6 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
-example
 
 # generated native folders
 /ios
@@ -58,3 +57,11 @@ test-results/
 *.[oO][gG][gG]
 *.[oO][pP][uU][sS]
 *.[aA][iI][fF][fF]
+*.[aA][iI][fF]
+*.[wW][mM][aA]
+*.[cC][aA][fF]
+*.[aA][mM][rR]
+*.[mM][oO][bB][iI]
+*.[aA][zZ][wW]3
+*.[rR][aA][rR]
+*.7[zZ]

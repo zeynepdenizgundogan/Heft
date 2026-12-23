@@ -5,7 +5,7 @@ import { useAsyncError } from '@/shared/lib/useAsyncError';
 
 import { parseText, stepFontSize } from '../model';
 
-export interface Selection {
+interface Selection {
   paragraph: number;
   token: number;
 }
@@ -44,5 +44,8 @@ export function useReader(textId: string) {
   );
   const clearSelection = useCallback(() => setSelection(null), []);
 
-  return { item, paragraphs, fontSize, changeFontSize, selection, select, clearSelection };
+  const canStep = (direction: 1 | -1) =>
+    fontSize !== null && stepFontSize(fontSize, direction) !== fontSize;
+
+  return { item, paragraphs, fontSize, canStep, changeFontSize, selection, select, clearSelection };
 }

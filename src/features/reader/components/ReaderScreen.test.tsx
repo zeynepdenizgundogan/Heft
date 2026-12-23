@@ -40,6 +40,19 @@ it('shows the dictionary form, meaning and sentence of a tapped word, and saves 
   ]);
 });
 
+it('corrects the saved word when it is edited and saved again in the same sheet', async () => {
+  const data = memoryData();
+  await renderApp(data, URL);
+  await fireEvent.press(await screen.findByText('Bahnhof'));
+  await fireEvent.press(await screen.findByRole('button', { name: strings.reader.save }));
+  await screen.findByRole('button', { name: strings.reader.saved });
+
+  await fireEvent.changeText(screen.getByLabelText(strings.reader.meaningLabel), 'istasyon');
+  await fireEvent.press(screen.getByRole('button', { name: strings.reader.save }));
+  await screen.findByRole('button', { name: strings.reader.saved });
+  expect((await data.words.list()).map((word) => word.meaning)).toEqual(['istasyon']);
+});
+
 it('says so when saving fails, and lets the user try again', async () => {
   const data = memoryData();
   data.words.put = () => Promise.reject(new Error('disk full'));

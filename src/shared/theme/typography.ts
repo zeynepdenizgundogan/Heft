@@ -16,5 +16,7 @@ export const typography = StyleSheet.create({
   word: { fontFamily: fonts.reading, fontSize: 18, lineHeight: 26 },
   body: { fontFamily: fonts.interface, fontSize: 16, lineHeight: 24 },
   button: { fontFamily: fonts.interfaceStrong, fontSize: 16, lineHeight: 24 },
+  field: { fontFamily: fonts.interface, fontSize: 18 },
+  tab: { fontFamily: fonts.interface, fontSize: 12, lineHeight: 16 },
   caption: { fontFamily: fonts.interface, fontSize: 14, lineHeight: 20 },
 });

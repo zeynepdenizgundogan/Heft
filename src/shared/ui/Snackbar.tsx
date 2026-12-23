@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
-import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { useAnnouncement } from '../lib/useAnnouncement';
 import { strings } from '../strings';
 import { radius, spacing, TOUCH_TARGET, useTheme } from '../theme';
 import { AppText } from './AppText';
@@ -19,10 +19,7 @@ interface SnackbarProps {
  */
 export function Snackbar({ message, onDismiss, action }: SnackbarProps) {
   const theme = useTheme();
-  useEffect(() => {
-    // iOS has no live regions, so VoiceOver needs to be told.
-    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(message);
-  }, [message]);
+  useAnnouncement(message);
   return (
     <View
       accessibilityLiveRegion="polite"

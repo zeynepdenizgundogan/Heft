@@ -8,6 +8,7 @@ export interface Palette {
   der: string;
   die: string;
   das: string;
+  error: string;
   /** The red line down the middle of a vocabulary notebook. */
   centerLine: string;
   /** Ruled lines and thin borders. Decorative, never the only sign of anything. */
@@ -26,6 +27,7 @@ export const light: Palette = {
   der: '#1D5FBF',
   die: '#C0304A',
   das: '#1F7A4D',
+  error: '#C0304A',
   centerLine: '#C0304A',
   rule: '#D3DCE6',
   highlight: '#E4F26B',
@@ -42,6 +44,7 @@ export const dark: Palette = {
   der: '#7FB2FF',
   die: '#FF8FA0',
   das: '#6FD3A0',
+  error: '#FF8FA0',
   centerLine: '#FF8FA0',
   rule: '#2C374A',
   highlight: '#4A5414',

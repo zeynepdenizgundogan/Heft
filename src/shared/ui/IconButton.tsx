@@ -10,16 +10,18 @@ interface IconButtonProps {
   label: string;
   onPress: () => void;
   color?: keyof Palette;
+  disabled?: boolean;
 }
 
-export function IconButton({ icon, label, onPress, color = 'text' }: IconButtonProps) {
+export function IconButton({ icon, label, onPress, color = 'text', disabled = false }: IconButtonProps) {
   const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.button, (pressed || disabled) && styles.dimmed]}>
       <Feather name={icon} size={22} color={theme[color]} />
     </Pressable>
   );
@@ -32,5 +34,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pressed: { opacity: 0.5 },
+  dimmed: { opacity: 0.4 },
 });

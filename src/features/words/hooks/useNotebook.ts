@@ -25,9 +25,11 @@ export function useNotebook() {
 
   const undo = () => {
     if (!deleted) return;
+    // Another word may be deleted meanwhile. Its Undo must stay.
+    const forget = () => setDeleted((latest) => (latest === deleted ? null : latest));
     repository
       .put(deleted)
-      .then(() => setDeleted(null))
+      .then(forget)
       .then(reload)
       .catch(fail);
   };

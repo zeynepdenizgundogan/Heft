@@ -1,7 +1,10 @@
+const { readdirSync } = require('node:fs');
+const { join } = require('node:path');
+
 const { defineConfig, globalIgnores } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 
-const FEATURES = 'today|library|reader|words';
+const FEATURES = readdirSync(join(__dirname, 'src/features')).join('|');
 const OFFLINE = 'Heft never uses the network (CLAUDE.md, rule 1).';
 const NETWORK_GLOBALS = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource'];
 
@@ -29,6 +32,7 @@ const restrictImports = (...patterns) => ({
 module.exports = defineConfig([
   globalIgnores(['.claude/**', 'dist/**', '.expo/**', 'expo-env.d.ts']),
   expoConfig,
+  { files: ['eslint.config.js'], languageOptions: { globals: { __dirname: 'readonly' } } },
   {
     files: ['src/**/*.{ts,tsx}'],
     rules: {

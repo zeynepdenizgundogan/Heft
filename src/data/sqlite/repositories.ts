@@ -32,7 +32,13 @@ async function migrate(db: SqlDatabase): Promise<void> {
   const current = row?.user_version ?? 0;
   for (const [index, sql] of MIGRATIONS.entries()) {
     if (index < current) continue;
-    await db.execAsync(`BEGIN; ${sql} PRAGMA user_version = ${index + 1}; COMMIT;`);
+    try {
+      await db.execAsync(`BEGIN; ${sql} PRAGMA user_version = ${index + 1}; COMMIT;`);
+    } catch (error) {
+      // Leaves the connection clean, so "Try again" can work.
+      await db.execAsync('ROLLBACK;').catch(() => undefined);
+      throw error;
+    }
   }
 }
 
