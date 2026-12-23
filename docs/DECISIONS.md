@@ -32,7 +32,9 @@
 - **Bundled content is not copied into the database.** Imported files come in phase 2.
 
 - **Podcasts are prepared by a small Python server** (`server/`), a private Space. Private, so nobody else can use it or read the transcripts.
-- **The server sends the audio too.** Podcast sites often don't let a web page download their files.
+- **The server sends the audio too.** Podcast sites often don't let a web page download their files, and they change the ads between downloads, so another copy would not match the transcript's times.
+- **The server cuts the audio at quiet moments itself.** Whisper's own overlapping windows lost up to 77 seconds of speech in a row.
+- **Sentence times are partly a guess.** Whisper times phrases of a few seconds. A sentence that starts inside a phrase gets its time from its place in the text. Timing every word was too slow for the free GPU time.
 
 ## Design
 

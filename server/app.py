@@ -4,12 +4,14 @@ import tempfile
 import time
 
 import gradio as gr
+import numpy as np
 import spaces
 import torch
 from transformers import pipeline
 from transformers.pipelines.audio_utils import ffmpeg_read
 
 import podcasts
+from cuts import STEPS_PER_SECOND, find_cuts
 from sentences import to_sentences
 
 RATE = 16_000
@@ -23,22 +25,45 @@ recognizer = pipeline(
 )
 
 
-def gpu_seconds(audio) -> int:
+def split(audio: np.ndarray) -> list[np.ndarray]:
+    step = RATE // STEPS_PER_SECOND
+    steps = audio[: len(audio) // step * step].reshape(-1, step)
+    loudness = np.sqrt((steps**2).mean(axis=1)).tolist()
+    return np.split(audio, [cut * step for cut in find_cuts(loudness)])
+
+
+def gpu_seconds(parts: list[np.ndarray]) -> int:
     """The GPU time to reserve. The daily free quota must cover the reservation, so keep it tight."""
-    minutes = len(audio) / RATE / 60
-    return min(120, int(30 + minutes))
+    return min(120, 20 + len(parts) // 2)
 
 
 @spaces.GPU(duration=gpu_seconds)
-def recognize(audio) -> list[dict]:
-    result = recognizer(
-        {"raw": audio, "sampling_rate": RATE},
-        chunk_length_s=30,
+def recognize(parts: list[np.ndarray]) -> list[list[dict]]:
+    """The timed phrases of each part. Times start again at 0 in every part.
+
+    Whisper can time single words too, but that took more than the free GPU time allows.
+    """
+    results = recognizer(
+        [{"raw": part, "sampling_rate": RATE} for part in parts],
         batch_size=16,
         return_timestamps=True,
         generate_kwargs={"language": "german", "task": "transcribe"},
     )
-    return result["chunks"]
+    return [result["chunks"] for result in results]
+
+
+def to_phrases(audio: np.ndarray) -> list[dict]:
+    parts = split(audio)
+    phrases = []
+    offset = 0.0
+    for part, chunk in zip(parts, recognize(parts)):
+        length = len(part) / RATE
+        for phrase in chunk:
+            start, end = phrase["timestamp"]
+            end = length if end is None else end
+            phrases.append({"text": phrase["text"], "start": offset + start, "end": offset + end})
+        offset += length
+    return phrases
 
 
 def find(name: str) -> list[dict]:
@@ -54,7 +79,7 @@ def transcribe(feed: str, episode_id: str) -> tuple[gr.FileData, list[dict]]:
     data = told(lambda: podcasts.download(podcasts.audio_url(feed, episode_id), MAX_AUDIO_MB))
     audio = ffmpeg_read(data, RATE)
     started = time.monotonic()
-    sentences = to_sentences(recognize(audio))
+    sentences = to_sentences(to_phrases(audio))
     print(f"{len(audio) / RATE / 60:.0f} min of audio took {time.monotonic() - started:.0f} s")
     with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as file:
         file.write(data)

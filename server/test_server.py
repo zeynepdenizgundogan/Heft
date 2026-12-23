@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import patch
 
 import podcasts
+from cuts import find_cuts
 from sentences import to_sentences
 
 FEED = """<?xml version="1.0" encoding="UTF-8"?>
@@ -63,28 +64,59 @@ class Download(unittest.TestCase):
 
 
 class Sentences(unittest.TestCase):
-    def test_joins_pieces_until_the_sentence_ends(self):
-        pieces = [
-            {"text": " Heute sprechen wir", "timestamp": (0.0, 1.5)},
-            {"text": " über Berlin.", "timestamp": (1.5, 2.8)},
-            {"text": " Schön, oder?", "timestamp": (3.0, 4.0)},
+    def texts(self, text):
+        return [s["text"] for s in to_sentences([{"text": text, "start": 0.0, "end": 9.0}])]
+
+    def test_joins_phrases_until_the_sentence_ends(self):
+        phrases = [
+            {"text": " Heute sprechen wir", "start": 0.0, "end": 1.5},
+            {"text": " über Berlin.", "start": 1.5, "end": 2.8},
+            {"text": " Schön, oder?", "start": 3.0, "end": 4.0},
         ]
         self.assertEqual(
-            to_sentences(pieces),
+            to_sentences(phrases),
             [
                 {"start": 0.0, "end": 2.8, "text": "Heute sprechen wir über Berlin."},
                 {"start": 3.0, "end": 4.0, "text": "Schön, oder?"},
             ],
         )
 
-    def test_keeps_an_unfinished_last_sentence(self):
+    def test_guesses_the_time_when_a_sentence_starts_inside_a_phrase(self):
         self.assertEqual(
-            to_sentences([{"text": " Tschüss", "timestamp": (9.0, None)}]),
-            [{"start": 9.0, "end": 9.0, "text": "Tschüss"}],
+            to_sentences([{"text": " Aha. Gut.", "start": 10.0, "end": 19.0}]),
+            [
+                {"start": 10.0, "end": 14.0, "text": "Aha."},
+                {"start": 15.0, "end": 19.0, "text": "Gut."},
+            ],
         )
 
+    def test_does_not_split_after_dates_and_abbreviations(self):
+        text = "Am 24. Dezember kommt z. B. Dr. Weiß mit usw. im Gepäck."
+        self.assertEqual(self.texts(text), [text])
+
+    def test_splits_after_a_closing_quote(self):
+        self.assertEqual(self.texts("Er sagt: „Ja.“ Dann geht er."), ["Er sagt: „Ja.“", "Dann geht er."])
+
+    def test_keeps_an_unfinished_last_sentence(self):
+        self.assertEqual(self.texts(" Tschüss"), ["Tschüss"])
+
     def test_skips_silence(self):
-        self.assertEqual(to_sentences([{"text": " ", "timestamp": (0.0, 5.0)}]), [])
+        self.assertEqual(self.texts(" "), [])
+
+
+class Cuts(unittest.TestCase):
+    def test_short_audio_stays_whole(self):
+        self.assertEqual(find_cuts([1.0] * 250), [])
+
+    def test_cuts_at_the_quietest_moment_before_the_limit(self):
+        loudness = [1.0] * 500
+        loudness[230] = 0.0
+        loudness[100] = 0.0
+        self.assertEqual(find_cuts(loudness), [230])
+
+    def test_no_part_is_longer_than_the_limit(self):
+        cuts = [0, *find_cuts([1.0] * 5000), 5000]
+        self.assertLessEqual(max(b - a for a, b in zip(cuts, cuts[1:])), 290)
 
 
 if __name__ == "__main__":
