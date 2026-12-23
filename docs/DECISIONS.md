@@ -31,6 +31,9 @@
 - **Saving twice in one sheet corrects the word** instead of adding a second one.
 - **Bundled content is not copied into the database.** Imported files come in phase 2.
 
+- **Podcasts are prepared by a small Python server** (`server/`), a private Space. Private, so nobody else can use it or read the transcripts.
+- **The server sends the audio too.** Podcast sites often don't let a web page download their files.
+
 ## Design
 
 - Colors not in the brief: `rule` (`#D3DCE6` / `#2C374A`) for ruled lines, and `backdrop` behind the sheet.

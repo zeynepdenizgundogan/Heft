@@ -6,7 +6,7 @@ The owner does not write code. Talk to them in Turkish, briefly and in plain wor
 
 ## Rules that never change
 
-1. **The app works without the network.** The only exception is the Google Drive sync planned for phase 5, and only when the owner presses Sync. Until then `fetch`, `XMLHttpRequest` and `WebSocket` are banned in `src/` by lint. No analytics, no remote fonts.
+1. **The app works without the network.** There are two exceptions, both only when the owner asks for them: finding and preparing a podcast episode, and the Google Drive sync planned for phase 5. Everywhere else `fetch`, `XMLHttpRequest` and `WebSocket` are banned in `src/` by lint. No analytics, no remote fonts.
 2. **Personal files never enter the repo.** The repo is public. PDF, EPUB, audio and zip files are in `.gitignore`, and CI fails if one is committed.
 3. Every content item has `source`, `license` and `visibility`. `visibility` defaults to `personal`, and only `distributable` content may go into a store build.
 4. The app works fine with an empty library.
@@ -28,6 +28,7 @@ The owner's prompt, then this file, then the Expo docs, then the skills in `.cla
 | `npm run typecheck`, `npm run lint`, `npm test` | Fast checks |
 | `npm run export:web` | Builds the web preview into `dist/` |
 | `npm run test:e2e -- --project chrome` | Tests `dist/` in Chrome (`CHROME_PATH`). WebKit runs in CI. |
+| `python3 -m unittest discover server` | Tests the podcast helper |
 | `npm run verify` | Everything. Run it before saying "done". |
 
 Expo's docs may be blocked in cloud sessions. The same pages are at `https://raw.githubusercontent.com/expo/expo/sdk-58/docs/pages/`.
@@ -38,6 +39,7 @@ Expo's docs may be blocked in cloud sessions. The same pages are at `https://raw
 - A feature reaches another feature only through its `index.ts`. `data/` and `shared/` never import features. Lint enforces both.
 - `src/data/` holds the repository interfaces. Phones use `sqlite/`, the web uses `indexeddb/`, and one test suite (`repositories.test.ts`) covers both. Never use `expo-sqlite` on the web.
 - Web-only code stays in `*.web.ts` files and `public/index.html`.
+- `server/` is the Python podcast helper, a private Hugging Face Space. It is not part of the app.
 - `content/` is what ships in the app. All of it must be `distributable`.
 
 ## Code

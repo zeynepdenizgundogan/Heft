@@ -3,10 +3,13 @@
 A phase starts only after the owner has approved the one before it. The app is for the owner's own use for now. It must cost nothing: no paid service, no API key, no Apple membership.
 
 1. **Skeleton, design, live preview**: done and approved
-2. **Podcasts**: approved, next
+2. **Podcasts**: approved, in progress
    - Type a podcast's name, pick an episode, get its audio and a transcript made by free speech recognition
-   - Listen offline. The current sentence is marked, and tapping a sentence plays from there.
-   - Save a word from the transcript with its sentence
+   - Preparing shows its steps, and an error gives the reason and a way to try again
+   - Listen offline. The current sentence is marked and the page follows it. Scrolling by hand stops that until the owner taps "Back to current sentence".
+   - A small play mark left of each sentence plays from there. Tapping a word pauses and opens the word sheet, and closing it goes on playing.
+   - English meanings come from a free dictionary where it has the word
+   - Podcasts have their own section in the Library tab. Today shows "Continue listening".
    - Only chosen episodes are kept. Deleting one removes its audio and transcript, and saved words stay.
    - Add the site to the home screen of the iPhone and iPad, and open it without internet
 3. **PDFs**: approved
@@ -20,9 +23,9 @@ Phases 4 to 6 are approved as an outline. They are discussed again after phases 
 
 Later: tapping words in PDFs (the owner's PDFs are probably scans and need a text layer first), an offline dictionary, a version to sell.
 
-## To settle before phase 2
+## How podcasts are prepared
 
-- Where the transcript is made. A web page can't run Python, and the owner has a Windows computer.
+A web page can't run Python, so `server/` does it on Hugging Face's free ZeroGPU hardware. The owner never sees it. First we try it with one real episode: does the free account allow it, how long does it take, is the transcript good enough. If it fails, the same Python runs on the owner's Windows computer and the app opens the finished file.
 
 ## If the app is ever sold
 
