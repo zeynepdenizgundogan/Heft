@@ -1,4 +1,6 @@
 /** Passes the app's requests on to the owner's private Space, and adds the token on the way. */
+import { refuse } from './refuse';
+
 const HUB = 'https://huggingface.co/api';
 const SPACE_NAME = 'heft-podcast-helper';
 const CALL = /^\/call\/(find|episodes|audio|transcribe)(\/\w+)?$/;
@@ -41,8 +43,4 @@ async function passOn(path: string, request: Request, token: string): Promise<Re
   if (!answer.ok) return refuse(502, 'helperRefused');
   const type = answer.headers.get('Content-Type') ?? 'application/octet-stream';
   return new Response(answer.body, { headers: { 'Content-Type': type } });
-}
-
-export function refuse(status: number, problem: string): Response {
-  return Response.json({ problem }, { status });
 }

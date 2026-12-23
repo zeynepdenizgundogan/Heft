@@ -1,8 +1,13 @@
-/** Heft's server: the owner's account, and the way to the podcast helper. */
-import type { Credentials, Env, SignIn } from './account';
-import { askPodcastHelper, refuse } from './podcastHelper';
+/** Heft's server: the owner's account, their words and episodes, and the way to the podcast helper. */
+import type { Credentials, SignIn } from './account';
+import type { Env } from './env';
+import { handleEpisodeFile, handleSync } from './library';
+import { askPodcastHelper } from './podcastHelper';
+import { refuse } from './refuse';
 
 export { Account } from './account';
+export { EpisodeFiles } from './episodeFiles';
+export { Notebook } from './notebook';
 
 const STATUS = { closed: 403, notOwner: 403, weak: 400, wrong: 401, wait: 429 };
 
@@ -45,6 +50,8 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (pathname.startsWith('/podcast/')) {
     return askPodcastHelper(pathname.slice('/podcast'.length), request, env.HF_TOKEN);
   }
+  if (request.method === 'POST' && pathname === '/sync') return handleSync(request, env);
+  if (pathname.startsWith('/episodes/')) return handleEpisodeFile(pathname, request, env);
   return refuse(404, 'unknown');
 }
 

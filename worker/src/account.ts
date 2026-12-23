@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 
+import type { Env } from './env';
 import { hashPassword, randomHex, same, sha256 } from './password';
 
 const MINUTE = 60_000;
@@ -11,16 +12,6 @@ const MAX_TRIES = 10;
 const TRIES_WINDOW = 15 * MINUTE;
 const MIN_PASSWORD = 10;
 const MAX_PASSWORD = 200;
-
-export interface Env {
-  ACCOUNT: DurableObjectNamespace<Account>;
-  ORIGINS: string;
-  /** Secrets. Missing until they are typed into Cloudflare's dashboard. */
-  OWNER_EMAIL?: string;
-  HF_TOKEN?: string;
-  /** Set to a new text to let the owner sign up again, for example after forgetting the password. */
-  SIGN_UP_AGAIN?: string;
-}
 
 export interface Credentials {
   email: string;
