@@ -29,6 +29,7 @@ The owner's prompt, then this file, then the Expo docs, then the skills in `.cla
 | `npm run export:web` | Builds the web preview into `dist/` |
 | `npm run test:e2e -- --project chrome` | Tests `dist/` in Chrome (`CHROME_PATH`). WebKit runs in CI. |
 | `python3 -m unittest discover server` | Tests the podcast helper |
+| `npm run test:worker` | Checks Heft's own server |
 | `npm run verify` | Everything. Run it before saying "done". |
 
 Expo's docs may be blocked in cloud sessions. The same pages are at `https://raw.githubusercontent.com/expo/expo/sdk-58/docs/pages/`.
@@ -42,6 +43,7 @@ Expo's docs may be blocked in cloud sessions. The same pages are at `https://raw
 - `src/data/podcastHelper/podcastHelper.ts` is the only file that may use `fetch`. Lint enforces it.
 - `tools/make-installable.mjs` and `tools/service-worker.js` make the exported site open offline from the home screen.
 - `server/` is the Python podcast helper, a private Hugging Face Space. It is not part of the app.
+- `worker/` is Heft's own server on Cloudflare: the owner's account, and the way to the podcast helper. Cloudflare publishes it from `main`. Its secrets are only in Cloudflare's dashboard.
 - `content/` is what ships in the app. All of it must be `distributable`.
 
 ## Code

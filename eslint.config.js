@@ -33,6 +33,12 @@ module.exports = defineConfig([
   globalIgnores(['.claude/**', 'dist/**', '.expo/**', 'expo-env.d.ts']),
   expoConfig,
   { files: ['tools/service-worker.js'], languageOptions: { globals: { caches: 'readonly', self: 'readonly' } } },
+  {
+    // The server has its own packages, which are not installed when lint runs. Its own type check
+    // and tests find a wrong import.
+    files: ['worker/**'],
+    rules: { 'import/no-unresolved': 'off' },
+  },
   { files: ['eslint.config.js'], languageOptions: { globals: { __dirname: 'readonly' } } },
   {
     files: ['src/**/*.{ts,tsx}'],

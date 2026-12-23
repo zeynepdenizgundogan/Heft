@@ -13,8 +13,9 @@
     "test": "jest",
     "check:personal-files": "bash tools/check-personal-files.sh",
     "export:web": "bash tools/export-web.sh",
+    "test:worker": "cd worker && npm ci --no-audit --no-fund && npm run typecheck && npm test",
     "test:e2e": "playwright test",
-    "verify": "npm run check:personal-files && npm run typecheck && npm run lint && npm test && python3 -m unittest discover server && npm run export:web && npm run test:e2e"
+    "verify": "npm run check:personal-files && npm run typecheck && npm run lint && npm test && python3 -m unittest discover server && npm run test:worker && npm run export:web && npm run test:e2e"
   },
   "dependencies": {
     "@expo-google-fonts/atkinson-hyperlegible-next": "^0.4.1",

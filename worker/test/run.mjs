@@ -1,0 +1,34 @@
+/** Runs the server on this computer, with an answer of our own for every request it sends out. */
+import { build } from 'esbuild';
+import { convertV4MiniflareOptions, Miniflare } from 'miniflare';
+
+const { outputFiles } = await build({
+  entryPoints: [new URL('../src/index.ts', import.meta.url).pathname],
+  bundle: true,
+  format: 'esm',
+  external: ['cloudflare:workers'],
+  write: false,
+});
+
+export const ORIGIN = 'https://app.example';
+
+export function startServer({ secrets, outside }) {
+  const server = new Miniflare(convertV4MiniflareOptions({
+    modules: true,
+    script: outputFiles[0].text,
+    compatibilityDate: '2026-12-01',
+    durableObjects: { ACCOUNT: { className: 'Account', useSQLite: true } },
+    bindings: { ORIGINS: ORIGIN, ...secrets },
+    outboundService: outside,
+  }));
+  async function send(method, path, { token, body, ip = '1.1.1.1' } = {}) {
+    const headers = { Origin: ORIGIN, 'CF-Connecting-IP': ip };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    return server.dispatchFetch(`https://server.example${path}`, {
+      method,
+      headers,
+      body: body && JSON.stringify(body),
+    });
+  }
+  return { send, stop: () => server.dispose() };
+}

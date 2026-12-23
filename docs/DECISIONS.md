@@ -38,6 +38,11 @@
 - **The listen screen checks the start position again once the sound plays**, because iPhones may ignore it before that.
 - **Podcasts are prepared by a small Python server** (`server/`), a private Space. Private, so nobody else can use it or read the transcripts.
 - **The server sends the audio too.** Podcast sites often don't let a web page download their files, and they change the ads between downloads, so another copy would not match the transcript's times.
+- **Heft gets a server of its own** (`worker/`), so the owner logs in with an email and password and never types a Hugging Face token. The token stays on the server.
+- **Cloudflare's free plan**, because it is free for what we use and doesn't pause. Supabase pauses a free project after a quiet week.
+- **The account is one Durable Object** with its own small database. Hashing a password takes longer than a free Worker may compute for one request, and a Durable Object may.
+- **Only the owner's email can sign up, and only once.** Without that, anybody who finds the site could use up the free GPU time. A new value in the secret `SIGN_UP_AGAIN` opens it once more, for a forgotten password.
+- **Heft's own server passes on only the four calls and the audio files** the app needs, not every address of the helper.
 - **The server cuts the audio at quiet moments itself.** Whisper's own overlapping windows lost up to 77 seconds of speech in a row.
 - **Ads the podcast's site inserts are cut, the podcast's own sponsor messages stay.** That is the owner's choice. An ad is cut only when the file is longer than the feed says and both ends are certain, so no speech is lost. It works for sites that insert ads the way Easy German's does. Elsewhere the ad stays.
 - **The server looks up the meanings**, and sends only those of the words in the episode. A whole dictionary would make the app 25 MB larger.
