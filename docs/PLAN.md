@@ -3,7 +3,7 @@
 A phase starts only after the owner has approved the one before it. The app is for the owner's own use for now. It must cost nothing: no paid service, no API key, no Apple membership.
 
 1. **Skeleton, design, live preview**: done and approved
-2. **Podcasts**: approved, in progress
+2. **Podcasts**: done and approved
    - Type a podcast's name, pick an episode, get its audio and a transcript made by free speech recognition
    - Preparing shows its steps, and an error gives the reason and a way to try again
    - Listen offline. The current sentence is marked and the page follows it. Scrolling by hand stops that until the owner taps "Back to current sentence".
@@ -17,12 +17,12 @@ A phase starts only after the owner has approved the one before it. The app is f
      - The owner decides on that page whether to stay signed in. Without it, Heft asks again after it was closed.
      - Logging in needs internet. When signed in, everything works offline as before.
      - Log out is behind an account button on Today. It deletes nothing.
-   - **The same on every device** (approved, in progress): saved words, episodes and the place in an episode go through Heft's own server
+   - **The same on every device** (done): saved words, episodes and the place in an episode go through Heft's own server
      - It happens by itself, when Heft opens and after a change. What is done without internet is sent later.
      - An episode is prepared once. Other devices list it, and download it when it is tapped.
      - Deleting asks: "Remove from this device" keeps it on the server, "Delete everywhere" does not.
      - The free server has room for about 150 episodes of half an hour. When it is full, new ones stay on their device and Heft says so.
-3. **PDFs**: approved
+3. **PDFs**: approved, being discussed
    - Add a PDF, remember the page, typed notes on a page, one list of all notes
    - Backup of words and notes in one file
 4. **Exercises**: B1 level, explained in English, on the topics of the owner's books and on past mistakes. Must work without a paid key.
