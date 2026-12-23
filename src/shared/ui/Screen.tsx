@@ -1,8 +1,9 @@
-import { useRouter, type Href } from 'expo-router';
+import type { Href } from 'expo-router';
 import type { PropsWithChildren } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useGoBack } from '../lib/useGoBack';
 import { strings } from '../strings';
 import { MAX_CONTENT_WIDTH, spacing, useTheme } from '../theme';
 import { AppText } from './AppText';
@@ -33,13 +34,12 @@ export function Screen({ title, backTo, children }: PropsWithChildren<ScreenProp
 }
 
 function BackButton({ to }: { to: Href }) {
-  const router = useRouter();
   return (
     <View style={styles.back}>
       <IconButton
         icon="chevron-left"
         label={strings.common.back}
-        onPress={() => (router.canGoBack() ? router.back() : router.replace(to))}
+        onPress={useGoBack(to)}
       />
     </View>
   );

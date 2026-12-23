@@ -58,6 +58,21 @@ it('marks the sentence that is spoken, and re-renders only the two rows that cha
   expect(mockRowRendered).not.toHaveBeenCalled();
 });
 
+it('re-renders only the row of a word that is tapped while playing', async () => {
+  await renderApp(data(), '/listen/ep');
+  await press(listen.play);
+  mockRowRendered.mockClear();
+  await fireEvent.press(await screen.findByText('Bahnhof'));
+  await press(strings.common.close);
+  expect(new Set(mockRowRendered.mock.calls.flat())).toEqual(new Set([1]));
+});
+
+it('starts again from the beginning after the end', async () => {
+  await renderApp(data(60), '/listen/ep');
+  await press(listen.play);
+  expect(sound.now()).toMatchObject({ playing: true, currentTime: 0 });
+});
+
 it('plays from a sentence, and goes back 10 seconds', async () => {
   await renderApp(data(), '/listen/ep');
   await screen.findByText('0:00 / 1:00');
@@ -94,7 +109,18 @@ it('stops following after scrolling by hand, until the user comes back', async (
   await renderApp(data(), '/listen/ep');
   await screen.findByText('Bahnhof');
   expect(screen.queryByRole('button', { name: listen.backToCurrent })).toBeNull();
-  await fireEvent(screen.getByTestId('transcript'), 'touchMove');
+  const list = screen.getByTestId('transcript');
+  const scroll = {
+    nativeEvent: {
+      contentOffset: { x: 0, y: 90 },
+      contentSize: { width: 390, height: 900 },
+      layoutMeasurement: { width: 390, height: 600 },
+    },
+  };
+  await fireEvent.scroll(list, scroll);
+  expect(screen.queryByRole('button', { name: listen.backToCurrent })).toBeNull();
+  await fireEvent(list, 'touchStart');
+  await fireEvent.scroll(list, scroll);
   await press(listen.backToCurrent);
   expect(screen.queryByRole('button', { name: listen.backToCurrent })).toBeNull();
 });
@@ -135,6 +161,17 @@ it('deletes the episode after asking, but not its words', async () => {
   expect(await screen.findByText(strings.library.noPodcasts)).toBeTruthy();
   expect(await stored.episodes.list()).toEqual([]);
   expect(await stored.words.list()).toHaveLength(1);
+});
+
+it('hands a failed delete to the error screen', async () => {
+  const stored = data();
+  stored.episodes.remove = () => Promise.reject(new Error('no'));
+  jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  await renderApp(stored, '/listen/ep');
+  await press(listen.delete);
+  const [, confirm] = await screen.findAllByRole('button', { name: listen.delete });
+  await expect(fireEvent.press(confirm!)).rejects.toThrow('no');
+  jest.restoreAllMocks();
 });
 
 it('explains when the episode is not on this device', async () => {

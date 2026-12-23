@@ -122,8 +122,8 @@ test('the page follows the sound until it is scrolled by hand', async ({ page, b
   await prepareEpisode(page);
   const far = page.getByRole('button', { name: 'Play from: Das ist der 45. Satz' });
   const list = page.getByTestId('transcript');
-  await list.dispatchEvent('touchmove');
-  await list.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+  await list.hover();
+  await page.mouse.wheel(0, 300);
   await expect(async () => {
     await list.evaluate((element) => element.scrollTo(0, element.scrollHeight));
     await expect(far).toBeAttached({ timeout: 300 });
@@ -132,4 +132,17 @@ test('the page follows the sound until it is scrolled by hand', async ({ page, b
   await page.getByRole('button', { name: 'Back to current sentence' }).tap();
   await expect(page.getByRole('button', { name: 'Current sentence: Das ist der 1. Satz' })).toBeInViewport();
   await expect(page.getByRole('button', { name: 'Back to current sentence' })).toBeHidden();
+
+  // Opening the episode again shows the sentence where the user stopped.
+  await list.hover();
+  await page.mouse.wheel(0, 300);
+  await expect(async () => {
+    await list.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+    await expect(far).toBeAttached({ timeout: 300 });
+  }).toPass();
+  await far.tap();
+  await page.getByRole('button', { name: 'Pause' }).tap();
+  await page.goto(`${HOME}/`);
+  await page.getByRole('button', { name: /Continue listening/ }).tap();
+  await expect(page.getByRole('button', { name: 'Current sentence: Das ist der 45. Satz' })).toBeInViewport();
 });

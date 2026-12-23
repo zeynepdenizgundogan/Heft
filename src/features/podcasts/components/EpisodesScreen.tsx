@@ -1,15 +1,15 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
-import { useData, type Episode, type FeedEpisode } from '@/data';
+import type { Episode } from '@/data';
 import { useReducedMotion } from '@/shared/lib/useReducedMotion';
 import { strings } from '@/shared/strings';
 import { spacing } from '@/shared/theme';
 import { BottomSheet, EmptyState, Screen, TextField } from '@/shared/ui';
 
 import { useEpisodes } from '../hooks/useEpisodes';
-import { useHelperCall } from '../hooks/useHelperCall';
+import { useFeedEpisodes } from '../hooks/useFeedEpisodes';
 import type { PickedEpisode } from '../model/createEpisode';
 import { CallStatus } from './CallStatus';
 import { FeedEpisodeRow } from './FeedEpisodeRow';
@@ -19,17 +19,10 @@ import { PrepareSheet } from './PrepareSheet';
 export function EpisodesScreen({ feed, title }: { feed: string; title: string }) {
   const router = useRouter();
   const reducedMotion = useReducedMotion();
-  const { podcastHelper } = useData();
-  const { state, run } = useHelperCall<FeedEpisode[]>();
+  const { state, load } = useFeedEpisodes(feed);
   const onDevice = useEpisodes();
   const [filter, setFilter] = useState('');
   const [picked, setPicked] = useState<PickedEpisode | null>(null);
-
-  const load = useCallback(
-    () => void run((access, options) => podcastHelper.episodes(access, feed, options)),
-    [run, podcastHelper, feed],
-  );
-  useEffect(load, [load]);
 
   const open = useCallback(
     ({ id }: Episode) =>

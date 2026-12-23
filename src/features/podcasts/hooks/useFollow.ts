@@ -3,9 +3,16 @@ import type { FlatList } from 'react-native';
 
 const RETRY_MS = 60;
 
+interface FollowOptions {
+  /** The list is on the screen. */
+  ready: boolean;
+  animated: boolean;
+}
+
 /** Keeps the current sentence in view until the user scrolls by hand. */
-export function useFollow(current: number, animated: boolean) {
+export function useFollow(current: number, { ready, animated }: FollowOptions) {
   const list = useRef<FlatList>(null);
+  const touching = useRef(false);
   const [following, setFollowing] = useState(true);
 
   const show = useCallback(
@@ -16,8 +23,8 @@ export function useFollow(current: number, animated: boolean) {
   );
 
   useEffect(() => {
-    if (following) show(current);
-  }, [following, show, current]);
+    if (ready && following) show(current);
+  }, [ready, following, show, current]);
 
   /** Far rows have no known place yet. Goes near the row first, which makes the list measure it. */
   const onScrollToIndexFailed = useCallback(
@@ -28,11 +35,15 @@ export function useFollow(current: number, animated: boolean) {
     [show],
   );
 
-  return {
-    list,
-    following,
-    follow: useCallback(() => setFollowing(true), []),
-    stopFollowing: useCallback(() => setFollowing(false), []),
+  /** Following scrolls the list too, so only a finger or a wheel counts as scrolling by hand. */
+  const listProps = {
+    ref: list,
     onScrollToIndexFailed,
+    onTouchStart: () => (touching.current = true),
+    onTouchEnd: () => (touching.current = false),
+    onScroll: () => touching.current && setFollowing(false),
+    onWheel: () => setFollowing(false),
   };
+
+  return { listProps, following, follow: useCallback(() => setFollowing(true), []) };
 }

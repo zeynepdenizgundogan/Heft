@@ -45,7 +45,7 @@ export const strings = {
   podcasts: {
     connectTitle: 'Connect your podcast helper',
     connectHint:
-      'Your own helper on Hugging Face writes the transcripts. Paste its access token once. It stays on this device.',
+      'Your own helper on Hugging Face writes the transcripts. Paste its access token once. A token with only Read permission is enough. It stays on this device.',
     token: 'Access token',
     connect: 'Connect',
     name: 'Podcast name',

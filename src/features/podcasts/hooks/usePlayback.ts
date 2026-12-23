@@ -6,6 +6,8 @@ import { useData, type Episode } from '@/data';
 const UPDATE_MS = 250;
 const SAVE_EVERY_SECONDS = 5;
 const NEAR_SECONDS = 1.5;
+/** So close to the end, Play starts the episode again. */
+const END_SECONDS = 1;
 
 /** Plays an episode from where the user stopped, and remembers the place. */
 export function usePlayback(episode: Episode, uri: string) {
@@ -66,14 +68,25 @@ export function usePlayback(episode: Episode, uri: string) {
     [seek, player],
   );
 
+  /** Pauses, and returns a function that goes on if it was playing. */
+  const interrupt = useCallback(() => {
+    const wasPlaying = player.playing;
+    player.pause();
+    return () => {
+      if (wasPlaying) playFrom(latest.current);
+    };
+  }, [player, playFrom]);
+
+  const duration = status.duration || (episode.seconds ?? 0);
   return {
     time,
-    duration: status.duration || (episode.seconds ?? 0),
+    duration,
     playing: status.playing,
     failed: Boolean(status.error),
-    play: useCallback(() => playFrom(latest.current), [playFrom]),
+    play: () => playFrom(duration - latest.current < END_SECONDS ? 0 : latest.current),
     pause: useCallback(() => player.pause(), [player]),
     playFrom,
+    interrupt,
     back: useCallback((seconds: number) => seek(latest.current - seconds), [seek]),
   };
 }

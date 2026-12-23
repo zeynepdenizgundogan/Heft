@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useGoBack } from '@/shared/lib/useGoBack';
 import { strings } from '@/shared/strings';
 import { MAX_CONTENT_WIDTH, spacing, useTheme } from '@/shared/theme';
 import { EmptyState } from '@/shared/ui';
@@ -14,9 +15,8 @@ export function ListenScreen({ episodeId }: { episodeId: string }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { open, paragraphs, remove } = useListening(episodeId);
-  // After a reload there is no previous screen to go back to.
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/library'));
+  const { open, paragraphs, remove, removing } = useListening(episodeId);
+  const goBack = useGoBack('/library');
   return (
     <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]}>
       <View style={styles.content}>
@@ -39,7 +39,8 @@ export function ListenScreen({ episodeId }: { episodeId: string }) {
             uri={open.audio.uri}
             paragraphs={paragraphs}
             onBack={goBack}
-            onDelete={() => remove().then(goBack)}
+            onDelete={() => remove(goBack)}
+            deleting={removing}
           />
         )}
       </View>

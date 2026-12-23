@@ -13,6 +13,9 @@ const update = (change: Partial<Status>) => {
 };
 
 const player = {
+  get playing() {
+    return status.playing;
+  },
   play: () => update({ playing: true }),
   pause: () => update({ playing: false }),
   seekTo: async (currentTime: number) => update({ currentTime }),

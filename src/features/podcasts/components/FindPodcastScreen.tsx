@@ -2,13 +2,12 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
-import { useData, type Podcast } from '@/data';
 import { strings } from '@/shared/strings';
 import { spacing } from '@/shared/theme';
 import { AppText, Button, Card, EmptyState, Screen, TextField } from '@/shared/ui';
 
 import { useHelperAccess } from '../hooks/useHelperAccess';
-import { useHelperCall } from '../hooks/useHelperCall';
+import { usePodcastSearch } from '../hooks/usePodcastSearch';
 import { CallStatus } from './CallStatus';
 import { ConnectHelper } from './ConnectHelper';
 
@@ -26,11 +25,10 @@ export function FindPodcastScreen() {
 
 function PodcastSearch() {
   const router = useRouter();
-  const { podcastHelper } = useData();
   const [name, setName] = useState('');
-  const { state, run } = useHelperCall<Podcast[]>();
+  const { state, search: find } = usePodcastSearch();
   const search = () => {
-    if (name.trim()) void run((access, options) => podcastHelper.find(access, name.trim(), options));
+    if (name.trim()) find(name.trim());
   };
   return (
     <FlatList

@@ -25,11 +25,21 @@ export function createPodcastHelper(request = fetch, pause = wait): PodcastHelpe
     }
   }
 
+  /** Reads an answer. The connection can be lost halfway, for example because the phone was locked. */
+  async function read<T>(body: Promise<T>, signal?: AbortSignal): Promise<T> {
+    try {
+      return await body;
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      throw new HelperError('offline');
+    }
+  }
+
   async function stage({ owner, token }: HelperAccess, signal?: AbortSignal): Promise<string> {
     const response = await send(`${HUB}/spaces/${owner}/${SPACE_NAME}/runtime`, token, { signal });
     if (response.status === 401 || response.status === 403) throw new HelperError('token');
     if (!response.ok) throw new HelperError('missing');
-    return (await response.json()).stage;
+    return (await read(response.json(), signal)).stage;
   }
 
   /** Starts a call. When the helper sleeps, the request wakes it up, and we ask again until it runs. */
@@ -45,14 +55,19 @@ export function createPodcastHelper(request = fetch, pause = wait): PodcastHelpe
       body: JSON.stringify({ data }),
       signal,
     };
+    let waking = false;
     for (let check = 0; check < WAKING_CHECKS; check++) {
       // While the helper starts, browsers may not even let us see the refusal.
       const response = await send(url, access.token, init).catch((error) => {
         if (signal?.aborted) throw error;
         return null;
       });
-      if (response?.ok) return (await response.json()).event_id;
-      if (!WAKING.includes(await stage(access, signal))) {
+      if (response?.ok) return (await read(response.json(), signal)).event_id;
+      const now = await stage(access, signal);
+      // It may have finished waking up just after it refused us. Then we ask once more.
+      const justWoke = waking && now === 'RUNNING';
+      waking = WAKING.includes(now);
+      if (!waking && !justWoke) {
         throw new HelperError(response ? 'other' : 'offline');
       }
       if (check === 0) onWaking?.();
@@ -71,13 +86,7 @@ export function createPodcastHelper(request = fetch, pause = wait): PodcastHelpe
     const id = await start(access, url, data, options);
     const response = await send(`${url}/${id}`, access.token, { signal: options.signal });
     if (!response.ok) throw new HelperError('other');
-    try {
-      return readResult<T>(await response.text());
-    } catch (error) {
-      if (error instanceof HelperError || options.signal?.aborted) throw error;
-      // The connection was lost halfway, for example because the phone was locked.
-      throw new HelperError('offline');
-    }
+    return readResult<T>(await read(response.text(), options.signal));
   }
 
   return {
@@ -85,7 +94,7 @@ export function createPodcastHelper(request = fetch, pause = wait): PodcastHelpe
       const token = pasted.trim();
       const response = await send(`${HUB}/whoami-v2`, token);
       if (!response.ok) throw new HelperError('token');
-      const access = { owner: (await response.json()).name, token };
+      const access = { owner: (await read(response.json())).name, token };
       await stage(access);
       return access;
     },
@@ -96,12 +105,7 @@ export function createPodcastHelper(request = fetch, pause = wait): PodcastHelpe
       const url = `${address(access)}/file=${file.path}`;
       const response = await send(url, access.token, { signal: options?.signal });
       if (!response.ok) throw new HelperError('other');
-      try {
-        return await response.arrayBuffer();
-      } catch (error) {
-        if (options?.signal?.aborted) throw error;
-        throw new HelperError('offline');
-      }
+      return read(response.arrayBuffer(), options?.signal);
     },
     transcript: (access, feed, episodeId, options) =>
       call(access, 'transcribe', [feed, episodeId], options),

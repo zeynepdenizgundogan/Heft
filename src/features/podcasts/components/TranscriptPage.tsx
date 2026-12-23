@@ -22,35 +22,35 @@ interface TranscriptPageProps {
   uri: string;
   onBack: () => void;
   onDelete: () => void;
+  deleting: boolean;
 }
 
 export function TranscriptPage(props: TranscriptPageProps) {
-  const { episode, transcript, paragraphs, uri, onBack, onDelete } = props;
+  const { episode, transcript, paragraphs, uri, onBack, onDelete, deleting } = props;
   const reducedMotion = useReducedMotion();
   const { fontSize, canStep, changeFontSize } = useFontSize();
   const playback = usePlayback(episode, uri);
-  const { play, pause, playFrom, playing } = playback;
+  const { interrupt, playFrom } = playback;
   const current = sentenceAtTime(transcript.sentences, playback.time);
-  const { list, following, follow, stopFollowing, onScrollToIndexFailed } = useFollow(
-    current,
-    !reducedMotion,
-  );
+  const { listProps, following, follow } = useFollow(current, {
+    ready: fontSize !== null,
+    animated: !reducedMotion,
+  });
   const [selection, setSelection] = useState<{ sentence: number; token: number } | null>(null);
-  const [deleting, setDeleting] = useState(false);
-  /** The sound stops while a word is open, and goes on only if it was playing before. */
-  const goOn = useRef(false);
+  const [asking, setAsking] = useState(false);
+  /** The sound stops while a word is open. */
+  const goOn = useRef<() => void>(undefined);
 
   const select = useCallback(
     (sentence: number, token: number) => {
-      goOn.current = playing;
-      pause();
+      goOn.current = interrupt();
       setSelection({ sentence, token });
     },
-    [playing, pause],
+    [interrupt],
   );
   const closeWord = () => {
     setSelection(null);
-    if (goOn.current) play();
+    goOn.current?.();
   };
   const playSentence = useCallback(
     (seconds: number) => {
@@ -68,18 +68,16 @@ export function TranscriptPage(props: TranscriptPageProps) {
           icon="trash-2"
           label={strings.listen.delete}
           color="textSecondary"
-          onPress={() => setDeleting(true)}
+          onPress={() => setAsking(true)}
         />
       </ReaderHeader>
       {fontSize !== null && (
         <FlatList
-          ref={list}
+          {...listProps}
           data={transcript.sentences}
           keyExtractor={(_, index) => String(index)}
           extraData={[current, selection, fontSize]}
           testID="transcript"
-          onTouchMove={stopFollowing}
-          onScrollToIndexFailed={onScrollToIndexFailed}
           ListHeaderComponent={
             <View style={styles.heading}>
               <AppText variant="title" accessibilityRole="header" accessibilityLanguage="de">
@@ -116,11 +114,11 @@ export function TranscriptPage(props: TranscriptPageProps) {
           />
         </BottomSheet>
       )}
-      {deleting && (
-        <BottomSheet onClose={() => setDeleting(false)} animated={!reducedMotion}>
+      {asking && (
+        <BottomSheet onClose={() => setAsking(false)} animated={!reducedMotion}>
           <AppText variant="heading">{strings.listen.deleteTitle}</AppText>
           <AppText color="textSecondary">{strings.listen.deleteHint}</AppText>
-          <Button label={strings.listen.delete} onPress={onDelete} />
+          <Button label={strings.listen.delete} disabled={deleting} onPress={onDelete} />
         </BottomSheet>
       )}
     </>

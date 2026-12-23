@@ -38,13 +38,13 @@ export function PrepareSheet({ picked, onReady }: PrepareSheetProps) {
       {state.status === 'busy' && (
         <>
           <View style={styles.steps} accessibilityLiveRegion="polite">
-            {STEPS.map((name, index) => (
-              <StepLine
-                key={name}
-                label={strings.podcasts.steps[name]}
-                place={Math.sign(index - STEPS.indexOf(step))}
-              />
-            ))}
+            {STEPS.map((name, index) => {
+              const now = STEPS.indexOf(step);
+              const progress = index < now ? 'done' : index === now ? 'current' : 'waiting';
+              return (
+                <StepLine key={name} label={strings.podcasts.steps[name]} progress={progress} />
+              );
+            })}
           </View>
           {!state.waking && <AppText color="textSecondary">{strings.podcasts.keepOpen}</AppText>}
         </>
@@ -54,27 +54,30 @@ export function PrepareSheet({ picked, onReady }: PrepareSheetProps) {
   );
 }
 
-/** `place` is negative for a finished step, 0 for the current one and positive for later ones. */
-function StepLine({ label, place }: { label: string; place: number }) {
+interface StepLineProps {
+  label: string;
+  progress: 'done' | 'current' | 'waiting';
+}
+
+function StepLine({ label, progress }: StepLineProps) {
   const theme = useTheme();
-  const { done, current, waiting } = strings.podcasts.stepStates;
   return (
     <View
       accessible
-      accessibilityLabel={`${label}, ${place < 0 ? done : place === 0 ? current : waiting}`}
+      accessibilityLabel={`${label}, ${strings.podcasts.stepStates[progress]}`}
       style={styles.step}>
       <View style={styles.icon}>
-        {place === 0 ? (
+        {progress === 'current' ? (
           <ActivityIndicator color={theme.primary} />
         ) : (
           <Feather
-            name={place < 0 ? 'check' : 'circle'}
+            name={progress === 'done' ? 'check' : 'circle'}
             size={20}
-            color={place < 0 ? theme.primary : theme.textSecondary}
+            color={progress === 'done' ? theme.primary : theme.textSecondary}
           />
         )}
       </View>
-      <AppText color={place > 0 ? 'textSecondary' : 'text'}>{label}</AppText>
+      <AppText color={progress === 'waiting' ? 'textSecondary' : 'text'}>{label}</AppText>
     </View>
   );
 }

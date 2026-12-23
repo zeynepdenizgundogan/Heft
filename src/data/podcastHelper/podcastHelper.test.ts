@@ -5,7 +5,7 @@ const ACCESS: HelperAccess = { owner: 'Some_One', token: 'secret' };
 const SPACE = 'https://some-one-heft-podcast-helper.hf.space';
 const RUNTIME = 'https://huggingface.co/api/spaces/Some_One/heft-podcast-helper/runtime';
 
-type Answer = { status?: number; body?: unknown } | 'no network';
+type Answer = { status?: number; body?: unknown } | 'no network' | 'cut off';
 
 /** Answers each address in turn. The last answer is repeated. */
 function serve(answers: Record<string, Answer[]>) {
@@ -19,6 +19,9 @@ function serve(answers: Record<string, Answer[]>) {
     const left = answers[url];
     const answer = left && left.length > 1 ? left.shift() : left?.[0];
     if (!answer || answer === 'no network') throw new TypeError('Load failed');
+    if (answer === 'cut off') {
+      return { status: 200, ok: true, json: () => Promise.reject(new TypeError('Load failed')) };
+    }
     const { status = 200, body } = answer;
     return {
       status,
@@ -100,6 +103,20 @@ it('waits while the helper wakes up, and says so once', async () => {
   const onWaking = jest.fn();
   expect(await helper.find(ACCESS, 'x', { onWaking })).toEqual([]);
   expect(onWaking).toHaveBeenCalledTimes(1);
+});
+
+it('goes on when the helper finishes waking up between two questions', async () => {
+  const { helper } = serve({
+    [call('find')]: ['no network', 'no network', started],
+    [call('find/e1')]: [event('complete', [[]])],
+    [RUNTIME]: [{ body: { stage: 'APP_STARTING' } }, { body: { stage: 'RUNNING' } }],
+  });
+  expect(await helper.find(ACCESS, 'x')).toEqual([]);
+});
+
+it('says the connection was lost when an answer is cut off', async () => {
+  const cut = serve({ [call('find')]: ['cut off'] });
+  expect((await problem(cut.helper.find(ACCESS, 'x'))).problem).toBe('offline');
 });
 
 it('gives up when the helper does not wake up', async () => {

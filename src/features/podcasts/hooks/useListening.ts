@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { useData, type Episode, type EpisodeAudio, type Transcript } from '@/data';
 import { tokenize, type Paragraph } from '@/features/reader';
@@ -40,7 +40,11 @@ export function useListening(episodeId: string) {
     [open],
   );
 
-  const remove = useCallback(() => episodes.remove(episodeId), [episodes, episodeId]);
+  const [removing, setRemoving] = useState(false);
+  const remove = (onRemoved: () => void) => {
+    setRemoving(true);
+    episodes.remove(episodeId).then(onRemoved).catch(fail);
+  };
 
-  return { open, paragraphs, remove };
+  return { open, paragraphs, remove, removing };
 }
