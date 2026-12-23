@@ -4,7 +4,7 @@ import re
 
 SENTENCE_END = re.compile(r"[.?!…][“”\"»«)]*$")
 # "24. Dezember", "z. B.", "Dr. Weiß": a full stop that doesn't end the sentence.
-NOT_AN_END = re.compile(r"^[„\"(]*(\d+|\w|Dr|Prof|Nr|St|bzw|ca|usw|etc|vgl|evtl|inkl|Mio|Mrd)\.$")
+NOT_AN_END = re.compile(r"^[„\"(]*(\d{1,2}|\w|Dr|Prof|Nr|St|bzw|ca|usw|etc|vgl|evtl|inkl|Mio|Mrd)\.$")
 
 
 def to_sentences(phrases: list[dict]) -> list[dict]:

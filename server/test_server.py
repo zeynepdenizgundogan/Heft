@@ -94,6 +94,9 @@ class Sentences(unittest.TestCase):
         text = "Am 24. Dezember kommt z. B. Dr. Weiß mit usw. im Gepäck."
         self.assertEqual(self.texts(text), [text])
 
+    def test_splits_after_a_year(self):
+        self.assertEqual(self.texts("Das war 2027. Manuel lacht."), ["Das war 2027.", "Manuel lacht."])
+
     def test_splits_after_a_closing_quote(self):
         self.assertEqual(self.texts("Er sagt: „Ja.“ Dann geht er."), ["Er sagt: „Ja.“", "Dann geht er."])
 
