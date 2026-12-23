@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>%WEB_TITLE%</title>
+    <!-- Reset recommended by react-native-web, plus the page color shown before the app starts. -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #f3f6f8;
+      }
+      #root {
+        display: flex;
+        height: 100dvh;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #10151f;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>Turn on JavaScript to use Heft.</noscript>
+    <div id="root"></div>
+  </body>
+</html>
