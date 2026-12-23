@@ -1,3 +1,4 @@
+/** Its content never changes. A corrected word, or one that comes back, gets a new id. */
 export interface SavedWord {
   id: string;
   /** What the user studies, with the article for nouns: "der Bahnhof", "gehen". */
@@ -40,7 +41,7 @@ export interface Transcript {
   glossary: Glossary;
 }
 
-/** A podcast episode on this device. */
+/** A podcast episode the user has prepared. */
 export interface Episode {
   id: string;
   title: string;
@@ -55,9 +56,16 @@ export interface Episode {
   addedAt: number;
   /** Where the user stopped listening, in seconds. */
   position: number;
+  /** When that was, in milliseconds since 1970. 0 is never. */
+  listenedAt: number;
   source: string;
   license: string;
   visibility: Visibility;
+}
+
+export interface ListedEpisode extends Episode {
+  /** Whether its audio and transcript are here. If not, Heft's server has them. */
+  onDevice: boolean;
 }
 
 /** Who is logged in to Heft's server on this device. */
@@ -67,12 +75,24 @@ export interface Session {
   token: string;
 }
 
+/** What this device had in common with Heft's server when it last asked. */
+export interface Synced {
+  revision: number;
+  /** The ids of words and episodes. */
+  items: string[];
+  /** Ids we sent without getting an answer. The server may have them or not. */
+  sending: string[];
+  /** The `listenedAt` of each episode. */
+  positions: Record<string, number>;
+}
+
 export interface Preferences {
   lastReadTextId: string | null;
   lastEpisodeId: string | null;
   readerFontSize: number;
   /** Only kept when the user chose to stay signed in. */
   session: Session | null;
+  synced: Synced | null;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -80,6 +100,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   lastEpisodeId: null,
   readerFontSize: 19,
   session: null,
+  synced: null,
 };
 
 export interface WordRepository {
@@ -103,13 +124,21 @@ export interface EpisodeAudio {
 }
 
 export interface EpisodeRepository {
-  /** Newest on this device first. */
-  list(): Promise<Episode[]>;
+  /** Newest first. */
+  list(): Promise<ListedEpisode[]>;
+  /** Lists an episode whose files are still on Heft's server, unless it is already listed. */
+  put(episode: Episode): Promise<void>;
   /** Keeps the episode, its transcript and its audio, or nothing at all. */
   add(episode: Episode, transcript: Transcript, audio: ArrayBuffer): Promise<void>;
+  /** Gives a listed episode its files. Does nothing when it was deleted meanwhile. */
+  addFiles(id: string, transcript: Transcript, audio: ArrayBuffer): Promise<void>;
   transcript(id: string): Promise<Transcript | null>;
+  audio(id: string): Promise<ArrayBuffer | null>;
   openAudio(id: string): Promise<EpisodeAudio | null>;
-  setPosition(id: string, seconds: number): Promise<void>;
+  /** `at` is the time of listening. An older place than the one we know is ignored. */
+  setPosition(id: string, seconds: number, at: number): Promise<void>;
+  /** Makes room on this device. The episode stays in the list. */
+  removeFiles(id: string): Promise<void>;
   remove(id: string): Promise<void>;
 }
 
@@ -119,98 +148,4 @@ export interface Repositories {
   preferences: PreferencesRepository;
 }
 
-export interface Podcast {
-  title: string;
-  author: string;
-  feed: string;
-}
-
-export interface FeedEpisode {
-  id: string;
-  title: string;
-  date: string | null;
-  seconds: number | null;
-}
-
-export interface HelperOptions {
-  signal?: AbortSignal;
-  /** Called when the helper was asleep and has to start first. That takes a few minutes. */
-  onWaking?: () => void;
-}
-
-/**
- * Prepares podcast episodes on the owner's private helper (see `server/`). Its calls throw a
- * `ServerError`, or an `AbortError` after `signal` aborts.
- */
-export interface PodcastHelper {
-  find(session: Session, name: string, options?: HelperOptions): Promise<Podcast[]>;
-  episodes(session: Session, feed: string, options?: HelperOptions): Promise<FeedEpisode[]>;
-  audio(
-    session: Session,
-    feed: string,
-    episodeId: string,
-    options?: HelperOptions,
-  ): Promise<ArrayBuffer>;
-  /** The transcript of the audio that was sent last. Call `audio` first. */
-  transcript(
-    session: Session,
-    feed: string,
-    episodeId: string,
-    options?: HelperOptions,
-  ): Promise<Transcript>;
-}
-
-export interface Credentials {
-  email: string;
-  password: string;
-  /** Stay signed in after Heft is closed. */
-  stay: boolean;
-}
-
-/** The owner's account on Heft's server. Its calls throw a `ServerError`. */
-export interface Account {
-  /** Works once. After that the account exists. */
-  signUp(credentials: Credentials): Promise<Session>;
-  logIn(credentials: Credentials): Promise<Session>;
-  logOut(session: Session): Promise<void>;
-}
-
-export interface SessionStore {
-  load(): Promise<Session | null>;
-  /** Without `stay` the session is gone when Heft is closed. */
-  keep(session: Session, stay: boolean): Promise<void>;
-  /** Leaves a newer session alone, for example from another tab. */
-  forget(session: Session): Promise<void>;
-}
-
-/** What Heft's server can answer instead of a result (see `worker/`), and what we find out here. */
-export const SERVER_PROBLEMS = [
-  'closed',
-  'notOwner',
-  'weak',
-  'wrong',
-  'wait',
-  'notSetUp',
-  'signedOut',
-  'helperToken',
-  'helperMissing',
-  'helperRefused',
-  'asleep',
-  'quota',
-  'offline',
-  /** `detail` may say what is wrong. */
-  'other',
-] as const;
-
-export type ServerProblem = (typeof SERVER_PROBLEMS)[number];
-
-export class ServerError extends Error {
-  constructor(
-    readonly problem: ServerProblem,
-    /** For `quota`, the time until more is free, as "22:59". */
-    readonly detail: string | null = null,
-  ) {
-    super(detail ?? problem);
-    this.name = 'ServerError';
-  }
-}
+export * from './serverTypes';

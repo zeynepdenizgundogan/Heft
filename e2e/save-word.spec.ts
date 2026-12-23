@@ -1,9 +1,10 @@
 import { expect } from '@playwright/test';
 
 import { HOME, ORIGIN } from './address';
+import { SERVER } from '../src/data/heftServer/ask';
 import { fakeServer, logIn, test } from './server';
 
-test('a saved word survives a reload, and after logging in the app contacts nobody', async ({ page }) => {
+test('a saved word survives a reload, and after logging in the app contacts only its server', async ({ page }) => {
   await fakeServer(page);
   await page.goto(`${HOME}/`);
   await logIn(page);
@@ -13,7 +14,8 @@ test('a saved word survives a reload, and after logging in the app contacts nobo
   const errors: string[] = [];
   page.on('request', (request) => {
     const url = request.url();
-    if (!url.startsWith(`${ORIGIN}/`) && !/^(data|blob):/.test(url)) foreignRequests.push(url);
+    const own = url.startsWith(`${ORIGIN}/`) || url === `${SERVER}/sync`;
+    if (!own && !/^(data|blob):/.test(url)) foreignRequests.push(url);
   });
   page.on('websocket', (socket) => foreignRequests.push(socket.url()));
   page.on('pageerror', (error) => errors.push(error.message));

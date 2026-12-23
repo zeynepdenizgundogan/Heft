@@ -17,7 +17,11 @@ export function startServer({ secrets, outside }) {
     modules: true,
     script: outputFiles[0].text,
     compatibilityDate: '2026-12-01',
-    durableObjects: { ACCOUNT: { className: 'Account', useSQLite: true } },
+    durableObjects: {
+      ACCOUNT: { className: 'Account', useSQLite: true },
+      NOTEBOOK: { className: 'Notebook', useSQLite: true },
+      EPISODE_FILES: { className: 'EpisodeFiles', useSQLite: true },
+    },
     bindings: { ORIGINS: ORIGIN, ...secrets },
     outboundService: outside,
   }));
@@ -27,7 +31,7 @@ export function startServer({ secrets, outside }) {
     return server.dispatchFetch(`https://server.example${path}`, {
       method,
       headers,
-      body: body && JSON.stringify(body),
+      body: body instanceof Uint8Array ? body : body && JSON.stringify(body),
     });
   }
   return { send, stop: () => server.dispose() };

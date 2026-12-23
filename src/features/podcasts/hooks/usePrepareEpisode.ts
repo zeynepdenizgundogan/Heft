@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { useData, type Episode } from '@/data';
 
 import { createEpisode, type PickedEpisode } from '../model/createEpisode';
-import { useHelperCall } from './useHelperCall';
+import { useServerCall } from './useServerCall';
 
 export const STEPS = ['audio', 'transcript', 'saving'] as const;
 export type Step = (typeof STEPS)[number];
@@ -11,7 +11,7 @@ export type Step = (typeof STEPS)[number];
 /** Gets the audio and transcript of an episode and keeps them on this device. */
 export function usePrepareEpisode(picked: PickedEpisode, onReady: (episode: Episode) => void) {
   const { podcastHelper, episodes } = useData();
-  const { state, run } = useHelperCall<Episode>();
+  const { state, run } = useServerCall<Episode>();
   const [step, setStep] = useState<Step>('audio');
 
   const start = useCallback(

@@ -8,20 +8,25 @@ A phase starts only after the owner has approved the one before it. The app is f
    - Preparing shows its steps, and an error gives the reason and a way to try again
    - Listen offline. The current sentence is marked and the page follows it. Scrolling by hand stops that until the owner taps "Back to current sentence".
    - A small play mark left of each sentence plays from there. Tapping a word pauses and opens the word sheet, and closing it goes on playing.
+   - Five speeds, from 0.5× to 1.5×. An episode always opens at normal speed.
    - English meanings come from a free dictionary where it has the word
    - Podcasts have their own section in the Library tab. Today shows "Continue listening".
-   - Only chosen episodes are kept. Deleting one removes its audio and transcript, and saved words stay.
+   - Only chosen episodes are kept. Deleting one removes its audio and transcript, and saved words stay with their sentence.
    - Add the site to the home screen of the iPhone and iPad, and open it without internet
-   - **Account** (approved, in progress): Heft opens with a log-in page. Sign up works once, for the owner only.
+   - **Account** (done): Heft opens with a log-in page. Sign up works once, for the owner only.
      - The owner decides on that page whether to stay signed in. Without it, Heft asks again after it was closed.
      - Logging in needs internet. When signed in, everything works offline as before.
      - Log out is behind an account button on Today. It deletes nothing.
-   - **Words on every device** (approved, next): saved words go through Heft's own server, so the iPhone, iPad and computer show the same ones
+   - **The same on every device** (approved, in progress): saved words, episodes and the place in an episode go through Heft's own server
+     - It happens by itself, when Heft opens and after a change. What is done without internet is sent later.
+     - An episode is prepared once. Other devices list it, and download it when it is tapped.
+     - Deleting asks: "Remove from this device" keeps it on the server, "Delete everywhere" does not.
+     - The free server has room for about 150 episodes of half an hour. When it is full, new ones stay on their device and Heft says so.
 3. **PDFs**: approved
    - Add a PDF, remember the page, typed notes on a page, one list of all notes
    - Backup of words and notes in one file
 4. **Exercises**: B1 level, explained in English, on the topics of the owner's books and on past mistakes. Must work without a paid key.
-5. **Google Drive sync**: replaced by words on every device through Heft's own server
+5. **Google Drive sync**: replaced by Heft's own server, which keeps words and episodes the same on every device
 6. **iPad pencil**: a lined notebook, and drawing on PDF pages. Starts with a small test of how smooth the pencil feels.
 
 Phases 4 to 6 are approved as an outline. They are discussed again after phases 2 and 3.

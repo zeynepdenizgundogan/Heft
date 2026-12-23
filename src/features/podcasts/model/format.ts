@@ -21,3 +21,5 @@ export function describeEpisode(episode: { date: string | null; seconds: number 
     .filter(Boolean)
     .join(' · ');
 }
+
+export const formatSpeed = (speed: number) => `${speed}×`;

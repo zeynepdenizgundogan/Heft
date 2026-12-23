@@ -10,6 +10,10 @@ export const audioFiles: AudioFiles = {
     file.create({ intermediates: true, overwrite: true });
     file.write(new Uint8Array(audio));
   },
+  async read(id) {
+    const file = audioFile(id);
+    return file.exists ? file.arrayBuffer() : null;
+  },
   uri(id) {
     const file = audioFile(id);
     return file.exists ? file.uri : null;

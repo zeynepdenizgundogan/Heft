@@ -16,6 +16,7 @@ export function explain(error: unknown): string {
     case 'helperMissing':
     case 'asleep':
     case 'quota':
+    case 'gone':
       return problems[error.problem];
     default:
       return error.detail ?? problems.other;

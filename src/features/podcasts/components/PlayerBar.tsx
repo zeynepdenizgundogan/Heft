@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -6,7 +7,8 @@ import { spacing, useTheme } from '@/shared/theme';
 import { AppText, Button } from '@/shared/ui';
 
 import type { usePlayback } from '../hooks/usePlayback';
-import { formatTime } from '../model/format';
+import { formatSpeed, formatTime } from '../model/format';
+import { SpeedOptions } from './SpeedOptions';
 
 const BACK_SECONDS = 10;
 
@@ -19,7 +21,8 @@ interface PlayerBarProps {
 export function PlayerBar({ playback, onBackToCurrent }: PlayerBarProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { playing, time, duration, failed } = playback;
+  const { playing, time, duration, failed, speed } = playback;
+  const [choosing, setChoosing] = useState(false);
   return (
     <View
       style={[
@@ -38,6 +41,18 @@ export function PlayerBar({ playback, onBackToCurrent }: PlayerBarProps) {
       {onBackToCurrent && (
         <Button kind="quiet" label={strings.listen.backToCurrent} onPress={onBackToCurrent} />
       )}
+      {choosing && (
+        <SpeedOptions
+          speed={speed}
+          onPick={(next) => {
+            playback.changeSpeed(next);
+            setChoosing(false);
+          }}
+        />
+      )}
+      <AppText variant="caption" color="textSecondary" style={styles.time}>
+        {`${formatTime(time)} / ${formatTime(duration)}`}
+      </AppText>
       <View style={styles.controls}>
         <Button
           kind="quiet"
@@ -51,9 +66,12 @@ export function PlayerBar({ playback, onBackToCurrent }: PlayerBarProps) {
             onPress={playing ? playback.pause : playback.play}
           />
         </View>
-        <AppText variant="caption" color="textSecondary" style={styles.time}>
-          {`${formatTime(time)} / ${formatTime(duration)}`}
-        </AppText>
+        <Button
+          kind="quiet"
+          label={formatSpeed(speed)}
+          spokenLabel={strings.listen.speed(formatSpeed(speed))}
+          onPress={() => setChoosing(!choosing)}
+        />
       </View>
     </View>
   );
@@ -63,5 +81,5 @@ const styles = StyleSheet.create({
   bar: { borderTopWidth: 1, paddingHorizontal: spacing.l, paddingTop: spacing.s, gap: spacing.s },
   controls: { flexDirection: 'row', alignItems: 'center', gap: spacing.m },
   play: { flex: 1 },
-  time: { minWidth: 92, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  time: { textAlign: 'center', fontVariant: ['tabular-nums'] },
 });

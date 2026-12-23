@@ -42,8 +42,16 @@
 - **The account is one Durable Object** with its own small database. Hashing a password takes longer than a free Worker may compute for one request, and a Durable Object may.
 - **Only the owner's email can sign up, and only once.** Without that, anybody who finds the site could use up the free GPU time. A new value in the secret `SIGN_UP_AGAIN` opens it once more, for a forgotten password.
 - **Stay signed in is the owner's choice at every log-in**, and off by default. On, the session is kept in the preferences. Off, it is in the browser's `sessionStorage`, which survives a reload but not closing Heft. A browser that reopens a closed tab brings it back, so on a shared computer log out. The server ends such a session after 7 days.
-- **Opening Heft never asks the server**, so it works offline. The server refuses an old session at the next podcast request, and then Heft shows the log-in page.
+- **A session is checked only by the server**, so Heft opens offline. When the server refuses an old session, Heft shows the log-in page.
 - **Logging in guards the pages, not the files on the device.** Whoever can open the browser's storage can still read them.
+- **The server keeps a list of changes, and devices compare ids.** An item's content never changes, and a removed id never comes back. A corrected word gets a new id. So no clock has to be right, and sending something twice is harmless. Only the place in an episode is different: the latest listening wins.
+- **A device finds its own changes** by comparing what it has with what it last had in common with the server. Nothing has to be written down when a word is saved or deleted.
+- **The same word saved on two devices is kept once**, when its meaning is the same too. The same goes for an episode.
+- **Each episode has a small database of its own on the server**, with its audio in parts of 1 MB. One free database holds 1 GB and one row 2 MB. Cloudflare's file storage (R2) would be simpler, but asks for a credit card.
+- **Files of an upload that was never finished are deleted after a day.**
+- **Deleting an episode clears its files before it is written down.** A full Cloudflare database refuses everything new, and this way there is room again. An upload that does not fit is cleared at once.
+- **A device notes what it is about to send.** When the answer gets lost, it still knows that the server may have it, so a word that is deleted after that stays deleted.
+- **Opening Heft asks the server for changes, but never waits for it.** Without internet it tries again every minute.
 - **Heft's own server passes on only the four calls and the audio files** the app needs, not every address of the helper.
 - **The server cuts the audio at quiet moments itself.** Whisper's own overlapping windows lost up to 77 seconds of speech in a row.
 - **Ads the podcast's site inserts are cut, the podcast's own sponsor messages stay.** That is the owner's choice. An ad is cut only when the file is longer than the feed says and both ends are certain, so no speech is lost. It works for sites that insert ads the way Easy German's does. Elsewhere the ad stays.

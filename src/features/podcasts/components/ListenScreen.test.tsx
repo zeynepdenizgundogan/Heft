@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import * as audio from 'expo-audio';
 
 import type { Episode, Transcript } from '@/data';
@@ -20,7 +20,7 @@ jest.mock('@/features/reader', () => {
 
 const episode: Episode = {
   id: 'ep', title: '720: Anschluss finden', podcast: 'Easy German', date: '2026-12-19', seconds: 60,
-  feed: 'https://feed.example', feedId: '720', addedAt: 1, position: 0,
+  feed: 'https://feed.example', feedId: '720', addedAt: 1, position: 0, listenedAt: 0,
   source: 'https://feed.example', license: 'All rights reserved', visibility: 'personal',
 };
 const transcript: Transcript = {
@@ -82,6 +82,19 @@ it('plays from a sentence, and goes back 10 seconds', async () => {
   expect(sound.now().currentTime).toBe(10);
 });
 
+it('changes the speed, and goes on where it was', async () => {
+  await renderApp(data(), '/listen/ep');
+  await press(listen.play);
+  await sound.moveTo(6);
+  await press(listen.speed('1×'));
+  expect(screen.getByRole('radio', { name: '1×' })).toBeChecked();
+  await fireEvent.press(screen.getByRole('radio', { name: '0.75×' }));
+  expect(sound.now()).toMatchObject({ playing: true, currentTime: 6, playbackRate: 0.75 });
+  expect(screen.queryByRole('radio')).toBeNull();
+  await press(listen.speed('0.75×'));
+  expect(screen.getByRole('radio', { name: '0.75×' })).toBeChecked();
+});
+
 it('pauses for a word, saves it with its sentence, and goes on', async () => {
   const stored = data();
   await renderApp(stored, '/listen/ep');
@@ -140,6 +153,22 @@ it('goes on where the user stopped, also from Today', async () => {
   expect((await stored.preferences.load()).lastEpisodeId).toBe('ep');
 });
 
+it('takes over a later place from another device, unless it is playing', async () => {
+  const stored = data(20);
+  await renderApp(stored, '/listen/ep');
+  await screen.findByText('0:20 / 1:00');
+  const arrive = async (seconds: number) => {
+    await stored.episodes.setPosition('ep', seconds, Date.now() + 1000);
+    await act(async () => stored.announcer.tell('elsewhere'));
+  };
+  await arrive(45);
+  expect(await screen.findByText('0:45 / 1:00')).toBeTruthy();
+  await press(listen.play);
+  expect(sound.now().currentTime).toBe(45);
+  await arrive(5);
+  expect(sound.now().currentTime).toBe(45);
+});
+
 it('shows the last episode on Today', async () => {
   const stored = data(20);
   await stored.preferences.set('lastEpisodeId', 'ep');
@@ -155,9 +184,8 @@ it('deletes the episode after asking, but not its words', async () => {
   });
   await renderApp(stored, '/listen/ep');
   await press(listen.delete);
-  expect(await screen.findByText(listen.deleteHint)).toBeTruthy();
-  const [, confirm] = screen.getAllByRole('button', { name: listen.delete });
-  await fireEvent.press(confirm!);
+  expect(await screen.findByText(listen.deleteEverywhereHint)).toBeTruthy();
+  await press(listen.deleteEverywhere);
   expect(await screen.findByText(strings.library.noPodcasts)).toBeTruthy();
   expect(await stored.episodes.list()).toEqual([]);
   expect(await stored.words.list()).toHaveLength(1);
@@ -169,12 +197,12 @@ it('hands a failed delete to the error screen', async () => {
   jest.spyOn(console, 'error').mockImplementation(() => undefined);
   await renderApp(stored, '/listen/ep');
   await press(listen.delete);
-  const [, confirm] = await screen.findAllByRole('button', { name: listen.delete });
-  await expect(fireEvent.press(confirm!)).rejects.toThrow('no');
+  const confirm = await screen.findByRole('button', { name: listen.deleteEverywhere });
+  await expect(fireEvent.press(confirm)).rejects.toThrow('no');
   jest.restoreAllMocks();
 });
 
-it('explains when the episode is not on this device', async () => {
+it('explains when the episode is not in the library', async () => {
   await renderApp(memoryData(), '/listen/gone');
   expect(await screen.findByText(listen.missing)).toBeTruthy();
 });

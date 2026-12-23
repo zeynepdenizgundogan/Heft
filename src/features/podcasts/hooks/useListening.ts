@@ -1,19 +1,21 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { useData, type Episode, type EpisodeAudio, type Transcript } from '@/data';
+import { useData, type EpisodeAudio, type ListedEpisode, type Transcript } from '@/data';
 import { tokenize, type Paragraph } from '@/features/reader';
 import { useAsyncError } from '@/shared/lib/useAsyncError';
 
-interface OpenEpisode {
-  episode: Episode;
-  transcript: Transcript;
-  audio: EpisodeAudio;
-}
+type Listening =
+  | { status: 'loading' }
+  | { status: 'missing' }
+  /** Its files are still on Heft's server. */
+  | { status: 'away'; episode: ListedEpisode }
+  | { status: 'open'; episode: ListedEpisode; transcript: Transcript; audio: EpisodeAudio };
 
-/** Opens an episode from this device. Undefined while loading, null when it is not there. */
+/** Opens an episode of the user's library. */
 export function useListening(episodeId: string) {
   const { episodes, preferences } = useData();
-  const [open, setOpen] = useState<OpenEpisode | null>();
+  const [listening, setListening] = useState<Listening>({ status: 'loading' });
+  const [visit, setVisit] = useState(0);
   const fail = useAsyncError();
 
   useEffect(() => {
@@ -24,8 +26,9 @@ export function useListening(episodeId: string) {
       const transcript = await episodes.transcript(episodeId);
       audio = await episodes.openAudio(episodeId);
       if (left) return audio?.close();
-      if (!episode || !transcript || !audio) return setOpen(null);
-      setOpen({ episode, transcript, audio });
+      if (!episode) return setListening({ status: 'missing' });
+      if (!transcript || !audio) return setListening({ status: 'away', episode });
+      setListening({ status: 'open', episode, transcript, audio });
       await preferences.set('lastEpisodeId', episodeId);
     };
     load().catch(fail);
@@ -33,18 +36,14 @@ export function useListening(episodeId: string) {
       left = true;
       audio?.close();
     };
-  }, [episodes, preferences, episodeId, fail]);
+  }, [episodes, preferences, episodeId, visit, fail]);
 
+  const transcript = listening.status === 'open' ? listening.transcript : null;
   const paragraphs: Paragraph[] = useMemo(
-    () => open?.transcript.sentences.map(({ text }) => tokenize(text)) ?? [],
-    [open],
+    () => transcript?.sentences.map(({ text }) => tokenize(text)) ?? [],
+    [transcript],
   );
 
-  const [removing, setRemoving] = useState(false);
-  const remove = (onRemoved: () => void) => {
-    setRemoving(true);
-    episodes.remove(episodeId).then(onRemoved).catch(fail);
-  };
-
-  return { open, paragraphs, remove, removing };
+  const reload = useCallback(() => setVisit((count) => count + 1), []);
+  return { listening, paragraphs, reload };
 }

@@ -1,12 +1,18 @@
 import { useRouter } from 'expo-router';
 
-import type { Episode } from '@/data';
+import type { ListedEpisode } from '@/data';
+import { strings } from '@/shared/strings';
 import { AppText, Card } from '@/shared/ui';
 
 import { describeEpisode } from '../model/format';
 
-/** An episode on this device. `heading` stands above the title. */
-export function EpisodeCard({ episode, heading }: { episode: Episode; heading?: string }) {
+interface EpisodeCardProps {
+  episode: ListedEpisode;
+  /** Stands above the title. */
+  heading?: string;
+}
+
+export function EpisodeCard({ episode, heading }: EpisodeCardProps) {
   const router = useRouter();
   return (
     <Card
@@ -25,7 +31,9 @@ export function EpisodeCard({ episode, heading }: { episode: Episode; heading?: 
         {episode.podcast}
       </AppText>
       <AppText variant="caption" color="textSecondary">
-        {describeEpisode(episode)}
+        {[describeEpisode(episode), !episode.onDevice && strings.podcasts.away]
+          .filter(Boolean)
+          .join(' · ')}
       </AppText>
     </Card>
   );

@@ -10,12 +10,28 @@
   // Addresses that may use the server from a web page.
   "vars": { "ORIGINS": "https://zeynepdenizgundogan.github.io http://localhost:4173 http://localhost:8081" },
   // OWNER_EMAIL and HF_TOKEN are secrets. They are typed into Cloudflare's dashboard, never in here.
-  "durable_objects": { "bindings": [{ "name": "ACCOUNT", "class_name": "Account" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Account"] }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "ACCOUNT", "class_name": "Account" },
+      { "name": "NOTEBOOK", "class_name": "Notebook" },
+      { "name": "EPISODE_FILES", "class_name": "EpisodeFiles" }
+    ]
+  },
+  // Never edit an entry that has been published. Add a new one.
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Account"] },
+    { "tag": "v2", "new_sqlite_classes": ["Notebook", "EpisodeFiles"] }
+  ],
   // Cloudflare tries every pull request with these settings. It has an empty account and no secrets,
   // so it lets nobody in.
   "previews": {
     "vars": { "ORIGINS": "" },
-    "durable_objects": { "bindings": [{ "name": "ACCOUNT", "class_name": "Account" }] }
+    "durable_objects": {
+      "bindings": [
+        { "name": "ACCOUNT", "class_name": "Account" },
+        { "name": "NOTEBOOK", "class_name": "Notebook" },
+        { "name": "EPISODE_FILES", "class_name": "EpisodeFiles" }
+      ]
+    }
   }
 }

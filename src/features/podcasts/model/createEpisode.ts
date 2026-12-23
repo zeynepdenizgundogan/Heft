@@ -18,6 +18,7 @@ export function createEpisode({ podcast, feed, episode }: PickedEpisode, now: nu
     feedId: episode.id,
     addedAt: now,
     position: 0,
+    listenedAt: 0,
     source: feed,
     license: 'All rights reserved',
     visibility: 'personal',
