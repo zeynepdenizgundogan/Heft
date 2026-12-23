@@ -65,3 +65,6 @@ test-results/
 *.[aA][zZ][wW]3
 *.[rR][aA][rR]
 *.7[zZ]
+
+# Python cache, made when a skill script runs
+__pycache__/
