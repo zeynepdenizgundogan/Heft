@@ -10,5 +10,11 @@
   "vars": { "ORIGINS": "https://zeynepdenizgundogan.github.io http://localhost:4173 http://localhost:8081" },
   // OWNER_EMAIL and HF_TOKEN are secrets. They are typed into Cloudflare's dashboard, never in here.
   "durable_objects": { "bindings": [{ "name": "ACCOUNT", "class_name": "Account" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Account"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Account"] }],
+  // Cloudflare tries every pull request with these settings. It has an empty account and no secrets,
+  // so it lets nobody in.
+  "previews": {
+    "vars": { "ORIGINS": "" },
+    "durable_objects": { "bindings": [{ "name": "ACCOUNT", "class_name": "Account" }] }
+  }
 }
