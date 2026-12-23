@@ -14,7 +14,12 @@ The owner does not write code. Talk to them in Turkish, briefly and in plain wor
 
 ## When instructions conflict
 
-The owner's prompt, then this file, then the Expo docs, then the skills in `.claude/skills/`.
+The owner's prompt, then this file, then the Expo docs, then the skills in `.claude/skills/`. In particular:
+
+- The colors, fonts and notebook idea are decided. `anti-ui-slop`, `web-design-guidelines` and `ui-ux-pro-max` check the design, they don't replace it. The first two are partly about websites: use what fits a phone app.
+- `caveman` is only for when the owner asks for it by name.
+- Browser tests use Playwright. The `agent-browser` tool is not installed, so ask the owner before installing it.
+- `find-skills` may search, but new skills are added with `tools/vendor-skills.sh` at a pinned commit, never with `npx skills add`, and only after the owner agrees. No paid MCP servers.
 
 ## Commands
 

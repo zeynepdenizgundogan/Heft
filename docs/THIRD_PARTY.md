@@ -9,9 +9,15 @@ License texts are in `.claude/licenses/`.
 | --- | --- | --- | --- |
 | [multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills) | `2c606141936f1eeef17fa3043a72095b4765b9c2` | MIT, stated only in the README. The repo has no license file. | karpathy-guidelines |
 | [obra/superpowers](https://github.com/obra/superpowers) | `522986dabe61efd8bee711a6ffe30df679cf6195` | MIT | writing-plans, executing-plans, test-driven-development, systematic-debugging, verification-before-completion, requesting-code-review |
-| [mattpocock/skills](https://github.com/mattpocock/skills) | `6634aff3416b6cd9cc6ac825ab68349096ff35eb` | MIT | codebase-design, domain-modeling, code-review, handoff |
+| [mattpocock/skills](https://github.com/mattpocock/skills) | `6634aff3416b6cd9cc6ac825ab68349096ff35eb` | MIT | codebase-design, domain-modeling, code-review, handoff, grill-me, grilling (grill-me needs it) |
 | [affaan-m/everything-claude-code](https://github.com/affaan-m/everything-claude-code) | `e742e243f7cd73ce93a1132b435853f3d35e076c` | MIT | react-native-patterns, typescript-patterns, react-testing, react-performance, accessibility, e2e-testing, React Native rules |
 | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | `8b5fb8cac306bca82d2842e99231f3ff561955ef` | MIT | ui-ux-pro-max |
+| [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman) | `95227c7c981aa64e97c2398cb3d704e2612fe4b7` | Apache-2.0 | caveman |
+| [vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser) | `4afc37cda839e2b6c6811c8967cfea98e8193492` | Apache-2.0 | agent-browser (the instructions, not the command-line tool) |
+| [vercel-labs/skills](https://github.com/vercel-labs/skills) | `cf40f6eb937e8ec9212250622e95d59b276f6802` | MIT | find-skills |
+| [github/awesome-copilot](https://github.com/github/awesome-copilot) | `72b50b3a8e3730d0d4f715cb8202740894414f74` | MIT | anti-ui-slop |
+| [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) | `18e8440f8e9eebe072fe1617bf19af957e942a97` | MIT, stated only in the README. The repo has no license file. | web-design-guidelines |
+| [anthropics/skills](https://github.com/anthropics/skills) | `719bc4d770751e89b8937629f83a2f87bcdef070` | Apache-2.0, in the skill's own folder. Its fonts use the SIL Open Font License. | canvas-design |
 
 ## In the app
 
