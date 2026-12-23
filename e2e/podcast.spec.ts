@@ -41,7 +41,11 @@ async function fakeHelper(page: Page) {
     audio: { path: '/tmp/gradio/x/episode.mp3', url: 'https://elsewhere.example/x.mp3' },
     transcribe: { sentences: SENTENCES, glossary: GLOSSARY },
   };
-  const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+  // Safari does not let "*" stand for the Authorization header. The real servers name it too.
+  const headers = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': 'authorization,content-type',
+  };
   await page.route('https://huggingface.co/api/**', (route) =>
     route.fulfill({
       headers,
@@ -67,6 +71,7 @@ async function prepareEpisode(page: Page) {
   await page.getByRole('button', { name: 'Find a podcast' }).tap();
   await page.getByLabel('Access token').fill('hf_test');
   await page.getByRole('button', { name: 'Connect' }).tap();
+  await expect(page.locator('body')).toContainText('Podcast name');
   await page.getByLabel('Podcast name').fill('Easy German');
   await page.getByRole('button', { name: 'Search' }).tap();
   await page.getByRole('button', { name: /Cari und Manuel/ }).tap();
