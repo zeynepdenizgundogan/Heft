@@ -1,9 +1,6 @@
-import { readFileSync } from 'node:fs';
-
 import { expect, test } from '@playwright/test';
 
-const ORIGIN = 'http://localhost:4173';
-const base = /src="([^"]*)\/_expo\//.exec(readFileSync('dist/index.html', 'utf8'))?.[1] ?? '';
+import { HOME, ORIGIN } from './address';
 
 test('a saved word survives a reload, and the app contacts nobody', async ({ page }) => {
   const foreignRequests: string[] = [];
@@ -15,7 +12,7 @@ test('a saved word survives a reload, and the app contacts nobody', async ({ pag
   page.on('websocket', (socket) => foreignRequests.push(socket.url()));
   page.on('pageerror', (error) => errors.push(error.message));
 
-  await page.goto(`${ORIGIN}${base}/`);
+  await page.goto(`${HOME}/`);
   await page.getByRole('tab', { name: 'Library' }).tap();
   await page.getByRole('button', { name: /Das rote Heft.* words/ }).tap();
 
@@ -45,7 +42,7 @@ test('a saved word survives a reload, and the app contacts nobody', async ({ pag
 });
 
 test('reloading inside a text opens the same text', async ({ page }) => {
-  await page.goto(`${ORIGIN}${base}/reader/das-rote-heft`);
+  await page.goto(`${HOME}/reader/das-rote-heft`);
   await expect(page.getByText('Tap a word to see what it means.')).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).tap();
   await expect(page.getByRole('button', { name: 'Add file' })).toBeVisible();
