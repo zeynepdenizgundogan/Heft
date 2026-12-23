@@ -1,11 +1,11 @@
 # Heft's server
 
-Runs on Cloudflare's free plan. It keeps the owner's account and passes podcast requests on to the private helper in `server/`.
+Runs on Cloudflare's free plan. It keeps the owner's account and passes podcast requests on to the private helper in `server/`. Its settings are in `wrangler.jsonc`, at the top of the repo.
 
 ## Setting it up
 
 1. In Cloudflare: Workers & Pages, Create application, GitHub, this repository.
-2. Name `heft`, root directory `worker`, deploy command `npx wrangler deploy`. Cloudflare then also tries every pull request, with an empty account and no secrets.
+2. Name `heft`, deploy command `npx wrangler deploy`. Cloudflare then also tries every pull request, with an empty account and no secrets.
 3. In the Worker's Settings, Variables and Secrets, add two secrets: `OWNER_EMAIL` (the only email that can sign up) and `HF_TOKEN` (Hugging Face).
 
 After a forgotten password, add or change the secret `SIGN_UP_AGAIN` to any new text and sign up again.

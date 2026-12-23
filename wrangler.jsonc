@@ -1,7 +1,8 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
+  // Settings of Heft's own server (worker/). They are up here because Cloudflare looks from the top of the repo.
+  "$schema": "worker/node_modules/wrangler/config-schema.json",
   "name": "heft",
-  "main": "src/index.ts",
+  "main": "worker/src/index.ts",
   "compatibility_date": "2026-12-01",
   "send_metrics": false,
   "workers_dev": true,
