@@ -1,0 +1,51 @@
+# Heft
+
+An offline pocket notebook for learning German: read a text, tap a word, save it. Built with Expo (iOS and Android). The web export is only a preview on GitHub Pages.
+
+The owner does not write code. Talk to them in Turkish, briefly and in plain words. Everything in the app and the repo is in English.
+
+## Rules that never change
+
+1. **The app never uses the network.** `fetch`, `XMLHttpRequest` and `WebSocket` are banned in `src/` by lint. No analytics, no remote fonts.
+2. **Personal files never enter the repo.** The repo is public. PDF, EPUB, audio and zip files are in `.gitignore`, and CI fails if one is committed.
+3. Every content item has `source`, `license` and `visibility`. `visibility` defaults to `personal`, and only `distributable` content may go into a store build.
+4. The app works fine with an empty library.
+5. No phase starts before the previous one is finished and approved by the owner. See `docs/PLAN.md`.
+
+## When instructions conflict
+
+The owner's prompt, then this file, then the Expo docs, then the skills in `.claude/skills/`.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run typecheck`, `npm run lint`, `npm test` | Fast checks |
+| `npm run export:web` | Builds the web preview into `dist/` |
+| `npm run test:e2e -- --project chrome` | Tests `dist/` in Chrome (`CHROME_PATH`). WebKit runs in CI. |
+| `npm run verify` | Everything. Run it before saying "done". |
+
+Expo's docs may be blocked in cloud sessions. The same pages are at `https://raw.githubusercontent.com/expo/expo/sdk-58/docs/pages/`.
+
+## Structure
+
+- `src/app/` routes only. `src/features/<name>/` has `components/`, `hooks/`, `model/` and `index.ts`.
+- A feature reaches another feature only through its `index.ts`. `data/` and `shared/` never import features. Lint enforces both.
+- `src/data/` holds the repository interfaces. Phones use `sqlite/`, the web uses `indexeddb/`, and one test suite (`repositories.test.ts`) covers both. Never use `expo-sqlite` on the web.
+- Web-only code stays in `*.web.ts` files and `public/index.html`.
+- `content/` is what ships in the app. All of it must be `distributable`.
+
+## Code
+
+- Screens don't fetch data, hooks do. Business logic is pure functions in `model/`, tested first.
+- Files stay under about 200 lines. No unused code, no "might need it later".
+- Colors, type and spacing come from `src/shared/theme/`. Interface text comes from `src/shared/strings.ts`.
+- Touch targets are at least 44 pt. Color never carries meaning alone. Icon buttons need a label.
+- Virtualize long lists. Tapping a word must not re-render the whole text (there is a test).
+- Every new package must work in Expo Go and gets a one-line reason in `docs/DECISIONS.md`. Ask the owner if that is impossible.
+- Ask the owner before anything that starts a build, submits to a store, spends money or changes an account.
+
+## Words we use
+
+- **Text**: something to read. **Library**: all texts. **Glossary**: a text's words with their dictionary form and meaning.
+- **Saved word**: a word the user kept, with its article, meaning and sentence.
