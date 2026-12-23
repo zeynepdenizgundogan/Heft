@@ -8,6 +8,7 @@ import { MAX_CONTENT_WIDTH, spacing, useTheme } from '@/shared/theme';
 import { EmptyState } from '@/shared/ui';
 
 import { useListening } from '../hooks/useListening';
+import { DownloadPage } from './DownloadPage';
 import { TranscriptPage } from './TranscriptPage';
 
 /** Listening to an episode while its transcript follows. */
@@ -15,12 +16,12 @@ export function ListenScreen({ episodeId }: { episodeId: string }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { open, paragraphs, remove, removing } = useListening(episodeId);
+  const { listening, paragraphs, reload } = useListening(episodeId);
   const goBack = useGoBack('/library');
   return (
     <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]}>
       <View style={styles.content}>
-        {open === null && (
+        {listening.status === 'missing' && (
           <View style={styles.padded}>
             <EmptyState
               title={strings.listen.missing}
@@ -32,15 +33,16 @@ export function ListenScreen({ episodeId }: { episodeId: string }) {
             />
           </View>
         )}
-        {open && (
+        {listening.status === 'away' && (
+          <DownloadPage episode={listening.episode} onReady={reload} onBack={goBack} />
+        )}
+        {listening.status === 'open' && (
           <TranscriptPage
-            episode={open.episode}
-            transcript={open.transcript}
-            uri={open.audio.uri}
+            episode={listening.episode}
+            transcript={listening.transcript}
+            uri={listening.audio.uri}
             paragraphs={paragraphs}
             onBack={goBack}
-            onDelete={() => remove(goBack)}
-            deleting={removing}
           />
         )}
       </View>

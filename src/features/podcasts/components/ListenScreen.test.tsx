@@ -20,7 +20,7 @@ jest.mock('@/features/reader', () => {
 
 const episode: Episode = {
   id: 'ep', title: '720: Anschluss finden', podcast: 'Easy German', date: '2026-12-19', seconds: 60,
-  feed: 'https://feed.example', feedId: '720', addedAt: 1, position: 0,
+  feed: 'https://feed.example', feedId: '720', addedAt: 1, position: 0, listenedAt: 0,
   source: 'https://feed.example', license: 'All rights reserved', visibility: 'personal',
 };
 const transcript: Transcript = {
@@ -168,9 +168,8 @@ it('deletes the episode after asking, but not its words', async () => {
   });
   await renderApp(stored, '/listen/ep');
   await press(listen.delete);
-  expect(await screen.findByText(listen.deleteHint)).toBeTruthy();
-  const [, confirm] = screen.getAllByRole('button', { name: listen.delete });
-  await fireEvent.press(confirm!);
+  expect(await screen.findByText(listen.deleteEverywhereHint)).toBeTruthy();
+  await press(listen.deleteEverywhere);
   expect(await screen.findByText(strings.library.noPodcasts)).toBeTruthy();
   expect(await stored.episodes.list()).toEqual([]);
   expect(await stored.words.list()).toHaveLength(1);
@@ -182,12 +181,12 @@ it('hands a failed delete to the error screen', async () => {
   jest.spyOn(console, 'error').mockImplementation(() => undefined);
   await renderApp(stored, '/listen/ep');
   await press(listen.delete);
-  const [, confirm] = await screen.findAllByRole('button', { name: listen.delete });
-  await expect(fireEvent.press(confirm!)).rejects.toThrow('no');
+  const confirm = await screen.findByRole('button', { name: listen.deleteEverywhere });
+  await expect(fireEvent.press(confirm)).rejects.toThrow('no');
   jest.restoreAllMocks();
 });
 
-it('explains when the episode is not on this device', async () => {
+it('explains when the episode is not in the library', async () => {
   await renderApp(memoryData(), '/listen/gone');
   expect(await screen.findByText(listen.missing)).toBeTruthy();
 });

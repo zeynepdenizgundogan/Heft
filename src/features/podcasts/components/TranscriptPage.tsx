@@ -1,32 +1,31 @@
 import { useCallback, useRef, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
-import type { Episode, Transcript } from '@/data';
+import type { ListedEpisode, Transcript } from '@/data';
 import { ReaderHeader, useFontSize, WordSheet, type Paragraph } from '@/features/reader';
 import { useReducedMotion } from '@/shared/lib/useReducedMotion';
 import { strings } from '@/shared/strings';
 import { spacing } from '@/shared/theme';
-import { AppText, BottomSheet, Button, IconButton } from '@/shared/ui';
+import { AppText, BottomSheet } from '@/shared/ui';
 
 import { useFollow } from '../hooks/useFollow';
 import { usePlayback } from '../hooks/usePlayback';
 import { sentenceAtTime } from '../model/sentenceAtTime';
+import { DeleteButton } from './DeleteButton';
 import { PlayerBar } from './PlayerBar';
 import { SentenceRow } from './SentenceRow';
 
 interface TranscriptPageProps {
-  episode: Episode;
+  episode: ListedEpisode;
   transcript: Transcript;
   /** The words of each sentence. */
   paragraphs: Paragraph[];
   uri: string;
   onBack: () => void;
-  onDelete: () => void;
-  deleting: boolean;
 }
 
 export function TranscriptPage(props: TranscriptPageProps) {
-  const { episode, transcript, paragraphs, uri, onBack, onDelete, deleting } = props;
+  const { episode, transcript, paragraphs, uri, onBack } = props;
   const reducedMotion = useReducedMotion();
   const { fontSize, canStep, changeFontSize } = useFontSize();
   const playback = usePlayback(episode, uri);
@@ -37,7 +36,6 @@ export function TranscriptPage(props: TranscriptPageProps) {
     animated: !reducedMotion,
   });
   const [selection, setSelection] = useState<{ sentence: number; token: number } | null>(null);
-  const [asking, setAsking] = useState(false);
   /** The sound stops while a word is open. */
   const goOn = useRef<() => void>(undefined);
 
@@ -64,12 +62,7 @@ export function TranscriptPage(props: TranscriptPageProps) {
   return (
     <>
       <ReaderHeader onBack={onBack} canStep={canStep} onChangeFontSize={changeFontSize}>
-        <IconButton
-          icon="trash-2"
-          label={strings.listen.delete}
-          color="textSecondary"
-          onPress={() => setAsking(true)}
-        />
+        <DeleteButton episode={episode} onDeleted={onBack} />
       </ReaderHeader>
       {fontSize !== null && (
         <FlatList
@@ -112,13 +105,6 @@ export function TranscriptPage(props: TranscriptPageProps) {
             paragraph={selected}
             tokenIndex={selection.token}
           />
-        </BottomSheet>
-      )}
-      {asking && (
-        <BottomSheet onClose={() => setAsking(false)} animated={!reducedMotion}>
-          <AppText variant="heading">{strings.listen.deleteTitle}</AppText>
-          <AppText color="textSecondary">{strings.listen.deleteHint}</AppText>
-          <Button label={strings.listen.delete} disabled={deleting} onPress={onDelete} />
         </BottomSheet>
       )}
     </>

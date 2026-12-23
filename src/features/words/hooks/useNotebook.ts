@@ -3,12 +3,13 @@ import { useCallback, useState } from 'react';
 import { useData, type SavedWord } from '@/data';
 import { useAsyncError } from '@/shared/lib/useAsyncError';
 
+import { newWordId } from '../model/savedWord';
 import { useSavedWords } from './useSavedWords';
 
 /** The Words screen: the list, deleting, and taking the last deletion back. */
 export function useNotebook() {
   const { words: repository } = useData();
-  const { words, reload } = useSavedWords();
+  const words = useSavedWords();
   const [deleted, setDeleted] = useState<SavedWord | null>(null);
   const fail = useAsyncError();
 
@@ -17,10 +18,9 @@ export function useNotebook() {
       repository
         .remove(word.id)
         .then(() => setDeleted(word))
-        .then(reload)
         .catch(fail);
     },
-    [repository, reload, fail],
+    [repository, fail],
   );
 
   const undo = () => {
@@ -28,9 +28,8 @@ export function useNotebook() {
     // Another word may be deleted meanwhile. Its Undo must stay.
     const forget = () => setDeleted((latest) => (latest === deleted ? null : latest));
     repository
-      .put(deleted)
+      .put({ ...deleted, id: newWordId() })
       .then(forget)
-      .then(reload)
       .catch(fail);
   };
 

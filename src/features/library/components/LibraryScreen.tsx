@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { EpisodeCard, useEpisodes } from '@/features/podcasts';
+import { ServerFull } from '@/features/sync';
 import { strings } from '@/shared/strings';
 import { spacing } from '@/shared/theme';
 import { AppText, Button, EmptyState, Screen, Snackbar } from '@/shared/ui';
@@ -41,6 +42,7 @@ export function LibraryScreen() {
             <AppText variant="heading" accessibilityRole="header" style={styles.podcasts}>
               {strings.library.podcasts}
             </AppText>
+            <ServerFull />
           </View>
         }
         ListEmptyComponent={

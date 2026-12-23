@@ -54,6 +54,12 @@ export const strings = {
     noWords: 'No saved words yet',
     noWordsHint: 'Open a text, tap a word you want to remember, then tap Save.',
   },
+  sync: {
+    busy: 'Checking for changes on your other devices…',
+    done: 'Your words and episodes are the same on all your devices.',
+    waiting: 'Not up to date with your other devices. Heft tries again when there is internet.',
+    full: 'Heft’s server is full. New episodes stay on this device only. Delete an episode everywhere to make room.',
+  },
   library: {
     addFile: 'Add file',
     addFileLater: 'Adding your own files arrives in phase 3.',
@@ -91,6 +97,7 @@ export const strings = {
     noEpisodes: 'No episode matches',
     noEpisodesHint: 'Try another word from its title.',
     onDevice: 'On this device',
+    away: 'Tap to download',
     minutes: (seconds: number) => `${Math.round(seconds / 60)} min`,
     prepareHint: 'Heft gets the audio and writes a transcript. After that it works without internet.',
     transcribe: 'Transcribe',
@@ -111,6 +118,7 @@ export const strings = {
       quota: 'Today’s free time is used up. Try again tomorrow.',
       quotaUntil: (hours: number, minutes: number) =>
         `Today’s free time is used up. There is more in ${hours} h ${minutes} min.`,
+      gone: 'This episode is no longer on Heft’s server.',
       other: 'The podcast helper had a problem. Try again.',
       storage: 'The episode could not be saved. There may not be enough space on this device.',
     },
@@ -127,11 +135,17 @@ export const strings = {
     backToCurrent: 'Back to current sentence',
     meanings: 'Meanings from Wiktionary, CC BY-SA 4.0',
     playFailed: 'The audio could not be played. Tap Play to try again.',
-    missing: 'This episode is not on this device',
+    missing: 'This episode is not in your library',
     missingHint: 'It may have been deleted. You can prepare it again.',
     delete: 'Delete episode',
     deleteTitle: 'Delete this episode?',
-    deleteHint: 'Its audio and transcript are removed from this device. Your saved words stay.',
+    removeHere: 'Remove from this device',
+    removeHereHint: 'It stays in your library, and you can download it again.',
+    notShared: 'This episode is only on this device so far, so it can’t be removed just here.',
+    deleteEverywhere: 'Delete everywhere',
+    deleteEverywhereHint:
+      'Its audio and transcript are deleted from all your devices and from Heft’s server. Your saved words stay.',
+    downloading: (percent: number) => `Downloading to this device… ${percent}%`,
   },
   words: {
     german: 'German',

@@ -1,6 +1,7 @@
 import { expect, test as base, type Page } from '@playwright/test';
 
 import { SERVER } from '../src/data/heftServer/ask';
+import { fakeServer as fakeNotebook } from '../src/data/sync/fakeServer';
 
 const EMAIL = 'owner@example.com';
 const PASSWORD = 'grüner Zug im Mai';
@@ -13,10 +14,17 @@ export const test = base.extend({
   },
 });
 
+/** What Heft's server keeps. Two pages with the same storage are two devices of the owner. */
+export const createStorage = () => ({
+  notebook: fakeNotebook().notebook,
+  files: new Map<string, Buffer>(),
+});
+
 /** Plays the part of Heft's server. `podcast` answers the paths below /podcast. */
 export async function fakeServer(
   page: Page,
   podcast: (path: string) => { json?: unknown; body?: Buffer | string } = () => ({}),
+  { notebook, files } = createStorage(),
 ) {
   const origin = { 'access-control-allow-origin': '*' };
   // Safari does not let "*" stand for the Authorization header. The real server names it too.
@@ -33,6 +41,15 @@ export async function fakeServer(
     }
     expect(request.headers().authorization).toBe('Bearer session');
     if (path === '/logout') return route.fulfill({ headers, json: {} });
+    if (path === '/sync') {
+      const session = { email: EMAIL, token: 'session' };
+      return route.fulfill({ headers, json: await notebook.sync(session, request.postDataJSON()) });
+    }
+    if (path.startsWith('/episodes/')) {
+      if (request.method() === 'GET') return route.fulfill({ headers, body: files.get(path) });
+      files.set(path, request.postDataBuffer()!);
+      return route.fulfill({ headers, json: {} });
+    }
     return route.fulfill({ headers, ...podcast(path.replace('/podcast', '')) });
   });
 }

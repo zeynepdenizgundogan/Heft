@@ -26,6 +26,7 @@ function memoryFiles(): AudioFiles {
   const files = new Map<string, ArrayBuffer>();
   return {
     write: async (id, audio) => void files.set(id, audio),
+    read: async (id) => files.get(id) ?? null,
     uri: (id) => (files.has(id) ? address(files.get(id)!) : null),
     remove: async (id) => void files.delete(id),
   };
@@ -68,7 +69,7 @@ const word = (id: string, createdAt: number): SavedWord => ({
 
 const episode = (id: string, addedAt: number): Episode => ({
   id, addedAt, title: 'Wie finde ich Anschluss?', podcast: 'Easy German', date: '2026-12-19', seconds: null,
-  feed: 'https://feed.example', feedId: `guid ${id}`, position: 0,
+  feed: 'https://feed.example', feedId: `guid ${id}`, position: 0, listenedAt: 0,
   source: 'https://feed.example', license: 'All rights reserved', visibility: 'personal',
 });
 const transcript: Transcript = {
@@ -139,7 +140,8 @@ describe.each(implementations)('%s repositories', (_name, createDatabase) => {
 
   it('keeps an episode with its transcript and audio', async () => {
     await repositories.episodes.add(episode('a', 1), transcript, audio);
-    expect(await repositories.episodes.list()).toEqual([episode('a', 1)]);
+    expect(await repositories.episodes.list()).toEqual([{ ...episode('a', 1), onDevice: true }]);
+    expect(new Uint8Array((await repositories.episodes.audio('a'))!)).toEqual(new Uint8Array(audio));
     expect(await repositories.episodes.transcript('a')).toEqual(transcript);
     const opened = await repositories.episodes.openAudio('a');
     expect(opened?.uri).toBe('memory:1,2,3');
@@ -149,10 +151,29 @@ describe.each(implementations)('%s repositories', (_name, createDatabase) => {
   it('lists the episode added last first, and remembers where listening stopped', async () => {
     await repositories.episodes.add(episode('a', 1), transcript, audio);
     await repositories.episodes.add(episode('b', 2), transcript, audio);
-    await repositories.episodes.setPosition('a', 61.5);
-    await repositories.episodes.setPosition('gone', 5);
+    await repositories.episodes.setPosition('a', 61.5, 20);
+    await repositories.episodes.setPosition('a', 5, 10);
+    await repositories.episodes.setPosition('gone', 5, 20);
     const list = await repositories.episodes.list();
-    expect(list.map(({ id, position }) => [id, position])).toEqual([['b', 0], ['a', 61.5]]);
+    expect(list.map(({ id, position, listenedAt }) => [id, position, listenedAt])).toEqual([
+      ['b', 0, 0],
+      ['a', 61.5, 20],
+    ]);
+  });
+
+  it('lists an episode without its files, before they arrive and after they are removed', async () => {
+    const { episodes } = repositories;
+    const away = [{ ...episode('a', 1), onDevice: false }];
+    await episodes.put(episode('a', 1));
+    expect(await episodes.list()).toEqual(away);
+    expect([await episodes.transcript('a'), await episodes.audio('a')]).toEqual([null, null]);
+
+    await episodes.add(episode('a', 1), transcript, audio);
+    await episodes.put(episode('a', 1));
+    expect(await episodes.transcript('a')).toEqual(transcript);
+    await episodes.removeFiles('a');
+    expect(await episodes.list()).toEqual(away);
+    expect([await episodes.transcript('a'), await episodes.openAudio('a')]).toEqual([null, null]);
   });
 
   it('removes an episode with its transcript and audio, but not the words saved from it', async () => {

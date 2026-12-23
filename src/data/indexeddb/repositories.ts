@@ -54,10 +54,11 @@ function committed(transaction: IDBTransaction): Promise<void> {
  */
 function stores(name: string) {
   return {
-    async read<T>(store: StoreName, run: (store: IDBObjectStore) => Promise<T>): Promise<T> {
+    async read<T>(names: StoreName[], run: (store: OpenStore) => Promise<T>): Promise<T> {
       const db = await open(name);
       try {
-        return await run(db.transaction(store).objectStore(store));
+        const transaction = db.transaction(names);
+        return await run((name) => transaction.objectStore(name));
       } finally {
         db.close();
       }
@@ -82,8 +83,8 @@ type Stores = ReturnType<typeof stores>;
 function wordRepository({ read, write }: Stores): WordRepository {
   return {
     async list(limit) {
-      const oldestFirst = await read('words', (store) =>
-        result<SavedWord[]>(store.index('byAge').getAll()),
+      const oldestFirst = await read(['words'], (store) =>
+        result<SavedWord[]>(store('words').index('byAge').getAll()),
       );
       return oldestFirst.reverse().slice(0, limit);
     },
@@ -95,8 +96,11 @@ function wordRepository({ read, write }: Stores): WordRepository {
 function preferencesRepository({ read, write }: Stores): PreferencesRepository {
   return {
     async load() {
-      const [keys, values] = await read('preferences', (store) =>
-        Promise.all([result(store.getAllKeys()), result<unknown[]>(store.getAll())]),
+      const [keys, values] = await read(['preferences'], (store) =>
+        Promise.all([
+          result(store('preferences').getAllKeys()),
+          result<unknown[]>(store('preferences').getAll()),
+        ]),
       );
       const stored = Object.fromEntries(keys.map((key, index) => [key, values[index]]));
       return { ...DEFAULT_PREFERENCES, ...stored };
@@ -105,13 +109,40 @@ function preferencesRepository({ read, write }: Stores): PreferencesRepository {
   };
 }
 
+/** Episodes from before Heft remembered this count as listened to on the day they were prepared. */
+const listenedAt = ({ listenedAt, position, addedAt }: Partial<Episode>) =>
+  listenedAt ?? (position ? (addedAt ?? 0) : 0);
+
 function episodeRepository({ read, write }: Stores): EpisodeRepository {
-  const everything: StoreName[] = ['episodes', 'transcripts', 'audio'];
+  const files: StoreName[] = ['transcripts', 'audio'];
+  const everything: StoreName[] = ['episodes', ...files];
+  const audio = async (id: string) =>
+    (await read(['audio'], (store) =>
+      result<ArrayBuffer | undefined>(store('audio').get(id)),
+    )) ?? null;
   return {
     async list() {
-      const episodes = await read('episodes', (store) => result<Episode[]>(store.getAll()));
-      return episodes.sort((a, b) => b.addedAt - a.addedAt);
+      const [episodes, withAudio] = await read(['episodes', 'audio'], (store) =>
+        Promise.all([
+          result<Episode[]>(store('episodes').getAll()),
+          result(store('audio').getAllKeys()),
+        ]),
+      );
+      return episodes
+        .map((episode) => ({
+          ...episode,
+          listenedAt: listenedAt(episode),
+          onDevice: withAudio.includes(episode.id),
+        }))
+        .sort((a, b) => b.addedAt - a.addedAt);
     },
+    put: (episode) =>
+      write(['episodes'], (store) => {
+        const request = store('episodes').getKey(episode.id);
+        request.onsuccess = () => {
+          if (request.result === undefined) store('episodes').put(episode);
+        };
+      }),
     add: (episode, transcript, audio) =>
       write(everything, (store) => {
         store('episodes').put(episode);
@@ -119,24 +150,28 @@ function episodeRepository({ read, write }: Stores): EpisodeRepository {
         store('audio').put(audio, episode.id);
       }),
     async transcript(id) {
-      const found = await read('transcripts', (store) =>
-        result<Transcript | undefined>(store.get(id)),
+      const found = await read(['transcripts'], (store) =>
+        result<Transcript | undefined>(store('transcripts').get(id)),
       );
       return found ?? null;
     },
+    audio,
     async openAudio(id) {
-      const audio = await read('audio', (store) => result<ArrayBuffer | undefined>(store.get(id)));
-      if (!audio) return null;
-      const uri = URL.createObjectURL(new Blob([audio], { type: 'audio/mpeg' }));
+      const file = await audio(id);
+      if (!file) return null;
+      const uri = URL.createObjectURL(new Blob([file], { type: 'audio/mpeg' }));
       return { uri, close: () => URL.revokeObjectURL(uri) };
     },
-    setPosition: (id, position) =>
+    setPosition: (id, position, at) =>
       write(['episodes'], (store) => {
         const request: IDBRequest<Episode | undefined> = store('episodes').get(id);
         request.onsuccess = () => {
-          if (request.result) store('episodes').put({ ...request.result, position });
+          const episode = request.result;
+          if (!episode || at <= listenedAt(episode)) return;
+          store('episodes').put({ ...episode, position, listenedAt: at });
         };
       }),
+    removeFiles: (id) => write(files, (store) => files.forEach((name) => store(name).delete(id))),
     remove: (id) => write(everything, (store) => everything.forEach((name) => store(name).delete(id))),
   };
 }

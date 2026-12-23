@@ -1,0 +1,81 @@
+import type {
+  Changes,
+  Episode,
+  ListedEpisode,
+  NewItem,
+  News,
+  SavedWord,
+  SharedPosition,
+  Synced,
+} from '../types';
+
+export const NEVER_SYNCED: Synced = { revision: 0, items: [], positions: {} };
+
+/** The same word may be saved twice with different meanings, but not twice with the same one. */
+const wordItem = (word: SavedWord): NewItem => ({
+  kind: 'word',
+  id: word.id,
+  same: `${word.word}\n${word.meaning}`,
+  value: word,
+});
+
+/** Where the user stopped changes all the time, so it travels on its own. */
+export const episodeItem = (episode: Episode): NewItem => ({
+  kind: 'episode',
+  id: episode.id,
+  same: `${episode.feed}\n${episode.feedId}`,
+  value: { ...episode, position: 0, listenedAt: 0 },
+});
+
+export const positionOf = ({ id, position, listenedAt }: Episode): SharedPosition => ({
+  id,
+  seconds: position,
+  at: listenedAt,
+});
+
+/** What happened on this device since the last sync. `uploads` are new episodes with their files. */
+export function findChanges(
+  synced: Synced,
+  words: SavedWord[],
+  episodes: ListedEpisode[],
+): { changes: Changes; uploads: ListedEpisode[] } {
+  const shared = new Set(synced.items);
+  const here = new Set([...words, ...episodes].map(({ id }) => id));
+  return {
+    changes: {
+      since: synced.revision,
+      added: words.filter(({ id }) => !shared.has(id)).map(wordItem),
+      removed: synced.items.filter((id) => !here.has(id)),
+      positions: episodes
+        .filter(({ id, listenedAt }) => shared.has(id) && listenedAt > (synced.positions[id] ?? 0))
+        .map(positionOf),
+    },
+    uploads: episodes.filter(({ id, onDevice }) => onDevice && !shared.has(id)),
+  };
+}
+
+/** The part of the news that this device does not have yet. */
+export function newsFor(synced: Synced, sent: Changes, news: News) {
+  const known = new Set([...synced.items, ...sent.added.map(({ id }) => id)]);
+  return {
+    added: news.added.filter(({ id }) => !known.has(id)),
+    removed: news.removed.filter((id) => known.has(id) && !sent.removed.includes(id)),
+    positions: news.positions.filter(({ id, at }) => {
+      const own = sent.positions.find((position) => position.id === id)?.at;
+      return at > Math.max(own ?? 0, synced.positions[id] ?? 0);
+    }),
+  };
+}
+
+export function afterSync(synced: Synced, sent: Changes, news: News): Synced {
+  const gone = new Set([...sent.removed, ...news.removed]);
+  const items = [...synced.items, ...[...sent.added, ...news.added].map(({ id }) => id)];
+  const places = [...sent.positions, ...news.positions].map(({ id, at }) => [id, at] as const);
+  const positions = { ...synced.positions, ...Object.fromEntries(places) };
+  gone.forEach((id) => delete positions[id]);
+  return {
+    revision: news.revision,
+    items: [...new Set(items)].filter((id) => !gone.has(id)),
+    positions,
+  };
+}

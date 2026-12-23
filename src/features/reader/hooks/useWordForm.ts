@@ -28,13 +28,12 @@ export function useWordForm(tapped: WordDraft) {
     setSaving(true);
     setFailed(false);
     const created = createSavedWord({ ...tapped, word, meaning }, Date.now());
-    const entry = ownEntry
-      ? { ...created, id: ownEntry.id, createdAt: ownEntry.createdAt }
-      : created;
+    const entry = ownEntry ? { ...created, createdAt: ownEntry.createdAt } : created;
     try {
       await repository.put(entry);
+      if (ownEntry) await repository.remove(ownEntry.id);
       setOwnEntry(entry);
-      setSavedWords([entry, ...savedWords.filter((other) => other.id !== entry.id)]);
+      setSavedWords([entry, ...savedWords.filter((other) => other.id !== ownEntry?.id)]);
     } catch {
       setFailed(true);
     } finally {

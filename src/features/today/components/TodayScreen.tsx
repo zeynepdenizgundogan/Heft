@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { AccountButton } from '@/features/account';
 import { EpisodeCard, useLastEpisode } from '@/features/podcasts';
+import { SyncStatus } from '@/features/sync';
 import { useSavedWords, WordRow } from '@/features/words';
 import { strings } from '@/shared/strings';
 import { spacing } from '@/shared/theme';
@@ -17,11 +18,16 @@ export function TodayScreen() {
   const router = useRouter();
   const next = useNextText();
   const episode = useLastEpisode();
-  const { words } = useSavedWords(RECENT_WORDS);
+  const words = useSavedWords(RECENT_WORDS);
   const loading = next === undefined || episode === undefined || words === null;
-  if (loading) return <Screen title={strings.tabs.today} action={<AccountButton />} />;
+  const account = (
+    <AccountButton>
+      <SyncStatus />
+    </AccountButton>
+  );
+  if (loading) return <Screen title={strings.tabs.today} action={account} />;
   return (
-    <Screen title={strings.tabs.today} action={<AccountButton />}>
+    <Screen title={strings.tabs.today} action={account}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={[styles.padded, styles.cards]}>
           {episode && <EpisodeCard episode={episode} heading={strings.today.continueListening} />}

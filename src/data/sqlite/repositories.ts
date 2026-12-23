@@ -18,6 +18,7 @@ export interface SqlDatabase {
 /** The audio files of the episodes. They are too large for the database. */
 export interface AudioFiles {
   write(id: string, audio: ArrayBuffer): Promise<void>;
+  read(id: string): Promise<ArrayBuffer | null>;
   uri(id: string): string | null;
   remove(id: string): Promise<void>;
 }
@@ -43,6 +44,8 @@ const MIGRATIONS = [
    );`,
   // The Hugging Face token used to be kept here. Now only Heft's server has it.
   `DELETE FROM preferences WHERE key = 'podcastHelper';`,
+  `ALTER TABLE episodes ADD COLUMN listenedAt INTEGER NOT NULL DEFAULT 0;
+   UPDATE episodes SET listenedAt = addedAt WHERE position > 0;`,
 ];
 
 async function migrate(db: SqlDatabase): Promise<void> {
@@ -99,42 +102,57 @@ function preferencesRepository(db: SqlDatabase): PreferencesRepository {
 }
 
 function episodeRepository(db: SqlDatabase, files: AudioFiles): EpisodeRepository {
+  const insert = async (how: string, episode: Episode, transcript: string) => {
+    const { id, addedAt, position, listenedAt } = episode;
+    await db.runAsync(
+      `${how} INTO episodes (id, addedAt, position, listenedAt, details, transcript)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [id, addedAt, position, listenedAt, JSON.stringify(episode), transcript],
+    );
+  };
   return {
     async list() {
-      const rows = await db.getAllAsync<{ details: string; position: number }>(
-        'SELECT details, position FROM episodes ORDER BY addedAt DESC',
+      const rows = await db.getAllAsync<
+        Pick<Episode, 'position' | 'listenedAt'> & { details: string; onDevice: 0 | 1 }
+      >(
+        `SELECT details, position, listenedAt, transcript <> '' AS onDevice
+         FROM episodes ORDER BY addedAt DESC`,
         [],
       );
-      return rows.map(({ details, position }): Episode => ({ ...JSON.parse(details), position }));
+      return rows.map(({ details, onDevice, ...place }) => ({
+        ...JSON.parse(details),
+        ...place,
+        onDevice: onDevice === 1,
+      }));
     },
+    // Without its files an episode has an empty transcript.
+    put: (episode) => insert('INSERT OR IGNORE', episode, ''),
     async add(episode, transcript, audio) {
       // The file first: a file without an episode is harmless, an episode without its file is not.
       await files.write(episode.id, audio);
-      await db.runAsync(
-        `INSERT OR REPLACE INTO episodes (id, addedAt, position, details, transcript)
-         VALUES (?, ?, ?, ?, ?)`,
-        [
-          episode.id,
-          episode.addedAt,
-          episode.position,
-          JSON.stringify(episode),
-          JSON.stringify(transcript),
-        ],
-      );
+      await insert('INSERT OR REPLACE', episode, JSON.stringify(transcript));
     },
     async transcript(id) {
       const [row] = await db.getAllAsync<{ transcript: string }>(
         'SELECT transcript FROM episodes WHERE id = ?',
         [id],
       );
-      return row ? JSON.parse(row.transcript) : null;
+      return row?.transcript ? JSON.parse(row.transcript) : null;
     },
+    audio: (id) => files.read(id),
     async openAudio(id) {
       const uri = files.uri(id);
       return uri === null ? null : { uri, close: () => undefined };
     },
-    async setPosition(id, position) {
-      await db.runAsync('UPDATE episodes SET position = ? WHERE id = ?', [position, id]);
+    async setPosition(id, position, at) {
+      await db.runAsync(
+        'UPDATE episodes SET position = ?, listenedAt = ? WHERE id = ? AND listenedAt < ?',
+        [position, at, id, at],
+      );
+    },
+    async removeFiles(id) {
+      await db.runAsync("UPDATE episodes SET transcript = '' WHERE id = ?", [id]);
+      await files.remove(id);
     },
     async remove(id) {
       await db.runAsync('DELETE FROM episodes WHERE id = ?', [id]);

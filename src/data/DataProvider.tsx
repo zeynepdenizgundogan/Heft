@@ -1,12 +1,25 @@
 import { createContext, use, type PropsWithChildren } from 'react';
 
-import type { Account, ContentItem, PodcastHelper, Repositories, SessionStore } from './types';
+import type { Announcer } from './sync/announce';
+import type { Sync } from './sync/sync';
+import type {
+  Account,
+  ContentItem,
+  PodcastHelper,
+  Repositories,
+  SessionStore,
+  SharedNotebook,
+} from './types';
 
 export interface AppData extends Repositories {
   library: ContentItem[];
   account: Account;
   sessions: SessionStore;
   podcastHelper: PodcastHelper;
+  notebook: SharedNotebook;
+  /** Tells when words or episodes change. */
+  announcer: Announcer;
+  sync: Sync;
 }
 
 const DataContext = createContext<AppData | null>(null);

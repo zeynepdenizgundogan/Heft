@@ -15,12 +15,12 @@ import { CallStatus } from './CallStatus';
 import { FeedEpisodeRow } from './FeedEpisodeRow';
 import { PrepareSheet } from './PrepareSheet';
 
-/** All episodes of a podcast. Tapping one prepares it, or opens it when it is on this device. */
+/** All episodes of a podcast. Tapping one prepares it, or opens it when that was done before. */
 export function EpisodesScreen({ feed, title }: { feed: string; title: string }) {
   const router = useRouter();
   const reducedMotion = useReducedMotion();
   const { state, load } = useFeedEpisodes(feed);
-  const onDevice = useEpisodes();
+  const prepared = useEpisodes();
   const [filter, setFilter] = useState('');
   const [picked, setPicked] = useState<PickedEpisode | null>(null);
 
@@ -71,11 +71,11 @@ export function EpisodesScreen({ feed, title }: { feed: string; title: string })
           ) : undefined
         }
         renderItem={({ item }) => {
-          const saved = onDevice?.find((one) => one.feed === feed && one.feedId === item.id);
+          const saved = prepared?.find((one) => one.feed === feed && one.feedId === item.id);
           return (
             <FeedEpisodeRow
               episode={item}
-              onDevice={saved !== undefined}
+              saved={saved ? (saved.onDevice ? 'onDevice' : 'away') : null}
               onPress={() =>
                 saved ? open(saved) : setPicked({ podcast: title, feed, episode: item })
               }

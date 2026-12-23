@@ -11,12 +11,17 @@ import {
   type Episode,
   type PodcastHelper,
   type Preferences,
+  type Repositories,
   type SavedWord,
   type Session,
+  type SharedNotebook,
   type Transcript,
 } from '@/data';
+import { announceChanges, createAnnouncer } from '@/data/sync/announce';
+import type { Sync } from '@/data/sync/sync';
 
 import { AccountGate } from '@/features/account';
+import { SyncProvider } from '@/features/sync';
 
 import LibraryRoute from './app/(tabs)/library';
 import TodayRoute from './app/(tabs)/index';
@@ -29,12 +34,15 @@ import ReaderRoute from './app/reader/[textId]';
 interface InitialData {
   words?: SavedWord[];
   library?: AppData['library'];
-  episodes?: { episode: Episode; transcript: Transcript }[];
+  /** Without a transcript, only Heft's server has the episode's files. */
+  episodes?: { episode: Episode; transcript: Transcript | null }[];
   preferences?: Partial<Preferences>;
   podcastHelper?: Partial<PodcastHelper>;
   /** Who is logged in when the app opens. Null shows the log-in page. */
   session?: Session | null;
   account?: Partial<Account>;
+  notebook?: Partial<SharedNotebook>;
+  sync?: Sync;
 }
 
 export const OWNER: Session = { email: 'owner@example.com', token: 'secret' };
@@ -46,8 +54,7 @@ export function memoryData(initial: InitialData = {}) {
   let episodes = initial.episodes ?? [];
   let preferences: Preferences = { ...DEFAULT_PREFERENCES, ...initial.preferences };
   let session = initial.session === undefined ? OWNER : initial.session;
-  const data: AppData = {
-    library: initial.library ?? bundledContent,
+  const repositories: Repositories = {
     words: {
       list: async (limit) =>
         [...words].sort((a, b) => b.createdAt - a.createdAt).slice(0, limit),
@@ -60,24 +67,56 @@ export function memoryData(initial: InitialData = {}) {
     },
     episodes: {
       list: async () =>
-        episodes.map(({ episode }) => episode).sort((a, b) => b.addedAt - a.addedAt),
-      add: async (episode, transcript) => {
-        episodes = [...episodes, { episode, transcript }];
+        episodes
+          .map(({ episode, transcript }) => ({ ...episode, onDevice: transcript !== null }))
+          .sort((a, b) => b.addedAt - a.addedAt),
+      put: async (episode) => {
+        episodes = [...episodes, { episode, transcript: null }];
       },
+      add: async (episode, transcript) => {
+        episodes = [...episodes.filter((one) => one.episode.id !== episode.id), { episode, transcript }];
+      },
+      audio: async () => new ArrayBuffer(1),
       transcript: async (id) =>
         episodes.find(({ episode }) => episode.id === id)?.transcript ?? null,
       openAudio: async (id) =>
-        episodes.some(({ episode }) => episode.id === id)
+        episodes.some(({ episode, transcript }) => episode.id === id && transcript)
           ? { uri: `memory:${id}`, close: () => undefined }
           : null,
-      setPosition: async (id, position) => {
+      setPosition: async (id, position, listenedAt) => {
         episodes = episodes.map((entry) =>
-          entry.episode.id === id ? { ...entry, episode: { ...entry.episode, position } } : entry,
+          entry.episode.id === id
+            ? { ...entry, episode: { ...entry.episode, position, listenedAt } }
+            : entry,
+        );
+      },
+      removeFiles: async (id) => {
+        episodes = episodes.map((entry) =>
+          entry.episode.id === id ? { ...entry, transcript: null } : entry,
         );
       },
       remove: async (id) => {
         episodes = episodes.filter(({ episode }) => episode.id !== id);
       },
+    },
+    preferences: {
+      load: async () => preferences,
+      set: async (key, value) => {
+        preferences = { ...preferences, [key]: value };
+      },
+    },
+  };
+  const announcer = createAnnouncer();
+  const data: AppData = {
+    ...announceChanges(repositories, announcer),
+    announcer,
+    library: initial.library ?? bundledContent,
+    sync: initial.sync ?? (async () => ({ changed: false, full: false })),
+    notebook: {
+      sync: unexpected,
+      upload: unexpected,
+      download: unexpected,
+      ...initial.notebook,
     },
     account: {
       signUp: unexpected,
@@ -101,12 +140,6 @@ export function memoryData(initial: InitialData = {}) {
       transcript: unexpected,
       ...initial.podcastHelper,
     },
-    preferences: {
-      load: async () => preferences,
-      set: async (key, value) => {
-        preferences = { ...preferences, [key]: value };
-      },
-    },
   };
   return data;
 }
@@ -117,7 +150,9 @@ export function renderApp(data: AppData, initialUrl: string) {
       _layout: () => (
         <DataProvider data={data}>
           <AccountGate>
-            <Stack screenOptions={{ headerShown: false }} />
+            <SyncProvider>
+              <Stack screenOptions={{ headerShown: false }} />
+            </SyncProvider>
           </AccountGate>
         </DataProvider>
       ),

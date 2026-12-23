@@ -10,13 +10,14 @@ import { describeEpisode } from '../model/format';
 
 interface FeedEpisodeRowProps {
   episode: FeedEpisode;
-  onDevice: boolean;
+  /** Where the episode is, if the user has prepared it. */
+  saved: 'onDevice' | 'away' | null;
   onPress: () => void;
 }
 
-export function FeedEpisodeRow({ episode, onDevice, onPress }: FeedEpisodeRowProps) {
+export function FeedEpisodeRow({ episode, saved, onPress }: FeedEpisodeRowProps) {
   const theme = useTheme();
-  const details = [describeEpisode(episode), onDevice && strings.podcasts.onDevice];
+  const details = [describeEpisode(episode), saved && strings.podcasts[saved]];
   return (
     <Pressable
       accessibilityRole="button"
@@ -34,7 +35,7 @@ export function FeedEpisodeRow({ episode, onDevice, onPress }: FeedEpisodeRowPro
           {details.filter(Boolean).join(' · ')}
         </AppText>
       </View>
-      {onDevice && <Feather name="check" size={22} color={theme.primary} />}
+      {saved && <Feather name={saved === 'away' ? 'download-cloud' : 'check'} size={22} color={theme.primary} />}
     </Pressable>
   );
 }
