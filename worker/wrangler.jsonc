@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "heft-server",
+  "name": "heft",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "send_metrics": false,
