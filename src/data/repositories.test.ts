@@ -3,8 +3,14 @@ import 'fake-indexeddb/auto';
 import { DatabaseSync } from 'node:sqlite';
 
 import { openIndexedDbRepositories } from './indexeddb/repositories';
-import { openSqliteRepositories, type SqlDatabase } from './sqlite/repositories';
-import { DEFAULT_PREFERENCES, type Repositories, type SavedWord } from './types';
+import { openSqliteRepositories, type AudioFiles, type SqlDatabase } from './sqlite/repositories';
+import {
+  DEFAULT_PREFERENCES,
+  type Episode,
+  type Repositories,
+  type SavedWord,
+  type Transcript,
+} from './types';
 
 function nodeSqlite(db: DatabaseSync): SqlDatabase {
   return {
@@ -15,6 +21,27 @@ function nodeSqlite(db: DatabaseSync): SqlDatabase {
   };
 }
 
+/** Files in memory. A file's address is its content, so tests can read it back. */
+function memoryFiles(): AudioFiles {
+  const files = new Map<string, ArrayBuffer>();
+  return {
+    write: async (id, audio) => void files.set(id, audio),
+    uri: (id) => (files.has(id) ? address(files.get(id)!) : null),
+    remove: async (id) => void files.delete(id),
+  };
+}
+const address = (audio: ArrayBuffer) => `memory:${new Uint8Array(audio).join()}`;
+
+const revoked: string[] = [];
+beforeAll(() => {
+  // Node's own object URLs can't be read back.
+  URL.createObjectURL = (blob) => address((blob as unknown as { parts: ArrayBuffer[] }).parts[0]!);
+  URL.revokeObjectURL = (uri) => void revoked.push(uri);
+  globalThis.Blob = class {
+    constructor(readonly parts: ArrayBuffer[]) {}
+  } as unknown as typeof Blob;
+});
+
 let databaseCount = 0;
 /** Each call returns a function that opens the same, initially empty database. */
 const implementations: [string, () => () => Promise<Repositories>][] = [
@@ -22,7 +49,8 @@ const implementations: [string, () => () => Promise<Repositories>][] = [
     'SQLite',
     () => {
       const db = nodeSqlite(new DatabaseSync(':memory:'));
-      return () => openSqliteRepositories(db);
+      const files = memoryFiles();
+      return () => openSqliteRepositories(db, files);
     },
   ],
   [
@@ -37,6 +65,17 @@ const implementations: [string, () => () => Promise<Repositories>][] = [
 const word = (id: string, createdAt: number): SavedWord => ({
   id, createdAt, word: `die Übung ${id}`, meaning: 'alıştırma, ığşİ', sentence: "It's „ß“; --", textId: 'text',
 });
+
+const episode = (id: string, addedAt: number): Episode => ({
+  id, addedAt, title: 'Wie finde ich Anschluss?', podcast: 'Easy German', date: '2026-12-19', seconds: null,
+  feed: 'https://feed.example', feedId: `guid ${id}`, position: 0,
+  source: 'https://feed.example', license: 'All rights reserved', visibility: 'personal',
+});
+const transcript: Transcript = {
+  sentences: [{ start: 0, end: 1.5, text: 'Schön, oder?' }],
+  glossary: { Schön: { word: 'schön', meaning: 'beautiful' } },
+};
+const audio = new Uint8Array([1, 2, 3]).buffer;
 
 describe.each(implementations)('%s repositories', (_name, createDatabase) => {
   let open: () => Promise<Repositories>;
@@ -92,9 +131,38 @@ describe.each(implementations)('%s repositories', (_name, createDatabase) => {
       repositories.preferences.set('readerFontSize', 26),
     ]);
     expect(await repositories.preferences.load()).toEqual({
+      ...DEFAULT_PREFERENCES,
       lastReadTextId: 'text',
       readerFontSize: 26,
     });
+  });
+
+  it('keeps an episode with its transcript and audio', async () => {
+    await repositories.episodes.add(episode('a', 1), transcript, audio);
+    expect(await repositories.episodes.list()).toEqual([episode('a', 1)]);
+    expect(await repositories.episodes.transcript('a')).toEqual(transcript);
+    const opened = await repositories.episodes.openAudio('a');
+    expect(opened?.uri).toBe('memory:1,2,3');
+    opened?.close();
+  });
+
+  it('lists the episode added last first, and remembers where listening stopped', async () => {
+    await repositories.episodes.add(episode('a', 1), transcript, audio);
+    await repositories.episodes.add(episode('b', 2), transcript, audio);
+    await repositories.episodes.setPosition('a', 61.5);
+    await repositories.episodes.setPosition('gone', 5);
+    const list = await repositories.episodes.list();
+    expect(list.map(({ id, position }) => [id, position])).toEqual([['b', 0], ['a', 61.5]]);
+  });
+
+  it('removes an episode with its transcript and audio, but not the words saved from it', async () => {
+    await repositories.episodes.add(episode('a', 1), transcript, audio);
+    await repositories.words.put({ ...word('w', 1), textId: 'a' });
+    await repositories.episodes.remove('a');
+    expect(await repositories.episodes.list()).toEqual([]);
+    expect(await repositories.episodes.transcript('a')).toBeNull();
+    expect(await repositories.episodes.openAudio('a')).toBeNull();
+    expect(await repositories.words.list()).toHaveLength(1);
   });
 
   it('still has everything after closing and reopening the app', async () => {
@@ -104,4 +172,21 @@ describe.each(implementations)('%s repositories', (_name, createDatabase) => {
     expect(await reopened.words.list()).toEqual([word('a', 1)]);
     expect((await reopened.preferences.load()).lastReadTextId).toBe('text');
   });
+});
+
+it('IndexedDB keeps the words of a database from before podcasts', async () => {
+  const old = indexedDB.open('old', 1);
+  await new Promise<void>((resolve) => {
+    old.onupgradeneeded = () => {
+      const words = old.result.createObjectStore('words', { keyPath: 'id' });
+      words.createIndex('byAge', ['createdAt', 'id']);
+      words.put(word('a', 1));
+      old.result.createObjectStore('preferences').put('text', 'lastReadTextId');
+    };
+    old.onsuccess = () => resolve(old.result.close());
+  });
+  const repositories = await openIndexedDbRepositories('old');
+  expect(await repositories.words.list()).toEqual([word('a', 1)]);
+  expect((await repositories.preferences.load()).lastReadTextId).toBe('text');
+  expect(await repositories.episodes.list()).toEqual([]);
 });

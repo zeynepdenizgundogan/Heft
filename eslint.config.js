@@ -5,7 +5,7 @@ const { defineConfig, globalIgnores } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 
 const FEATURES = readdirSync(join(__dirname, 'src/features')).join('|');
-const OFFLINE = 'Heft never uses the network (CLAUDE.md, rule 1).';
+const OFFLINE = 'Only the podcast helper module may use the network (CLAUDE.md, rule 1).';
 const NETWORK_GLOBALS = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource'];
 
 const networkImports = {
@@ -32,6 +32,7 @@ const restrictImports = (...patterns) => ({
 module.exports = defineConfig([
   globalIgnores(['.claude/**', 'dist/**', '.expo/**', 'expo-env.d.ts']),
   expoConfig,
+  { files: ['tools/service-worker.js'], languageOptions: { globals: { caches: 'readonly', self: 'readonly' } } },
   { files: ['eslint.config.js'], languageOptions: { globals: { __dirname: 'readonly' } } },
   {
     files: ['src/**/*.{ts,tsx}'],
@@ -54,5 +55,10 @@ module.exports = defineConfig([
   {
     files: ['src/data/**/*.{ts,tsx}', 'src/shared/**/*.{ts,tsx}'],
     rules: restrictImports(networkImports, upwardImports),
+  },
+  {
+    // The one exception to rule 1 so far: finding and preparing a podcast episode.
+    files: ['src/data/podcastHelper/podcastHelper.ts'],
+    rules: { 'no-restricted-globals': 'off' },
   },
 ]);
