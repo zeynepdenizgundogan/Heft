@@ -1,8 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 import { HOME } from './address';
+import { fakeServer, logIn, test } from './server';
 
-const SPACE = 'https://someone-heft-podcast-helper.hf.space/gradio_api';
 const FEED = 'https://feed.example/easy.xml?a=1&b=2';
 const SENTENCES = Array.from({ length: 60 }, (_, index) => ({
   start: index * 2,
@@ -10,14 +10,6 @@ const SENTENCES = Array.from({ length: 60 }, (_, index) => ({
   text: index === 1 ? 'Manuel wartet am Bahnhof.' : `Das ist der ${index + 1}. Satz im Gespräch.`,
 }));
 const GLOSSARY = { Bahnhof: { word: 'der Bahnhof', meaning: 'train station' } };
-
-// In Playwright's WebKit the fake helper below is skipped once a service worker is active, and the
-// test would talk to the real Hugging Face. So opening offline is tested in Chrome only.
-test.use({
-  serviceWorkers: async ({ browserName }, provide) => {
-    await provide(browserName === 'chromium' ? 'allow' : 'block');
-  },
-});
 
 /** Two minutes of a quiet hum as a WAV file. */
 function hum(): Buffer {
@@ -41,45 +33,27 @@ function hum(): Buffer {
   return Buffer.concat([header, samples]);
 }
 
-/** Plays the part of Hugging Face, with the same answers as the real helper. */
-async function fakeHelper(page: Page) {
-  const answers: Record<string, unknown> = {
-    find: [{ title: 'Easy German', author: 'Cari und Manuel', feed: FEED }],
-    episodes: [{ id: 'ep/1', title: '720: Anschluss finden', date: '2026-12-19', seconds: 120 }],
-    audio: { path: '/tmp/gradio/x/episode.mp3', url: 'https://elsewhere.example/x.mp3' },
-    transcribe: { sentences: SENTENCES, glossary: GLOSSARY },
-  };
-  // Safari does not let "*" stand for the Authorization header. The real servers name it too.
-  const headers = {
-    'access-control-allow-origin': '*',
-    'access-control-allow-headers': 'authorization,content-type',
-  };
-  await page.route('https://huggingface.co/api/**', (route) =>
-    route.fulfill({
-      headers,
-      json: route.request().url().endsWith('whoami-v2')
-        ? { name: 'someone' }
-        : { stage: 'RUNNING' },
-    }),
-  );
-  await page.route(`${SPACE}/**`, async (route) => {
-    const request = route.request();
-    if (request.method() === 'OPTIONS') return route.fulfill({ headers });
-    expect(request.headers().authorization).toBe('Bearer hf_test');
-    if (request.url().includes('/file=')) return route.fulfill({ headers, body: hum() });
-    const [, name = '', event] = /\/call\/(\w+)(\/e1)?$/.exec(request.url()) ?? [];
-    if (!event) return route.fulfill({ headers, json: { event_id: 'e1' } });
-    const body = `event: complete\ndata: ${JSON.stringify([answers[name]])}\n\n`;
-    return route.fulfill({ headers, contentType: 'text/event-stream', body });
-  });
+/** The same answers as the real helper. */
+const ANSWERS: Record<string, unknown> = {
+  find: [{ title: 'Easy German', author: 'Cari und Manuel', feed: FEED }],
+  episodes: [{ id: 'ep/1', title: '720: Anschluss finden', date: '2026-12-19', seconds: 120 }],
+  audio: { path: '/tmp/gradio/x/episode.mp3', url: 'https://elsewhere.example/x.mp3' },
+  transcribe: { sentences: SENTENCES, glossary: GLOSSARY },
+};
+
+function podcastHelper(path: string) {
+  if (path.startsWith('/file=')) return { body: hum() };
+  const [, name = '', event] = /^\/call\/(\w+)(\/e1)?$/.exec(path) ?? [];
+  if (!event) return { json: { event_id: 'e1' } };
+  return { body: `event: complete\ndata: ${JSON.stringify([ANSWERS[name]])}\n\n` };
 }
 
 async function prepareEpisode(page: Page) {
+  await fakeServer(page, podcastHelper);
+  await page.goto(`${HOME}/`);
+  await logIn(page, { stay: true });
   await page.getByRole('tab', { name: 'Library' }).tap();
   await page.getByRole('button', { name: 'Find a podcast' }).tap();
-  await page.getByLabel('Access token').fill('hf_test');
-  await page.getByRole('button', { name: 'Connect' }).tap();
-  await expect(page.locator('body')).toContainText('Podcast name');
   await page.getByLabel('Podcast name').fill('Easy German');
   await page.getByRole('button', { name: 'Search' }).tap();
   await page.getByRole('button', { name: /Cari und Manuel/ }).tap();
@@ -95,8 +69,6 @@ test('an episode is prepared once, then opens and plays without internet', async
 }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await fakeHelper(page);
-  await page.goto(`${HOME}/`);
   await prepareEpisode(page);
   if (browserName === 'chromium') {
     await page.evaluate(() => navigator.serviceWorker.ready);
@@ -130,8 +102,6 @@ test('an episode is prepared once, then opens and plays without internet', async
 
 test('the page follows the sound until it is scrolled by hand', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Needs a browser that plays sound without a sound card.');
-  await fakeHelper(page);
-  await page.goto(`${HOME}/`);
   await prepareEpisode(page);
   const far = page.getByRole('button', { name: 'Play from: Das ist der 45. Satz' });
   const list = page.getByTestId('transcript');

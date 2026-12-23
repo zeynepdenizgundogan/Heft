@@ -16,12 +16,12 @@ export function usePrepareEpisode(picked: PickedEpisode, onReady: (episode: Epis
 
   const start = useCallback(
     () =>
-      void run(async (access, options) => {
+      void run(async (session, options) => {
         const { feed, episode } = picked;
         setStep('audio');
-        const audio = await podcastHelper.audio(access, feed, episode.id, options);
+        const audio = await podcastHelper.audio(session, feed, episode.id, options);
         setStep('transcript');
-        const transcript = await podcastHelper.transcript(access, feed, episode.id, options);
+        const transcript = await podcastHelper.transcript(session, feed, episode.id, options);
         setStep('saving');
         const prepared = createEpisode(picked, Date.now());
         await episodes.add(prepared, transcript, audio);

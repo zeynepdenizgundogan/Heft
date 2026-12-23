@@ -1,9 +1,11 @@
 import { createContext, use, type PropsWithChildren } from 'react';
 
-import type { ContentItem, PodcastHelper, Repositories } from './types';
+import type { Account, ContentItem, PodcastHelper, Repositories, SessionStore } from './types';
 
 export interface AppData extends Repositories {
   library: ContentItem[];
+  account: Account;
+  sessions: SessionStore;
   podcastHelper: PodcastHelper;
 }
 

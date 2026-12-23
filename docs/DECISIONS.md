@@ -32,8 +32,7 @@
 - **The same word can be saved with different meanings**, because many German words have several.
 - **Saving twice in one sheet corrects the word** instead of adding a second one.
 - **Bundled content is not copied into the database.** Imported files come in phase 3.
-- **One file may use the network**: `src/data/podcastHelper/podcastHelper.ts`. Lint allows it there and nowhere else. It talks only to the owner's own helper on Hugging Face.
-- **The helper's token is typed in once and stays on the device.** It is never in the code or the repo.
+- **One file may use the network**: `src/data/heftServer/ask.ts`. Lint allows it there and nowhere else. It talks only to Heft's own server.
 - **The web version opens offline through a service worker** that keeps all of the app's own files. A new version replaces them the next time the app is opened with internet. It ignores every other address.
 - **The listen screen checks the start position again once the sound plays**, because iPhones may ignore it before that.
 - **Podcasts are prepared by a small Python server** (`server/`), a private Space. Private, so nobody else can use it or read the transcripts.
@@ -42,6 +41,9 @@
 - **Cloudflare's free plan**, because it is free for what we use and doesn't pause. Supabase pauses a free project after a quiet week.
 - **The account is one Durable Object** with its own small database. Hashing a password takes longer than a free Worker may compute for one request, and a Durable Object may.
 - **Only the owner's email can sign up, and only once.** Without that, anybody who finds the site could use up the free GPU time. A new value in the secret `SIGN_UP_AGAIN` opens it once more, for a forgotten password.
+- **Stay signed in is the owner's choice at every log-in**, and off by default. On, the session is kept in the preferences. Off, it is in the browser's `sessionStorage`, which survives a reload but not closing Heft. A browser that reopens a closed tab brings it back, so on a shared computer log out. The server ends such a session after 7 days.
+- **Opening Heft never asks the server**, so it works offline. The server refuses an old session at the next podcast request, and then Heft shows the log-in page.
+- **Logging in guards the pages, not the files on the device.** Whoever can open the browser's storage can still read them.
 - **Heft's own server passes on only the four calls and the audio files** the app needs, not every address of the helper.
 - **The server cuts the audio at quiet moments itself.** Whisper's own overlapping windows lost up to 77 seconds of speech in a row.
 - **Ads the podcast's site inserts are cut, the podcast's own sponsor messages stay.** That is the owner's choice. An ad is cut only when the file is longer than the feed says and both ends are certain, so no speech is lost. It works for sites that insert ads the way Easy German's does. Elsewhere the ad stays.
@@ -52,7 +54,7 @@
 
 ## Design
 
-- Colors not in the brief: `rule` (`#D3DCE6` / `#2C374A`) for ruled lines, and `backdrop` behind the sheet.
+- Colors not in the brief: `rule` (`#D3DCE6` / `#2C374A`) for ruled lines, and `backdrop` behind the sheet. `cover`, `spine` and `coverLabel` are the closed notebook of the log-in page, which the owner approved.
 - A unit test checks that all text colors reach WCAG AA contrast (4.5:1).
 - Words inside the text are smaller than 44 pt, because a line is only 30 pt high. WCAG exempts targets inside a sentence. All other targets are 44 pt or more.
 - The red line appears only on the Words screen. The other screens stay quiet.

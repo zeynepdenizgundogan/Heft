@@ -1,12 +1,10 @@
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { HelperError } from '@/data';
 import { useAnnouncement } from '@/shared/lib/useAnnouncement';
 import { strings } from '@/shared/strings';
 import { spacing, useTheme } from '@/shared/theme';
 import { AppText, Button } from '@/shared/ui';
 
-import { useForgetToken } from '../hooks/useForgetToken';
 import type { CallState } from '../hooks/useHelperCall';
 import { explain } from '../model/explain';
 
@@ -20,7 +18,6 @@ interface CallStatusProps {
 /** What the podcast helper is doing, or why it failed and what to do about it. */
 export function CallStatus({ state, onRetry, quiet = false }: CallStatusProps) {
   const theme = useTheme();
-  const forgetToken = useForgetToken();
   const problem = state.status === 'failed' ? explain(state.error) : null;
   useAnnouncement(problem);
 
@@ -36,17 +33,12 @@ export function CallStatus({ state, onRetry, quiet = false }: CallStatusProps) {
   }
   if (state.status !== 'failed') return null;
 
-  const badToken = state.error instanceof HelperError && state.error.problem === 'token';
   return (
     <View style={styles.problem}>
       <AppText color="error" accessibilityLiveRegion="assertive">
         {problem}
       </AppText>
-      <Button
-        kind="quiet"
-        label={badToken ? strings.podcasts.enterToken : strings.error.retry}
-        onPress={badToken ? forgetToken : onRetry}
-      />
+      <Button kind="quiet" label={strings.error.retry} onPress={onRetry} />
     </View>
   );
 }

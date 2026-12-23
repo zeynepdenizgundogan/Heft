@@ -15,6 +15,10 @@ export interface Palette {
   rule: string;
   highlight: string;
   backdrop: string;
+  /** The closed notebook on the log-in page. */
+  cover: string;
+  spine: string;
+  coverLabel: string;
 }
 
 export const light: Palette = {
@@ -32,6 +36,9 @@ export const light: Palette = {
   rule: '#D3DCE6',
   highlight: '#E4F26B',
   backdrop: 'rgba(23, 35, 63, 0.35)',
+  cover: '#2447C5',
+  spine: '#1D3AA3',
+  coverLabel: '#FFFFFF',
 };
 
 export const dark: Palette = {
@@ -49,4 +56,7 @@ export const dark: Palette = {
   rule: '#2C374A',
   highlight: '#4A5414',
   backdrop: 'rgba(0, 0, 0, 0.55)',
+  cover: '#1A2130',
+  spine: '#0B0F17',
+  coverLabel: '#10151F',
 };

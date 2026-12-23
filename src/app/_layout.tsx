@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 
 import { bundledContent } from '@content';
 import { DataProvider, useOpenData } from '@/data';
+import { AccountGate } from '@/features/account';
 import { strings } from '@/shared/strings';
 import { fontAssets, useTheme } from '@/shared/theme';
 import { EmptyState, Screen } from '@/shared/ui';
@@ -40,12 +41,14 @@ export default function RootLayout() {
   return (
     <DataProvider data={data}>
       <StatusBar style="auto" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: theme.background },
-        }}
-      />
+      <AccountGate>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: theme.background },
+          }}
+        />
+      </AccountGate>
     </DataProvider>
   );
 }

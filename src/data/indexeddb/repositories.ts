@@ -9,7 +9,7 @@ import {
   type WordRepository,
 } from '../types';
 
-const VERSION = 2;
+const VERSION = 3;
 type StoreName = 'words' | 'preferences' | 'episodes' | 'transcripts' | 'audio';
 type OpenStore = (name: StoreName) => IDBObjectStore;
 
@@ -34,6 +34,8 @@ function open(name: string): Promise<IDBDatabase> {
       db.createObjectStore('transcripts');
       db.createObjectStore('audio');
     }
+    // The Hugging Face token used to be kept here. Now only Heft's server has it.
+    if (oldVersion < 3) request.transaction?.objectStore('preferences').delete('podcastHelper');
   };
   return result(request);
 }

@@ -1,8 +1,14 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 import { HOME, ORIGIN } from './address';
+import { fakeServer, logIn, test } from './server';
 
-test('a saved word survives a reload, and the app contacts nobody', async ({ page }) => {
+test('a saved word survives a reload, and after logging in the app contacts nobody', async ({ page }) => {
+  await fakeServer(page);
+  await page.goto(`${HOME}/`);
+  await logIn(page);
+  await expect(page.getByRole('tab', { name: 'Library' })).toBeVisible();
+
   const foreignRequests: string[] = [];
   const errors: string[] = [];
   page.on('request', (request) => {
@@ -12,7 +18,7 @@ test('a saved word survives a reload, and the app contacts nobody', async ({ pag
   page.on('websocket', (socket) => foreignRequests.push(socket.url()));
   page.on('pageerror', (error) => errors.push(error.message));
 
-  await page.goto(`${HOME}/`);
+  await page.reload();
   await page.getByRole('tab', { name: 'Library' }).tap();
   await page.getByRole('button', { name: /Das rote Heft.* words/ }).tap();
 
@@ -41,8 +47,10 @@ test('a saved word survives a reload, and the app contacts nobody', async ({ pag
   expect(errors).toEqual([]);
 });
 
-test('reloading inside a text opens the same text', async ({ page }) => {
+test('opening the address of a text asks to log in, then opens that text', async ({ page }) => {
+  await fakeServer(page);
   await page.goto(`${HOME}/reader/das-rote-heft`);
+  await logIn(page);
   await expect(page.getByText('Tap a word to see what it means.')).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).tap();
   await expect(page.getByRole('button', { name: 'Add file' })).toBeVisible();

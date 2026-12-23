@@ -1,5 +1,5 @@
 import type { Href } from 'expo-router';
-import type { PropsWithChildren } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,10 +13,12 @@ interface ScreenProps {
   title: string;
   /** Adds a Back button. It leads here when there is no previous screen, as after a reload. */
   backTo?: Href;
+  /** A button at the end of the title's line. */
+  action?: ReactNode;
 }
 
 /** A page with a title: background, safe area and width. */
-export function Screen({ title, backTo, children }: PropsWithChildren<ScreenProps>) {
+export function Screen({ title, backTo, action, children }: PropsWithChildren<ScreenProps>) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   return (
@@ -24,9 +26,12 @@ export function Screen({ title, backTo, children }: PropsWithChildren<ScreenProp
       style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]}>
       <View style={styles.content}>
         {backTo && <BackButton to={backTo} />}
-        <AppText variant="title" accessibilityRole="header" numberOfLines={2} style={styles.title}>
-          {title}
-        </AppText>
+        <View style={styles.heading}>
+          <AppText variant="title" accessibilityRole="header" numberOfLines={2} style={styles.title}>
+            {title}
+          </AppText>
+          {action}
+        </View>
         {children}
       </View>
     </View>
@@ -49,5 +54,12 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { flex: 1, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
   back: { paddingHorizontal: spacing.xs, marginBottom: -spacing.m },
-  title: { paddingHorizontal: spacing.l, paddingTop: spacing.l, paddingBottom: spacing.m },
+  heading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.l,
+    paddingTop: spacing.l,
+    paddingBottom: spacing.m,
+  },
+  title: { flex: 1 },
 });

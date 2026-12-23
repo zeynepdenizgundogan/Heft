@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { AccountButton } from '@/features/account';
 import { EpisodeCard, useLastEpisode } from '@/features/podcasts';
 import { useSavedWords, WordRow } from '@/features/words';
 import { strings } from '@/shared/strings';
@@ -17,9 +18,10 @@ export function TodayScreen() {
   const next = useNextText();
   const episode = useLastEpisode();
   const { words } = useSavedWords(RECENT_WORDS);
-  if (next === undefined || episode === undefined || words === null) return <Screen title={strings.tabs.today} />;
+  const loading = next === undefined || episode === undefined || words === null;
+  if (loading) return <Screen title={strings.tabs.today} action={<AccountButton />} />;
   return (
-    <Screen title={strings.tabs.today}>
+    <Screen title={strings.tabs.today} action={<AccountButton />}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={[styles.padded, styles.cards]}>
           {episode && <EpisodeCard episode={episode} heading={strings.today.continueListening} />}
