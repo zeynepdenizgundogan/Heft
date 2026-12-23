@@ -33,6 +33,11 @@ module.exports = defineConfig([
   globalIgnores(['.claude/**', 'dist/**', '.expo/**', 'expo-env.d.ts']),
   expoConfig,
   { files: ['tools/service-worker.js'], languageOptions: { globals: { caches: 'readonly', self: 'readonly' } } },
+  {
+    // Cloudflare provides this module when the server runs.
+    files: ['worker/src/**/*.ts'],
+    rules: { 'import/no-unresolved': ['error', { ignore: ['^cloudflare:'] }] },
+  },
   { files: ['eslint.config.js'], languageOptions: { globals: { __dirname: 'readonly' } } },
   {
     files: ['src/**/*.{ts,tsx}'],

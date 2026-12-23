@@ -12,11 +12,16 @@ A phase starts only after the owner has approved the one before it. The app is f
    - Podcasts have their own section in the Library tab. Today shows "Continue listening".
    - Only chosen episodes are kept. Deleting one removes its audio and transcript, and saved words stay.
    - Add the site to the home screen of the iPhone and iPad, and open it without internet
+   - **Account** (approved, in progress): Heft opens with a log-in page. Sign up works once, for the owner only.
+     - The owner decides on that page whether to stay signed in. Without it, Heft asks again after it was closed.
+     - Logging in needs internet. When signed in, everything works offline as before.
+     - Log out is behind an account button on Today. It deletes nothing.
+   - **Words on every device** (approved, next): saved words go through Heft's own server, so the iPhone, iPad and computer show the same ones
 3. **PDFs**: approved
    - Add a PDF, remember the page, typed notes on a page, one list of all notes
    - Backup of words and notes in one file
 4. **Exercises**: B1 level, explained in English, on the topics of the owner's books and on past mistakes. Must work without a paid key.
-5. **Google Drive sync**: a Sync button for the iPhone and iPad. Starts with a small sign-in test, because Google sign-in may fail in home screen apps. If it does, the backup file is moved by hand.
+5. **Google Drive sync**: replaced by words on every device through Heft's own server
 6. **iPad pencil**: a lined notebook, and drawing on PDF pages. Starts with a small test of how smooth the pencil feels.
 
 Phases 4 to 6 are approved as an outline. They are discussed again after phases 2 and 3.

@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "heft-server",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "workers_dev": true,
+  "preview_urls": false,
+  // Addresses that may use the server from a web page.
+  "vars": { "ORIGINS": "https://zeynepdenizgundogan.github.io http://localhost:4173 http://localhost:8081" },
+  // OWNER_EMAIL and HF_TOKEN are secrets. They are typed into Cloudflare's dashboard, never in here.
+  "durable_objects": { "bindings": [{ "name": "ACCOUNT", "class_name": "Account" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Account"] }]
+}
