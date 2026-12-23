@@ -1,0 +1,390 @@
+{
+  "Am": {
+    "word": "am",
+    "meaning": "on the (an + dem)"
+  },
+  "Montag": {
+    "word": "der Montag",
+    "meaning": "Monday"
+  },
+  "ist": {
+    "word": "sein",
+    "meaning": "to be; also helps to form the past tense"
+  },
+  "Jonas": {
+    "word": "Jonas",
+    "meaning": "a man's name"
+  },
+  "zu": {
+    "word": "zu",
+    "meaning": "too; to"
+  },
+  "spät": {
+    "word": "spät",
+    "meaning": "late"
+  },
+  "aufgewacht": {
+    "word": "aufwachen",
+    "meaning": "to wake up"
+  },
+  "Er": {
+    "word": "er",
+    "meaning": "he"
+  },
+  "hat": {
+    "word": "haben",
+    "meaning": "to have; also helps to form the past tense"
+  },
+  "schnell": {
+    "word": "schnell",
+    "meaning": "quickly, fast"
+  },
+  "seinen": {
+    "word": "sein",
+    "meaning": "his"
+  },
+  "Kaffee": {
+    "word": "der Kaffee",
+    "meaning": "coffee"
+  },
+  "getrunken": {
+    "word": "trinken",
+    "meaning": "to drink"
+  },
+  "und": {
+    "word": "und",
+    "meaning": "and"
+  },
+  "zum": {
+    "word": "zum",
+    "meaning": "to the (zu + dem)"
+  },
+  "Bahnhof": {
+    "word": "der Bahnhof",
+    "meaning": "train station"
+  },
+  "gelaufen": {
+    "word": "laufen",
+    "meaning": "to run, to walk"
+  },
+  "Der": {
+    "word": "der",
+    "meaning": "the"
+  },
+  "Zug": {
+    "word": "der Zug",
+    "meaning": "train"
+  },
+  "war": {
+    "word": "sein",
+    "meaning": "to be"
+  },
+  "voll": {
+    "word": "voll",
+    "meaning": "full, crowded"
+  },
+  "aber": {
+    "word": "aber",
+    "meaning": "but"
+  },
+  "neben": {
+    "word": "neben",
+    "meaning": "next to"
+  },
+  "einer": {
+    "word": "eine",
+    "meaning": "a, an"
+  },
+  "älteren": {
+    "word": "älter",
+    "meaning": "older, elderly"
+  },
+  "Frau": {
+    "word": "die Frau",
+    "meaning": "woman"
+  },
+  "fand": {
+    "word": "finden",
+    "meaning": "to find"
+  },
+  "noch": {
+    "word": "noch",
+    "meaning": "still, another"
+  },
+  "einen": {
+    "word": "ein",
+    "meaning": "a, an"
+  },
+  "Platz": {
+    "word": "der Platz",
+    "meaning": "seat, place"
+  },
+  "Auf": {
+    "word": "auf",
+    "meaning": "on"
+  },
+  "dem": {
+    "word": "der",
+    "meaning": "the"
+  },
+  "Boden": {
+    "word": "der Boden",
+    "meaning": "floor, ground"
+  },
+  "lag": {
+    "word": "liegen",
+    "meaning": "to lie, to be lying"
+  },
+  "ein": {
+    "word": "ein",
+    "meaning": "a, an"
+  },
+  "kleines": {
+    "word": "klein",
+    "meaning": "small"
+  },
+  "rotes": {
+    "word": "rot",
+    "meaning": "red"
+  },
+  "Heft": {
+    "word": "das Heft",
+    "meaning": "notebook"
+  },
+  "öffnete": {
+    "word": "öffnen",
+    "meaning": "to open"
+  },
+  "es": {
+    "word": "es",
+    "meaning": "it"
+  },
+  "vorsichtig": {
+    "word": "vorsichtig",
+    "meaning": "carefully"
+  },
+  "jeder": {
+    "word": "jede",
+    "meaning": "each, every"
+  },
+  "Seite": {
+    "word": "die Seite",
+    "meaning": "page, side"
+  },
+  "standen": {
+    "word": "stehen",
+    "meaning": "to stand; here: to be written"
+  },
+  "links": {
+    "word": "links",
+    "meaning": "on the left"
+  },
+  "deutsche": {
+    "word": "deutsch",
+    "meaning": "German"
+  },
+  "Wörter": {
+    "word": "das Wort",
+    "meaning": "word"
+  },
+  "rechts": {
+    "word": "rechts",
+    "meaning": "on the right"
+  },
+  "ihre": {
+    "word": "ihr",
+    "meaning": "their"
+  },
+  "Bedeutung": {
+    "word": "die Bedeutung",
+    "meaning": "meaning"
+  },
+  "Gehört": {
+    "word": "gehören",
+    "meaning": "to belong to"
+  },
+  "das": {
+    "word": "das",
+    "meaning": "the"
+  },
+  "Ihnen": {
+    "word": "Sie",
+    "meaning": "you (formal, after “gehören”)"
+  },
+  "fragte": {
+    "word": "fragen",
+    "meaning": "to ask"
+  },
+  "die": {
+    "word": "die",
+    "meaning": "the"
+  },
+  "Sie": {
+    "word": "sie",
+    "meaning": "she"
+  },
+  "lächelte": {
+    "word": "lächeln",
+    "meaning": "to smile"
+  },
+  "Ja": {
+    "word": "ja",
+    "meaning": "yes"
+  },
+  "Ich": {
+    "word": "ich",
+    "meaning": "I"
+  },
+  "lerne": {
+    "word": "lernen",
+    "meaning": "to learn"
+  },
+  "jeden": {
+    "word": "jeder",
+    "meaning": "each, every"
+  },
+  "Morgen": {
+    "word": "der Morgen",
+    "meaning": "morning"
+  },
+  "zehn": {
+    "word": "zehn",
+    "meaning": "ten"
+  },
+  "neue": {
+    "word": "neu",
+    "meaning": "new"
+  },
+  "Mit": {
+    "word": "mit",
+    "meaning": "with; here: at the age of"
+  },
+  "siebzig": {
+    "word": "siebzig",
+    "meaning": "seventy"
+  },
+  "Jahren": {
+    "word": "das Jahr",
+    "meaning": "year"
+  },
+  "habe": {
+    "word": "haben",
+    "meaning": "to have"
+  },
+  "endlich": {
+    "word": "endlich",
+    "meaning": "finally, at last"
+  },
+  "Zeit": {
+    "word": "die Zeit",
+    "meaning": "time"
+  },
+  "dafür": {
+    "word": "dafür",
+    "meaning": "for it, for that"
+  },
+  "beeindruckt": {
+    "word": "beeindruckt",
+    "meaning": "impressed"
+  },
+  "wollte": {
+    "word": "wollen",
+    "meaning": "to want to"
+  },
+  "seit": {
+    "word": "seit",
+    "meaning": "for, since"
+  },
+  "Spanisch": {
+    "word": "das Spanisch",
+    "meaning": "Spanish (language)"
+  },
+  "lernen": {
+    "word": "lernen",
+    "meaning": "to learn"
+  },
+  "hatte": {
+    "word": "haben",
+    "meaning": "to have; also helps to form the past tense"
+  },
+  "nie": {
+    "word": "nie",
+    "meaning": "never"
+  },
+  "angefangen": {
+    "word": "anfangen",
+    "meaning": "to begin, to start"
+  },
+  "In": {
+    "word": "in",
+    "meaning": "in"
+  },
+  "der": {
+    "word": "die",
+    "meaning": "the (“die” becomes “der” after “in”)"
+  },
+  "Pause": {
+    "word": "die Pause",
+    "meaning": "break"
+  },
+  "kaufte": {
+    "word": "kaufen",
+    "meaning": "to buy"
+  },
+  "schrieb": {
+    "word": "schreiben",
+    "meaning": "to write"
+  },
+  "sein": {
+    "word": "sein",
+    "meaning": "his"
+  },
+  "erstes": {
+    "word": "erste",
+    "meaning": "first"
+  },
+  "Wort": {
+    "word": "das Wort",
+    "meaning": "word"
+  },
+  "mañana": {
+    "word": "mañana",
+    "meaning": "Spanish: tomorrow, morning"
+  },
+  "Dann": {
+    "word": "dann",
+    "meaning": "then"
+  },
+  "musste": {
+    "word": "müssen",
+    "meaning": "to have to"
+  },
+  "lachen": {
+    "word": "lachen",
+    "meaning": "to laugh"
+  },
+  "Nein": {
+    "word": "nein",
+    "meaning": "no"
+  },
+  "dachte": {
+    "word": "denken",
+    "meaning": "to think"
+  },
+  "nicht": {
+    "word": "nicht",
+    "meaning": "not"
+  },
+  "morgen": {
+    "word": "morgen",
+    "meaning": "tomorrow"
+  },
+  "sondern": {
+    "word": "sondern",
+    "meaning": "but rather"
+  },
+  "heute": {
+    "word": "heute",
+    "meaning": "today"
+  }
+}
