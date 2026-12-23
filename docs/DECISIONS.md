@@ -49,6 +49,8 @@
 - **The same word saved on two devices is kept once**, when its meaning is the same too. The same goes for an episode.
 - **Each episode has a small database of its own on the server**, with its audio in parts of 1 MB. One free database holds 1 GB and one row 2 MB. Cloudflare's file storage (R2) would be simpler, but asks for a credit card.
 - **Files of an upload that was never finished are deleted after a day.**
+- **Deleting an episode clears its files before it is written down.** A full Cloudflare database refuses everything new, and this way there is room again. An upload that does not fit is cleared at once.
+- **A device notes what it is about to send.** When the answer gets lost, it still knows that the server may have it, so a word that is deleted after that stays deleted.
 - **Opening Heft asks the server for changes, but never waits for it.** Without internet it tries again every minute.
 - **Heft's own server passes on only the four calls and the audio files** the app needs, not every address of the helper.
 - **The server cuts the audio at quiet moments itself.** Whisper's own overlapping windows lost up to 77 seconds of speech in a row.
