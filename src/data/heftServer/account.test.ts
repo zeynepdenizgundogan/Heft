@@ -35,7 +35,10 @@ describe('session store', () => {
     },
   } as unknown as PreferencesRepository;
   const store = createSessionStore(preferences);
-  beforeEach(() => store.forget());
+  beforeEach(() => {
+    kept = null;
+    native.temporarySession.set(null);
+  });
 
   it('writes the session to this device only when asked to stay signed in', async () => {
     await store.keep(ada, false);
@@ -50,10 +53,12 @@ describe('session store', () => {
     expect(await store.load()).toEqual(ada);
   });
 
-  it('forgets both', async () => {
+  it('forgets a session wherever it is, but not a newer one from another tab', async () => {
     await store.keep(ada, true);
     await store.keep(ada, false);
-    await store.forget();
+    await store.forget({ ...ada, token: 'older' });
+    expect(await store.load()).toEqual(ada);
+    await store.forget(ada);
     expect(await store.load()).toBeNull();
   });
 });

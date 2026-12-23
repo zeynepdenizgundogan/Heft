@@ -8,8 +8,8 @@ import { AccountPage } from './AccountPage';
 export function AccountGate({ children }: PropsWithChildren) {
   const { stored, logIn, logOut, expire } = useStoredSession();
   const session = stored.status === 'in' ? stored.session : null;
-  const open = useMemo(() => session && { session, logOut, expire }, [session, logOut, expire]);
+  const openSession = useMemo(() => session && { session, logOut, expire }, [session, logOut, expire]);
   if (stored.status === 'loading') return null;
   if (stored.status === 'out') return <AccountPage expired={stored.expired} onEnter={logIn} />;
-  return <SessionContext value={open}>{children}</SessionContext>;
+  return <SessionContext value={openSession}>{children}</SessionContext>;
 }

@@ -5,6 +5,8 @@ import { hashPassword, randomHex, same, sha256 } from './password';
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 const STAY_DAYS = 400;
+/** The app forgets such a session when it is closed. This is for an app that stays open. */
+const VISIT_DAYS = 7;
 const MAX_TRIES = 10;
 const TRIES_WINDOW = 15 * MINUTE;
 const MIN_PASSWORD = 10;
@@ -85,7 +87,7 @@ export class Account extends DurableObject<Env> {
     const hash = await sha256(token);
     const now = Date.now();
     this.sql.exec('DELETE FROM sessions WHERE until <= ?', now);
-    this.sql.exec('INSERT INTO sessions VALUES (?, ?)', hash, now + (stay ? STAY_DAYS : 1) * DAY);
+    this.sql.exec('INSERT INTO sessions VALUES (?, ?)', hash, now + (stay ? STAY_DAYS : VISIT_DAYS) * DAY);
     this.sql.exec('DELETE FROM tries WHERE visitor = ?', visitor);
     return { token };
   }

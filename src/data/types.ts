@@ -179,7 +179,8 @@ export interface SessionStore {
   load(): Promise<Session | null>;
   /** Without `stay` the session is gone when Heft is closed. */
   keep(session: Session, stay: boolean): Promise<void>;
-  forget(): Promise<void>;
+  /** Leaves a newer session alone, for example from another tab. */
+  forget(session: Session): Promise<void>;
 }
 
 /** What Heft's server can answer instead of a result (see `worker/`), and what we find out here. */

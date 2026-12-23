@@ -9,9 +9,10 @@ export function createSessionStore(preferences: PreferencesRepository): SessionS
       if (stay) await preferences.set('session', session);
       else temporarySession.set(session);
     },
-    async forget() {
-      temporarySession.set(null);
-      await preferences.set('session', null);
+    async forget({ token }: Session) {
+      if (temporarySession.get()?.token === token) temporarySession.set(null);
+      const { session: kept } = await preferences.load();
+      if (kept?.token === token) await preferences.set('session', null);
     },
   };
 }

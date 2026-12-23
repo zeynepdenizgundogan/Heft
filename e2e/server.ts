@@ -1,6 +1,7 @@
 import { expect, test as base, type Page } from '@playwright/test';
 
-const SERVER = 'https://heft.zeynepdenizgundogan.workers.dev';
+import { SERVER } from '../src/data/heftServer/ask';
+
 const EMAIL = 'owner@example.com';
 const PASSWORD = 'grüner Zug im Mai';
 

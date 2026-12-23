@@ -29,7 +29,8 @@ export const strings = {
     logOutHint:
       'Your words and episodes stay on this device. You need internet to log in again.',
     problems: {
-      empty: 'Enter your email and your password.',
+      noEmail: 'Enter your email.',
+      noPassword: 'Enter your password.',
       wrong: 'Email or password is not right. Try again.',
       weak: 'Choose a password with at least 10 characters.',
       closed: 'There is already an account. Log in instead.',

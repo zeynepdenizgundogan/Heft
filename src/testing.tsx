@@ -90,8 +90,8 @@ export function memoryData(initial: InitialData = {}) {
       keep: async (next) => {
         session = next;
       },
-      forget: async () => {
-        session = null;
+      forget: async ({ token }) => {
+        if (session?.token === token) session = null;
       },
     },
     podcastHelper: {

@@ -24,7 +24,7 @@ it('shows nothing of the notebook before logging in, and opens the page that was
   expect(screen.queryByText(strings.library.texts)).toBeNull();
 
   await press(words.logIn.submit);
-  expect(await screen.findByText(words.problems.empty)).toBeTruthy();
+  expect(await screen.findByText(words.problems.noEmail)).toBeTruthy();
   await fill('wrong password');
   await press(words.logIn.submit);
   expect(await screen.findByText(words.problems.wrong)).toBeTruthy();
@@ -88,4 +88,13 @@ it('shows the password when asked', async () => {
   expect((await screen.findByLabelText(words.password)).props.secureTextEntry).toBe(true);
   await press(words.showPassword);
   expect(screen.getByLabelText(words.password).props.secureTextEntry).toBe(false);
+});
+
+it('opens even when this device has no room to keep the session', async () => {
+  const data = memoryData({ session: null, account: { logIn: async () => OWNER } });
+  data.sessions.keep = () => Promise.reject(new Error('QuotaExceededError'));
+  await renderApp(data, '/');
+  await fill(PASSWORD);
+  await press(words.logIn.submit);
+  expect(await screen.findByText(strings.tabs.today)).toBeTruthy();
 });

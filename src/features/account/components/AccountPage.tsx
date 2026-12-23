@@ -20,8 +20,8 @@ export function AccountPage({ expired, onEnter }: AccountPageProps) {
   const form = useAccountForm(onEnter);
   const { isNew, problem } = form;
   const [visible, setVisible] = useState(false);
-  const words = isNew ? strings.account.signUp : strings.account.logIn;
-  const intro = expired && !isNew ? strings.account.expired : words.intro;
+  const texts = isNew ? strings.account.signUp : strings.account.logIn;
+  const intro = expired && !isNew ? strings.account.expired : texts.intro;
   useAnnouncement(problem?.text ?? null);
   return (
     <NotebookCover>
@@ -69,11 +69,11 @@ export function AccountPage({ expired, onEnter }: AccountPageProps) {
         onChange={form.setStay}
       />
       <Button
-        label={form.busy ? words.busy : words.submit}
+        label={form.busy ? texts.busy : texts.submit}
         disabled={form.busy}
         onPress={form.submit}
       />
-      <Button kind="link" label={words.other} disabled={form.busy} onPress={form.switchPage} />
+      <Button kind="link" label={texts.other} disabled={form.busy} onPress={form.switchPage} />
     </NotebookCover>
   );
 }

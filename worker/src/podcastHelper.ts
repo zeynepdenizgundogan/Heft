@@ -9,8 +9,9 @@ let ownerName: string | null = null;
 export async function askPodcastHelper(path: string, request: Request, token: string): Promise<Response> {
   try {
     return await passOn(path, request, token);
-  } catch {
+  } catch (error) {
     // Hugging Face did not answer at all, for example while the helper starts.
+    console.error(error);
     return refuse(502, 'helperRefused');
   }
 }

@@ -25,3 +25,11 @@ export function explain(error: unknown, isNew: boolean): Problem {
       return { field: 'password', text: problems.other };
   }
 }
+
+/** The first field that is still empty. */
+export function findMissing(email: string, password: string): Problem | null {
+  const { problems } = strings.account;
+  if (email.trim() === '') return { field: 'email', text: problems.noEmail };
+  if (password === '') return { field: 'password', text: problems.noPassword };
+  return null;
+}

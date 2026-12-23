@@ -34,7 +34,7 @@ export function useHelperCall<T>() {
         const onWaking = () => update({ status: 'busy', waking: true });
         update({ status: 'done', value: await task(session, { signal, onWaking }) });
       } catch (error) {
-        if (error instanceof ServerError && error.problem === 'signedOut') expire();
+        if (error instanceof ServerError && error.problem === 'signedOut') await expire();
         update({ status: 'failed', error });
       }
     },

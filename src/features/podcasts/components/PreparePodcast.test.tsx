@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react-native';
 
 import { ServerError, type PodcastHelper, type Transcript } from '@/data';
 import { strings } from '@/shared/strings';
-import { memoryData, renderApp } from '@/testing';
+import { memoryData, OWNER, renderApp } from '@/testing';
 
 const { podcasts } = strings;
 const feed = 'https://feed.example/easy?x=1&y=2';
@@ -111,4 +111,19 @@ it('asks to log in again when the server has ended the session', async () => {
   await fireEvent.changeText(await screen.findByLabelText(podcasts.name), 'Easy German');
   await press(podcasts.search);
   expect(await screen.findByText(strings.account.expired)).toBeTruthy();
+});
+
+it('goes on with the session of another tab that has logged in again', async () => {
+  const newer = { ...OWNER, token: 'newer' };
+  const find: PodcastHelper['find'] = async (session, ...rest) => {
+    if (session.token !== 'newer') throw new ServerError('signedOut');
+    return helper.find!(session, ...rest);
+  };
+  const data = memoryData({ podcastHelper: { ...helper, find } });
+  await renderApp(data, '/podcasts');
+  await fireEvent.changeText(await screen.findByLabelText(podcasts.name), 'Easy German');
+  await data.sessions.keep(newer, true);
+  await press(podcasts.search);
+  await press(strings.error.retry);
+  expect(await screen.findByText('Cari und Manuel')).toBeTruthy();
 });

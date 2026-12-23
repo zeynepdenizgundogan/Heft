@@ -6,8 +6,8 @@ export interface OpenSession {
   session: Session;
   /** Shows the log-in page. Everything saved on this device stays. */
   logOut: () => void;
-  /** For when the server no longer knows this session. */
-  expire: () => void;
+  /** For when the server no longer knows this session. Resolves when the app has moved on. */
+  expire: () => Promise<void>;
 }
 
 export const SessionContext = createContext<OpenSession | null>(null);

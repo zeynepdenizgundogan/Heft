@@ -1,9 +1,8 @@
 import { useState } from 'react';
 
 import { useData, type Session } from '@/data';
-import { strings } from '@/shared/strings';
 
-import { explain, type Problem } from '../model/explain';
+import { explain, findMissing, type Problem } from '../model/explain';
 
 /** The log-in page, which can turn into the sign-up page. */
 export function useAccountForm(onEnter: (session: Session, stay: boolean) => Promise<void>) {
@@ -17,12 +16,10 @@ export function useAccountForm(onEnter: (session: Session, stay: boolean) => Pro
 
   const submit = async () => {
     if (busy) return;
-    if (email.trim() === '' || password === '') {
-      setProblem({ field: 'password', text: strings.account.problems.empty });
-      return;
-    }
+    const missing = findMissing(email, password);
+    setProblem(missing);
+    if (missing) return;
     setBusy(true);
-    setProblem(null);
     try {
       const enter = isNew ? account.signUp : account.logIn;
       await onEnter(await enter({ email, password, stay }), stay);

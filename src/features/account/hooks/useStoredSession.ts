@@ -25,27 +25,35 @@ export function useStoredSession() {
 
   const logIn = useCallback(
     async (session: Session, stay: boolean) => {
-      await sessions.keep(session, stay);
+      // With a full disk the session can't be kept. Heft still opens, so the user can make room.
+      await sessions.keep(session, stay).catch(() => undefined);
       setStored({ status: 'in', session });
     },
     [sessions],
   );
 
-  const leave = useCallback(
-    (expired: boolean) => {
-      sessions
-        .forget()
-        .then(() => setStored({ status: 'out', expired }))
-        .catch(fail);
-    },
-    [sessions, fail],
-  );
-  const expire = useCallback(() => leave(true), [leave]);
+  const session = stored.status === 'in' ? stored.session : null;
   const logOut = useCallback(() => {
+    if (!session) return;
     // Without internet the server keeps a session that no device knows any more.
-    if (stored.status === 'in') account.logOut(stored.session).catch(() => undefined);
-    leave(false);
-  }, [account, stored, leave]);
+    account.logOut(session).catch(() => undefined);
+    sessions
+      .forget(session)
+      .then(() => setStored({ status: 'out', expired: false }))
+      .catch(fail);
+  }, [account, sessions, session, fail]);
+
+  const expire = useCallback(async () => {
+    if (!session) return;
+    try {
+      await sessions.forget(session);
+      // Another tab may have logged in again in the meantime.
+      const newer = await sessions.load();
+      setStored(newer ? { status: 'in', session: newer } : { status: 'out', expired: true });
+    } catch (error) {
+      fail(error);
+    }
+  }, [sessions, session, fail]);
 
   return { stored, logIn, logOut, expire };
 }
