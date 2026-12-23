@@ -9,7 +9,7 @@ export function useFeedEpisodes(feed: string) {
   const { podcastHelper } = useData();
   const { state, run } = useHelperCall<FeedEpisode[]>();
   const load = useCallback(
-    () => void run((access, options) => podcastHelper.episodes(access, feed, options)),
+    () => void run((session, options) => podcastHelper.episodes(session, feed, options)),
     [run, podcastHelper, feed],
   );
   useEffect(load, [load]);

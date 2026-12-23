@@ -2,6 +2,45 @@
 export const strings = {
   tabs: { today: 'Today', library: 'Library', words: 'Words' },
   common: { back: 'Back', close: 'Close', dismiss: 'Dismiss message' },
+  account: {
+    title: 'Heft',
+    open: 'Account',
+    logIn: {
+      intro: 'Log in to open your notebook.',
+      submit: 'Log in',
+      busy: 'Logging in…',
+      other: 'Create an account',
+    },
+    signUp: {
+      intro: 'Create your account.',
+      submit: 'Create account',
+      busy: 'Creating your account…',
+      other: 'I already have an account',
+    },
+    expired: 'You have been logged out. Log in to go on.',
+    email: 'Email',
+    password: 'Password',
+    passwordHint: 'At least 10 characters. A short sentence works well.',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
+    stay: 'Stay signed in',
+    stayHint: 'Leave this off on a shared computer.',
+    logOut: 'Log out',
+    logOutHint:
+      'Your words and episodes stay on this device. You need internet to log in again.',
+    problems: {
+      empty: 'Enter your email and your password.',
+      wrong: 'Email or password is not right. Try again.',
+      weak: 'Choose a password with at least 10 characters.',
+      closed: 'There is already an account. Log in instead.',
+      notOwner: 'Only the owner of this Heft can create an account. Check the email.',
+      wait: 'Too many tries. Wait 15 minutes, then try again.',
+      offline: 'You need internet to log in. Check your connection and try again.',
+      offlineNew: 'You need internet to create an account. Check your connection and try again.',
+      notSetUp: 'Heft’s server is not set up yet.',
+      other: 'Heft’s server had a problem. Try again.',
+    },
+  },
   today: {
     continueReading: 'Continue reading',
     startReading: 'Start reading',
@@ -43,11 +82,6 @@ export const strings = {
     saveFailed: 'The word could not be saved. Try again.',
   },
   podcasts: {
-    connectTitle: 'Connect your podcast helper',
-    connectHint:
-      'Your own helper on Hugging Face writes the transcripts. Paste its access token once. A token with only Read permission is enough. It stays on this device.',
-    token: 'Access token',
-    connect: 'Connect',
     name: 'Podcast name',
     search: 'Search',
     noneFound: 'No podcast with this name',
@@ -68,11 +102,10 @@ export const strings = {
     keepOpen: 'This takes about a minute. Keep Heft open.',
     busy: 'Loading…',
     waking: 'The helper was asleep and is starting. This can take a few minutes.',
-    enterToken: 'Enter the token again',
     problems: {
       offline: 'The connection was lost. Check your internet and try again.',
-      token: 'Hugging Face did not accept the access token.',
-      missing: 'This Hugging Face account has no podcast helper.',
+      helperToken: 'Hugging Face did not accept the token that is kept on Heft’s server.',
+      helperMissing: 'The podcast helper was not found on Hugging Face.',
       asleep: 'The podcast helper did not start. Try again in a few minutes.',
       quota: 'Today’s free time is used up. Try again tomorrow.',
       quotaUntil: (hours: number, minutes: number) =>

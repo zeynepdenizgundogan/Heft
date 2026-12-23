@@ -8,7 +8,8 @@ interface ButtonProps {
   /** Read aloud instead of a label that is too short to be clear. */
   spokenLabel?: string;
   onPress: () => void;
-  kind?: 'primary' | 'quiet';
+  /** `link` has no border, for the least important action on a page. */
+  kind?: 'primary' | 'quiet' | 'link';
   disabled?: boolean;
 }
 
@@ -32,7 +33,7 @@ export function Button({
         styles.button,
         {
           backgroundColor: filled ? theme.primary : 'transparent',
-          borderColor: disabled ? theme.rule : theme.primary,
+          borderColor: kind === 'link' ? 'transparent' : disabled ? theme.rule : theme.primary,
         },
         pressed && styles.pressed,
       ]}>

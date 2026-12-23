@@ -7,6 +7,15 @@ const FILE = /^\/file=\/tmp\/gradio\/\w+\/\w+\.mp3$/;
 let ownerName: string | null = null;
 
 export async function askPodcastHelper(path: string, request: Request, token: string): Promise<Response> {
+  try {
+    return await passOn(path, request, token);
+  } catch {
+    // Hugging Face did not answer at all, for example while the helper starts.
+    return refuse(502, 'helperRefused');
+  }
+}
+
+async function passOn(path: string, request: Request, token: string): Promise<Response> {
   const headers = { Authorization: `Bearer ${token}` };
   if (!ownerName) {
     const answer = await fetch(`${HUB}/whoami-v2`, { headers });

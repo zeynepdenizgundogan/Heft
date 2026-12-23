@@ -92,6 +92,17 @@ test("a refusal from Hugging Face is not taken for the owner's own log-in", asyn
   assert.deepEqual([response.status, await response.json()], [502, { problem: 'helperToken' }]);
 });
 
+test('a helper that does not answer is a refusal, not a crash', async () => {
+  const server = start({
+    outside: (request) => {
+      if (request.url.includes('hf.space')) throw new Error('no answer');
+    },
+  });
+  const { token } = await enter(server, '/signup');
+  const response = await server.send('POST', '/podcast/call/find', { token, body: { data: ['x'] } });
+  assert.deepEqual([response.status, await response.json()], [502, { problem: 'helperRefused' }]);
+});
+
 test('says so while the secrets are missing', async () => {
   const server = start({ secrets: {} });
   assert.deepEqual(await enter(server, '/signup'), { status: 503, problem: 'notSetUp' });

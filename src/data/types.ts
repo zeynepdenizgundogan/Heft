@@ -60,10 +60,10 @@ export interface Episode {
   visibility: Visibility;
 }
 
-/** What the app needs to reach the owner's podcast helper. It stays on this device. */
-export interface HelperAccess {
-  /** The Hugging Face account that has the helper. */
-  owner: string;
+/** Who is logged in to Heft's server on this device. */
+export interface Session {
+  email: string;
+  /** Opens the server, and nothing else. */
   token: string;
 }
 
@@ -71,14 +71,15 @@ export interface Preferences {
   lastReadTextId: string | null;
   lastEpisodeId: string | null;
   readerFontSize: number;
-  podcastHelper: HelperAccess | null;
+  /** Only kept when the user chose to stay signed in. */
+  session: Session | null;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
   lastReadTextId: null,
   lastEpisodeId: null,
   readerFontSize: 19,
-  podcastHelper: null,
+  session: null,
 };
 
 export interface WordRepository {
@@ -138,44 +139,77 @@ export interface HelperOptions {
 }
 
 /**
- * The owner's server that prepares podcast episodes (see `server/`). The only part of the app that
- * uses the network. Its calls throw a `HelperError`, or an `AbortError` after `signal` aborts.
+ * Prepares podcast episodes on the owner's private helper (see `server/`). Its calls throw a
+ * `ServerError`, or an `AbortError` after `signal` aborts.
  */
 export interface PodcastHelper {
-  connect(token: string): Promise<HelperAccess>;
-  find(access: HelperAccess, name: string, options?: HelperOptions): Promise<Podcast[]>;
-  episodes(access: HelperAccess, feed: string, options?: HelperOptions): Promise<FeedEpisode[]>;
+  find(session: Session, name: string, options?: HelperOptions): Promise<Podcast[]>;
+  episodes(session: Session, feed: string, options?: HelperOptions): Promise<FeedEpisode[]>;
   audio(
-    access: HelperAccess,
+    session: Session,
     feed: string,
     episodeId: string,
     options?: HelperOptions,
   ): Promise<ArrayBuffer>;
   /** The transcript of the audio that was sent last. Call `audio` first. */
   transcript(
-    access: HelperAccess,
+    session: Session,
     feed: string,
     episodeId: string,
     options?: HelperOptions,
   ): Promise<Transcript>;
 }
 
-export type HelperProblem =
-  | 'offline'
-  | 'token'
-  | 'missing'
-  | 'asleep'
-  | 'quota'
-  /** The helper says what is wrong in `detail`. */
-  | 'other';
+export interface Credentials {
+  email: string;
+  password: string;
+  /** Stay signed in after Heft is closed. */
+  stay: boolean;
+}
 
-export class HelperError extends Error {
+/** The owner's account on Heft's server. Its calls throw a `ServerError`. */
+export interface Account {
+  /** Works once. After that the account exists. */
+  signUp(credentials: Credentials): Promise<Session>;
+  logIn(credentials: Credentials): Promise<Session>;
+  logOut(session: Session): Promise<void>;
+}
+
+export interface SessionStore {
+  load(): Promise<Session | null>;
+  /** Without `stay` the session is gone when Heft is closed. */
+  keep(session: Session, stay: boolean): Promise<void>;
+  forget(): Promise<void>;
+}
+
+/** What Heft's server can answer instead of a result (see `worker/`), and what we find out here. */
+export const SERVER_PROBLEMS = [
+  'closed',
+  'notOwner',
+  'weak',
+  'wrong',
+  'wait',
+  'notSetUp',
+  'signedOut',
+  'helperToken',
+  'helperMissing',
+  'helperRefused',
+  'asleep',
+  'quota',
+  'offline',
+  /** `detail` may say what is wrong. */
+  'other',
+] as const;
+
+export type ServerProblem = (typeof SERVER_PROBLEMS)[number];
+
+export class ServerError extends Error {
   constructor(
-    readonly problem: HelperProblem,
+    readonly problem: ServerProblem,
     /** For `quota`, the time until more is free, as "22:59". */
     readonly detail: string | null = null,
   ) {
     super(detail ?? problem);
-    this.name = 'HelperError';
+    this.name = 'ServerError';
   }
 }

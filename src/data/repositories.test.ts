@@ -174,19 +174,24 @@ describe.each(implementations)('%s repositories', (_name, createDatabase) => {
   });
 });
 
-it('IndexedDB keeps the words of a database from before podcasts', async () => {
+it('IndexedDB keeps the words of an old database, but not its Hugging Face token', async () => {
   const old = indexedDB.open('old', 1);
   await new Promise<void>((resolve) => {
     old.onupgradeneeded = () => {
       const words = old.result.createObjectStore('words', { keyPath: 'id' });
       words.createIndex('byAge', ['createdAt', 'id']);
       words.put(word('a', 1));
-      old.result.createObjectStore('preferences').put('text', 'lastReadTextId');
+      const preferences = old.result.createObjectStore('preferences');
+      preferences.put('text', 'lastReadTextId');
+      preferences.put({ owner: 'someone', token: 'hf_old' }, 'podcastHelper');
     };
     old.onsuccess = () => resolve(old.result.close());
   });
   const repositories = await openIndexedDbRepositories('old');
   expect(await repositories.words.list()).toEqual([word('a', 1)]);
-  expect((await repositories.preferences.load()).lastReadTextId).toBe('text');
+  expect(await repositories.preferences.load()).toEqual({
+    ...DEFAULT_PREFERENCES,
+    lastReadTextId: 'text',
+  });
   expect(await repositories.episodes.list()).toEqual([]);
 });

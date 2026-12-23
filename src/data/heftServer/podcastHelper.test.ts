@@ -1,9 +1,9 @@
-import type { HelperAccess, HelperError } from '../types';
+import type { ServerError, Session } from '../types';
+import { createAsk, SERVER } from './ask';
 import { createPodcastHelper } from './podcastHelper';
 
-const ACCESS: HelperAccess = { owner: 'Some_One', token: 'secret' };
-const SPACE = 'https://some-one-heft-podcast-helper.hf.space';
-const RUNTIME = 'https://huggingface.co/api/spaces/Some_One/heft-podcast-helper/runtime';
+const SESSION: Session = { email: 'owner@example.com', token: 'secret' };
+const STAGE = `${SERVER}/podcast/stage`;
 
 type Answer = { status?: number; body?: unknown } | 'no network' | 'cut off';
 
@@ -31,7 +31,8 @@ function serve(answers: Record<string, Answer[]>) {
       arrayBuffer: async () => body,
     };
   };
-  const helper = createPodcastHelper(request as unknown as typeof fetch, async () => undefined);
+  const ask = createAsk(request as unknown as typeof fetch);
+  const helper = createPodcastHelper(ask, async () => undefined);
   return { helper, requests };
 }
 
@@ -39,8 +40,9 @@ const started: Answer = { body: { event_id: 'e1' } };
 const event = (name: string, data: unknown): Answer => ({
   body: `event: heartbeat\ndata: null\n\nevent: ${name}\ndata: ${JSON.stringify(data)}\n\n`,
 });
-const call = (name: string) => `${SPACE}/gradio_api/call/${name}`;
-const problem = (promise: Promise<unknown>): Promise<HelperError> =>
+const call = (name: string) => `${SERVER}/podcast/call/${name}`;
+const refused: Answer = { status: 502, body: { problem: 'helperRefused' } };
+const problem = (promise: Promise<unknown>): Promise<ServerError> =>
   promise.then(
     () => Promise.reject(new Error('It should have failed.')),
     (error) => error,
@@ -52,7 +54,7 @@ it('finds podcasts, and sends the token only in a header', async () => {
     [call('find')]: [started],
     [call('find/e1')]: [event('complete', [podcasts])],
   });
-  expect(await helper.find(ACCESS, 'Easy German')).toEqual(podcasts);
+  expect(await helper.find(SESSION, 'Easy German')).toEqual(podcasts);
   expect(requests[0]?.body).toBe('{"data":["Easy German"]}');
   expect(requests.map(({ headers }) => headers.Authorization)).toEqual([
     'Bearer secret',
@@ -66,9 +68,9 @@ it('downloads the audio from the helper itself, whatever address the answer has'
   const { helper } = serve({
     [call('audio')]: [started],
     [call('audio/e1')]: [event('complete', [{ path: '/tmp/x.mp3', url: 'https://evil.example' }])],
-    [`${SPACE}/gradio_api/file=/tmp/x.mp3`]: [{ body: audio }],
+    [`${SERVER}/podcast/file=/tmp/x.mp3`]: [{ body: audio }],
   });
-  expect(await helper.audio(ACCESS, 'feed', 'id')).toBe(audio);
+  expect(await helper.audio(SESSION, 'feed', 'id')).toBe(audio);
 });
 
 it('passes on the reason the helper gives', async () => {
@@ -76,7 +78,7 @@ it('passes on the reason the helper gives', async () => {
     [call('episodes')]: [started],
     [call('episodes/e1')]: [event('error', { error: 'The feed could not be read.' })],
   });
-  const error = await problem(helper.episodes(ACCESS, 'feed'));
+  const error = await problem(helper.episodes(SESSION, 'feed'));
   expect(error).toMatchObject({ problem: 'other', detail: 'The feed could not be read.' });
 });
 
@@ -90,58 +92,49 @@ it('says when the free time is used up and when there is more', async () => {
       }),
     ],
   });
-  const error = await problem(helper.transcript(ACCESS, 'feed', 'id'));
+  const error = await problem(helper.transcript(SESSION, 'feed', 'id'));
   expect(error).toMatchObject({ problem: 'quota', detail: '22:59' });
 });
 
 it('waits while the helper wakes up, and says so once', async () => {
   const { helper } = serve({
-    [call('find')]: ['no network', { status: 503 }, started],
+    [call('find')]: [refused, refused, started],
     [call('find/e1')]: [event('complete', [[]])],
-    [RUNTIME]: [{ body: { stage: 'SLEEPING' } }, { body: { stage: 'APP_STARTING' } }],
+    [STAGE]: [{ body: { stage: 'SLEEPING' } }, { body: { stage: 'APP_STARTING' } }],
   });
   const onWaking = jest.fn();
-  expect(await helper.find(ACCESS, 'x', { onWaking })).toEqual([]);
+  expect(await helper.find(SESSION, 'x', { onWaking })).toEqual([]);
   expect(onWaking).toHaveBeenCalledTimes(1);
 });
 
 it('goes on when the helper finishes waking up between two questions', async () => {
   const { helper } = serve({
-    [call('find')]: ['no network', 'no network', started],
+    [call('find')]: [refused, refused, started],
     [call('find/e1')]: [event('complete', [[]])],
-    [RUNTIME]: [{ body: { stage: 'APP_STARTING' } }, { body: { stage: 'RUNNING' } }],
+    [STAGE]: [{ body: { stage: 'APP_STARTING' } }, { body: { stage: 'RUNNING' } }],
   });
-  expect(await helper.find(ACCESS, 'x')).toEqual([]);
+  expect(await helper.find(SESSION, 'x')).toEqual([]);
 });
 
 it('says the connection was lost when an answer is cut off', async () => {
   const cut = serve({ [call('find')]: ['cut off'] });
-  expect((await problem(cut.helper.find(ACCESS, 'x'))).problem).toBe('offline');
+  expect((await problem(cut.helper.find(SESSION, 'x'))).problem).toBe('offline');
 });
 
 it('gives up when the helper does not wake up', async () => {
   const { helper } = serve({
-    [call('find')]: [{ status: 503 }],
-    [RUNTIME]: [{ body: { stage: 'APP_STARTING' } }],
+    [call('find')]: [refused],
+    [STAGE]: [{ body: { stage: 'APP_STARTING' } }],
   });
-  expect((await problem(helper.find(ACCESS, 'x'))).problem).toBe('asleep');
+  expect((await problem(helper.find(SESSION, 'x'))).problem).toBe('asleep');
 });
 
-it('tells no internet, a bad token and a missing helper apart', async () => {
-  expect((await problem(serve({}).helper.find(ACCESS, 'x'))).problem).toBe('offline');
-  const refused = serve({ [call('find')]: [{ status: 404 }], [RUNTIME]: [{ status: 401 }] });
-  expect((await problem(refused.helper.find(ACCESS, 'x'))).problem).toBe('token');
-  const missing = serve({ [call('find')]: [{ status: 404 }], [RUNTIME]: [{ status: 404 }] });
-  expect((await problem(missing.helper.find(ACCESS, 'x'))).problem).toBe('missing');
-});
-
-it('connects with a token that belongs to the helper’s owner', async () => {
-  const WHOAMI = 'https://huggingface.co/api/whoami-v2';
-  const { helper } = serve({
-    [WHOAMI]: [{ body: { name: 'Some_One' } }],
-    [RUNTIME]: [{ body: { stage: 'RUNNING' } }],
-  });
-  expect(await helper.connect(' secret\n')).toEqual(ACCESS);
-  const wrong = serve({ [WHOAMI]: [{ status: 401 }] });
-  expect((await problem(wrong.helper.connect('x'))).problem).toBe('token');
+it('tells no internet, a helper that is broken and a session that ended apart', async () => {
+  expect((await problem(serve({}).helper.find(SESSION, 'x'))).problem).toBe('offline');
+  const broken = serve({ [call('find')]: [refused], [STAGE]: [{ body: { stage: 'BUILD_ERROR' } }] });
+  expect((await problem(broken.helper.find(SESSION, 'x'))).problem).toBe('helperRefused');
+  const ended = serve({ [call('find')]: [{ status: 401, body: { problem: 'signedOut' } }] });
+  expect((await problem(ended.helper.find(SESSION, 'x'))).problem).toBe('signedOut');
+  const unknown = serve({ [call('find')]: [{ status: 500, body: 'Oops' }] });
+  expect((await problem(unknown.helper.find(SESSION, 'x'))).problem).toBe('other');
 });

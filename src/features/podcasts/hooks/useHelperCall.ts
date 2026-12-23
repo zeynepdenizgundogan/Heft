@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { HelperError, useData, type HelperAccess, type HelperOptions } from '@/data';
+import { ServerError, type HelperOptions, type Session } from '@/data';
+import { useSession } from '@/features/account';
 
 export type CallState<T> =
   | { status: 'idle' }
@@ -8,11 +9,11 @@ export type CallState<T> =
   | { status: 'failed'; error: unknown }
   | { status: 'done'; value: T };
 
-type Task<T> = (access: HelperAccess, options: HelperOptions) => Promise<T>;
+type Task<T> = (session: Session, options: HelperOptions) => Promise<T>;
 
 /** Runs one task at a time on the podcast helper. A new task or leaving the screen stops the old one. */
 export function useHelperCall<T>() {
-  const { preferences } = useData();
+  const { session, expire } = useSession();
   const [state, setState] = useState<CallState<T>>({ status: 'idle' });
   const running = useRef<AbortController | null>(null);
 
@@ -30,15 +31,14 @@ export function useHelperCall<T>() {
       };
       update({ status: 'busy', waking: false });
       try {
-        const { podcastHelper: access } = await preferences.load();
-        if (!access) throw new HelperError('token');
         const onWaking = () => update({ status: 'busy', waking: true });
-        update({ status: 'done', value: await task(access, { signal, onWaking }) });
+        update({ status: 'done', value: await task(session, { signal, onWaking }) });
       } catch (error) {
+        if (error instanceof ServerError && error.problem === 'signedOut') expire();
         update({ status: 'failed', error });
       }
     },
-    [preferences, stop],
+    [session, expire, stop],
   );
 
   return { state, run };

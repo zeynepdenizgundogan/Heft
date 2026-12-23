@@ -2,6 +2,7 @@ export { AppText } from './AppText';
 export { BottomSheet } from './BottomSheet';
 export { Button } from './Button';
 export { Card } from './Card';
+export { Checkbox } from './Checkbox';
 export { EmptyState } from './EmptyState';
 export { IconButton } from './IconButton';
 export { Screen } from './Screen';

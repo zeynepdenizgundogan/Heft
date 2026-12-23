@@ -1,4 +1,4 @@
-import { HelperError } from '@/data';
+import { ServerError } from '@/data';
 import { strings } from '@/shared/strings';
 
 import { explain } from './explain';
@@ -38,10 +38,10 @@ it('describes an episode with what the feed knows about it', () => {
 
 it('explains a problem in words the user understands', () => {
   const { problems } = strings.podcasts;
-  expect(explain(new HelperError('offline'))).toBe(problems.offline);
-  expect(explain(new HelperError('quota', '22:05'))).toBe(problems.quotaUntil(22, 5));
-  expect(explain(new HelperError('quota'))).toBe(problems.quota);
-  expect(explain(new HelperError('other', 'The file is too large.'))).toBe('The file is too large.');
-  expect(explain(new HelperError('other'))).toBe(problems.other);
+  expect(explain(new ServerError('offline'))).toBe(problems.offline);
+  expect(explain(new ServerError('quota', '22:05'))).toBe(problems.quotaUntil(22, 5));
+  expect(explain(new ServerError('quota'))).toBe(problems.quota);
+  expect(explain(new ServerError('other', 'The file is too large.'))).toBe('The file is too large.');
+  expect(explain(new ServerError('other'))).toBe(problems.other);
   expect(explain(new Error('QuotaExceededError'))).toBe(problems.storage);
 });

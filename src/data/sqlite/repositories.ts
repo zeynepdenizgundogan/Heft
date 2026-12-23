@@ -41,6 +41,8 @@ const MIGRATIONS = [
      details TEXT NOT NULL,
      transcript TEXT NOT NULL
    );`,
+  // The Hugging Face token used to be kept here. Now only Heft's server has it.
+  `DELETE FROM preferences WHERE key = 'podcastHelper';`,
 ];
 
 async function migrate(db: SqlDatabase): Promise<void> {

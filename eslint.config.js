@@ -5,7 +5,7 @@ const { defineConfig, globalIgnores } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 
 const FEATURES = readdirSync(join(__dirname, 'src/features')).join('|');
-const OFFLINE = 'Only the podcast helper module may use the network (CLAUDE.md, rule 1).';
+const OFFLINE = 'Only src/data/heftServer/ask.ts may use the network (CLAUDE.md, rule 1).';
 const NETWORK_GLOBALS = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource'];
 
 const networkImports = {
@@ -63,8 +63,8 @@ module.exports = defineConfig([
     rules: restrictImports(networkImports, upwardImports),
   },
   {
-    // The one exception to rule 1 so far: finding and preparing a podcast episode.
-    files: ['src/data/podcastHelper/podcastHelper.ts'],
+    // The one exception to rule 1: talking to Heft's own server.
+    files: ['src/data/heftServer/ask.ts'],
     rules: { 'no-restricted-globals': 'off' },
   },
 ]);

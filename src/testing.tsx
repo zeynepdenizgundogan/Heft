@@ -6,13 +6,17 @@ import { bundledContent } from '@content';
 import {
   DataProvider,
   DEFAULT_PREFERENCES,
+  type Account,
   type AppData,
   type Episode,
   type PodcastHelper,
   type Preferences,
   type SavedWord,
+  type Session,
   type Transcript,
 } from '@/data';
+
+import { AccountGate } from '@/features/account';
 
 import LibraryRoute from './app/(tabs)/library';
 import TodayRoute from './app/(tabs)/index';
@@ -28,7 +32,12 @@ interface InitialData {
   episodes?: { episode: Episode; transcript: Transcript }[];
   preferences?: Partial<Preferences>;
   podcastHelper?: Partial<PodcastHelper>;
+  /** Who is logged in when the app opens. Null shows the log-in page. */
+  session?: Session | null;
+  account?: Partial<Account>;
 }
+
+export const OWNER: Session = { email: 'owner@example.com', token: 'secret' };
 
 const unexpected = () => Promise.reject(new Error('This test did not expect to use the network.'));
 
@@ -36,6 +45,7 @@ export function memoryData(initial: InitialData = {}) {
   let words = initial.words ?? [];
   let episodes = initial.episodes ?? [];
   let preferences: Preferences = { ...DEFAULT_PREFERENCES, ...initial.preferences };
+  let session = initial.session === undefined ? OWNER : initial.session;
   const data: AppData = {
     library: initial.library ?? bundledContent,
     words: {
@@ -69,8 +79,22 @@ export function memoryData(initial: InitialData = {}) {
         episodes = episodes.filter(({ episode }) => episode.id !== id);
       },
     },
+    account: {
+      signUp: unexpected,
+      logIn: unexpected,
+      logOut: unexpected,
+      ...initial.account,
+    },
+    sessions: {
+      load: async () => session,
+      keep: async (next) => {
+        session = next;
+      },
+      forget: async () => {
+        session = null;
+      },
+    },
     podcastHelper: {
-      connect: unexpected,
       find: unexpected,
       episodes: unexpected,
       audio: unexpected,
@@ -92,7 +116,9 @@ export function renderApp(data: AppData, initialUrl: string) {
     {
       _layout: () => (
         <DataProvider data={data}>
-          <Stack screenOptions={{ headerShown: false }} />
+          <AccountGate>
+            <Stack screenOptions={{ headerShown: false }} />
+          </AccountGate>
         </DataProvider>
       ),
       index: TodayRoute,
