@@ -19,6 +19,17 @@ License texts are in `.claude/licenses/`.
 | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) | `18e8440f8e9eebe072fe1617bf19af957e942a97` | MIT, stated only in the README. The repo has no license file. | web-design-guidelines |
 | [anthropics/skills](https://github.com/anthropics/skills) | `719bc4d770751e89b8937629f83a2f87bcdef070` | Apache-2.0, in the skill's own folder. Its fonts use the SIL Open Font License. | canvas-design |
 
+## In the podcast helper
+
+Installed on the server, not copied into this repo.
+
+| What | License |
+| --- | --- |
+| Whisper large-v3-turbo (speech recognition model) | MIT |
+| Word meanings, base forms and articles: Wiktionary, prepared by the Langle project (`@langle/de` and `@langle/de-en`, version 2026.1218.0) | CC BY-SA 4.0 |
+| Gradio, Transformers | Apache-2.0 |
+| PyTorch | BSD-3-Clause |
+
 ## In the app
 
 | What | License |

@@ -28,7 +28,7 @@ function splitSentences(paragraph: string): string[] {
   return [...sentences, paragraph.slice(start)];
 }
 
-function tokenize(text: string, sentence: number): Token[] {
+export function tokenize(text: string, sentence = 0): Token[] {
   const tokens: Token[] = [];
   let position = 0;
   for (const match of text.matchAll(WORD)) {

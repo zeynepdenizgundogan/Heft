@@ -1,3 +1,4 @@
+import type { PropsWithChildren } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { strings } from '@/shared/strings';
@@ -10,7 +11,13 @@ interface ReaderHeaderProps {
   onChangeFontSize: (direction: 1 | -1) => void;
 }
 
-export function ReaderHeader({ onBack, canStep, onChangeFontSize }: ReaderHeaderProps) {
+/** Children are extra buttons at the end. */
+export function ReaderHeader({
+  onBack,
+  canStep,
+  onChangeFontSize,
+  children,
+}: PropsWithChildren<ReaderHeaderProps>) {
   return (
     <View style={styles.header}>
       <IconButton icon="chevron-left" label={strings.common.back} onPress={onBack} />
@@ -27,6 +34,7 @@ export function ReaderHeader({ onBack, canStep, onChangeFontSize }: ReaderHeader
           disabled={!canStep(1)}
           onPress={() => onChangeFontSize(1)}
         />
+        {children}
       </View>
     </View>
   );

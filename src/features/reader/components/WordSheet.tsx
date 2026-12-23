@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import type { ContentItem } from '@/data';
+import type { Glossary } from '@/data';
 import { useAnnouncement } from '@/shared/lib/useAnnouncement';
 import { strings } from '@/shared/strings';
 import { spacing, useTheme } from '@/shared/theme';
@@ -10,21 +10,23 @@ import { useWordForm } from '../hooks/useWordForm';
 import { lookUp, sentenceAt, type Paragraph } from '../model';
 
 interface WordSheetProps {
-  item: ContentItem;
+  /** The text or episode the word is from. */
+  textId: string;
+  glossary: Glossary;
   paragraph: Paragraph;
   tokenIndex: number;
 }
 
-export function WordSheet({ item, paragraph, tokenIndex }: WordSheetProps) {
+export function WordSheet({ textId, glossary, paragraph, tokenIndex }: WordSheetProps) {
   const theme = useTheme();
   const tapped = paragraph[tokenIndex]?.text ?? '';
-  const entry = lookUp(tapped, item.glossary);
+  const entry = lookUp(tapped, glossary);
   const sentence = sentenceAt(paragraph, tokenIndex);
   const form = useWordForm({
     word: entry?.word ?? tapped,
     meaning: entry?.meaning ?? '',
     sentence: sentence.map((token) => token.text).join(''),
-    textId: item.id,
+    textId,
   });
   useAnnouncement(form.failed ? strings.reader.saveFailed : null);
   // Where the sentence starts in the paragraph, to highlight the right one of two equal words.

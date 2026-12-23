@@ -3,6 +3,8 @@ import { execFileSync } from 'node:child_process';
 
 const cases = {
   fetch: ['src/features/words/x.ts', `export const load = () => fetch('x');`],
+  helperFetch: ['src/data/podcastHelper/podcastHelper.ts', `export const load = () => fetch('x');`],
+  fetchNextToHelper: ['src/data/podcastHelper/x.ts', `export const load = () => fetch('x');`],
   windowFetch: ['src/shared/lib/x.ts', `export const load = () => window.fetch('x');`],
   xhr: ['src/data/x.ts', `export const x = new XMLHttpRequest();`],
   webSocket: ['src/app/x.tsx', `export const x = new WebSocket('x');`],
@@ -40,6 +42,11 @@ it('bans every way to reach the network', () => {
   expect(hits.xhr).toContain('no-restricted-globals');
   expect(hits.webSocket).toContain('no-restricted-globals');
   expect(hits.expoFetch).toContain('no-restricted-imports');
+});
+
+it('lets only the podcast helper module use fetch', () => {
+  expect(hits.helperFetch).toEqual([]);
+  expect(hits.fetchNextToHelper).toContain('no-restricted-globals');
 });
 
 it('blocks imports across a boundary', () => {

@@ -12,6 +12,8 @@
 | `@expo/vector-icons` | Icons. Only the small Feather set (MIT) is bundled. |
 | `expo-splash-screen`, `expo-status-bar` | No flash at start, readable status bar |
 | `expo-system-ui` | Android ignores the dark mode setting without it |
+| `expo-audio` | Plays podcast episodes on phones and on the web |
+| `expo-file-system` | Keeps the audio of an episode as a file on phones |
 | `react-dom`, `react-native-web` | The web preview |
 | `jest`, `jest-expo`, `@react-native/jest-preset`, `@testing-library/react-native`, `test-renderer` | Unit and component tests |
 | `fake-indexeddb` | Runs the web storage in unit tests |
@@ -29,7 +31,19 @@
 - **The article is part of the word** ("der Bahnhof") and is read from it. There is no second field that could disagree.
 - **The same word can be saved with different meanings**, because many German words have several.
 - **Saving twice in one sheet corrects the word** instead of adding a second one.
-- **Bundled content is not copied into the database.** Imported files come in phase 2.
+- **Bundled content is not copied into the database.** Imported files come in phase 3.
+- **One file may use the network**: `src/data/podcastHelper/podcastHelper.ts`. Lint allows it there and nowhere else. It talks only to the owner's own helper on Hugging Face.
+- **The helper's token is typed in once and stays on the device.** It is never in the code or the repo.
+- **The web version opens offline through a service worker** that keeps all of the app's own files. A new version replaces them the next time the app is opened with internet. It ignores every other address.
+- **The listen screen checks the start position again once the sound plays**, because iPhones may ignore it before that.
+- **Podcasts are prepared by a small Python server** (`server/`), a private Space. Private, so nobody else can use it or read the transcripts.
+- **The server sends the audio too.** Podcast sites often don't let a web page download their files, and they change the ads between downloads, so another copy would not match the transcript's times.
+- **The server cuts the audio at quiet moments itself.** Whisper's own overlapping windows lost up to 77 seconds of speech in a row.
+- **Ads the podcast's site inserts are cut, the podcast's own sponsor messages stay.** That is the owner's choice. An ad is cut only when the file is longer than the feed says and both ends are certain, so no speech is lost. It works for sites that insert ads the way Easy German's does. Elsewhere the ad stays.
+- **The server looks up the meanings**, and sends only those of the words in the episode. A whole dictionary would make the app 25 MB larger.
+- **The server keeps the latest episode.** If the phone locks while an episode is prepared, "Try again" gets the finished transcript without using GPU time again.
+- **No audio from Spotify.** Its rules forbid copying.
+- **Sentence times are partly a guess.** Whisper times phrases of a few seconds. A sentence that starts inside a phrase gets its time from its place in the text. Timing every word was too slow for the free GPU time.
 
 ## Design
 

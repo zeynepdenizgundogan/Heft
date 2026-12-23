@@ -1,7 +1,7 @@
 import { memo, useCallback } from 'react';
 import { StyleSheet } from 'react-native';
 
-import { fonts, READING_LINE_HEIGHT, spacing } from '@/shared/theme';
+import { fonts, READING_LINE_HEIGHT } from '@/shared/theme';
 import { AppText } from '@/shared/ui';
 
 import type { Paragraph } from '../model';
@@ -46,5 +46,5 @@ export const ParagraphView = memo(function ParagraphView({
 });
 
 const styles = StyleSheet.create({
-  paragraph: { fontFamily: fonts.reading, marginBottom: spacing.xl },
+  paragraph: { fontFamily: fonts.reading },
 });

@@ -1,5 +1,7 @@
 import {
   DEFAULT_PREFERENCES,
+  type Episode,
+  type EpisodeRepository,
   type PreferencesRepository,
   type Repositories,
   type SavedWord,
@@ -11,6 +13,13 @@ export interface SqlDatabase {
   execAsync(sql: string): Promise<void>;
   runAsync(sql: string, params: (string | number)[]): Promise<unknown>;
   getAllAsync<T>(sql: string, params: (string | number)[]): Promise<T[]>;
+}
+
+/** The audio files of the episodes. They are too large for the database. */
+export interface AudioFiles {
+  write(id: string, audio: ArrayBuffer): Promise<void>;
+  uri(id: string): string | null;
+  remove(id: string): Promise<void>;
 }
 
 /** Entry n upgrades the database from version n to n + 1. Never edit an entry that has shipped. */
@@ -25,6 +34,13 @@ const MIGRATIONS = [
    );
    CREATE INDEX words_by_age ON words (createdAt, id);
    CREATE TABLE preferences (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);`,
+  `CREATE TABLE episodes (
+     id TEXT PRIMARY KEY NOT NULL,
+     addedAt INTEGER NOT NULL,
+     position REAL NOT NULL,
+     details TEXT NOT NULL,
+     transcript TEXT NOT NULL
+   );`,
 ];
 
 async function migrate(db: SqlDatabase): Promise<void> {
@@ -80,7 +96,59 @@ function preferencesRepository(db: SqlDatabase): PreferencesRepository {
   };
 }
 
-export async function openSqliteRepositories(db: SqlDatabase): Promise<Repositories> {
+function episodeRepository(db: SqlDatabase, files: AudioFiles): EpisodeRepository {
+  return {
+    async list() {
+      const rows = await db.getAllAsync<{ details: string; position: number }>(
+        'SELECT details, position FROM episodes ORDER BY addedAt DESC',
+        [],
+      );
+      return rows.map(({ details, position }): Episode => ({ ...JSON.parse(details), position }));
+    },
+    async add(episode, transcript, audio) {
+      // The file first: a file without an episode is harmless, an episode without its file is not.
+      await files.write(episode.id, audio);
+      await db.runAsync(
+        `INSERT OR REPLACE INTO episodes (id, addedAt, position, details, transcript)
+         VALUES (?, ?, ?, ?, ?)`,
+        [
+          episode.id,
+          episode.addedAt,
+          episode.position,
+          JSON.stringify(episode),
+          JSON.stringify(transcript),
+        ],
+      );
+    },
+    async transcript(id) {
+      const [row] = await db.getAllAsync<{ transcript: string }>(
+        'SELECT transcript FROM episodes WHERE id = ?',
+        [id],
+      );
+      return row ? JSON.parse(row.transcript) : null;
+    },
+    async openAudio(id) {
+      const uri = files.uri(id);
+      return uri === null ? null : { uri, close: () => undefined };
+    },
+    async setPosition(id, position) {
+      await db.runAsync('UPDATE episodes SET position = ? WHERE id = ?', [position, id]);
+    },
+    async remove(id) {
+      await db.runAsync('DELETE FROM episodes WHERE id = ?', [id]);
+      await files.remove(id);
+    },
+  };
+}
+
+export async function openSqliteRepositories(
+  db: SqlDatabase,
+  files: AudioFiles,
+): Promise<Repositories> {
   await migrate(db);
-  return { words: wordRepository(db), preferences: preferencesRepository(db) };
+  return {
+    words: wordRepository(db),
+    episodes: episodeRepository(db, files),
+    preferences: preferencesRepository(db),
+  };
 }

@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useGoBack } from '@/shared/lib/useGoBack';
 import { useReducedMotion } from '@/shared/lib/useReducedMotion';
 import { strings } from '@/shared/strings';
 import { MAX_CONTENT_WIDTH, spacing, useTheme } from '@/shared/theme';
@@ -20,8 +21,7 @@ export function ReaderScreen({ textId }: { textId: string }) {
   const reader = useReader(textId);
   const { item, paragraphs, fontSize, selection, select, clearSelection } = reader;
   const selectedParagraph = selection && paragraphs[selection.paragraph];
-  // After a reload there is no previous screen to go back to.
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/library'));
+  const goBack = useGoBack('/library');
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]}>
@@ -48,6 +48,7 @@ export function ReaderScreen({ textId }: { textId: string }) {
             data={paragraphs}
             keyExtractor={(_, index) => String(index)}
             extraData={selection}
+            ItemSeparatorComponent={ParagraphGap}
             contentContainerStyle={[
               styles.padded,
               { paddingBottom: spacing.xxl + insets.bottom },
@@ -74,16 +75,21 @@ export function ReaderScreen({ textId }: { textId: string }) {
       </View>
       {item !== null && selectedParagraph && (
         <BottomSheet onClose={clearSelection} animated={!reducedMotion}>
-          <WordSheet item={item} paragraph={selectedParagraph} tokenIndex={selection.token} />
+          <WordSheet textId={item.id} glossary={item.glossary} paragraph={selectedParagraph} tokenIndex={selection.token} />
         </BottomSheet>
       )}
     </View>
   );
 }
 
+function ParagraphGap() {
+  return <View style={styles.gap} />;
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { flex: 1, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
   padded: { paddingHorizontal: spacing.l },
+  gap: { height: spacing.xl },
   heading: { gap: spacing.xs, paddingTop: spacing.s, paddingBottom: spacing.l },
 });

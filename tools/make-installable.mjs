@@ -1,0 +1,53 @@
+// Adds to dist/ what a phone needs to install the app and open it without internet.
+import { createHash } from 'node:crypto';
+import { copyFile, readdir, readFile, writeFile } from 'node:fs/promises';
+import { join, relative } from 'node:path';
+
+const DIST = 'dist';
+const index = await readFile(join(DIST, 'index.html'), 'utf8');
+const base = /src="([^"]*)\/_expo\//.exec(index)?.[1] ?? '';
+
+const manifest = {
+  name: 'Heft',
+  short_name: 'Heft',
+  start_url: `${base}/`,
+  scope: `${base}/`,
+  display: 'standalone',
+  background_color: '#F3F6F8',
+  theme_color: '#F3F6F8',
+  icons: [{ src: `${base}/icon.png`, sizes: '1024x1024', type: 'image/png' }],
+};
+const head = `
+    <link rel="manifest" href="${base}/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="${base}/icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Heft" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#F3F6F8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#10151F" media="(prefers-color-scheme: dark)" />
+    <script>
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('${base}/service-worker.js');
+    </script>
+  </head>`;
+await writeFile(join(DIST, 'manifest.webmanifest'), JSON.stringify(manifest));
+await copyFile('assets/icon.png', join(DIST, 'icon.png'));
+await writeFile(join(DIST, 'index.html'), index.replace('</head>', head.trimStart()));
+
+const entries = await readdir(DIST, { recursive: true, withFileTypes: true });
+const others = entries
+  .filter((entry) => entry.isFile() && !['index.html', 'service-worker.js'].includes(entry.name))
+  .map((entry) => relative(DIST, join(entry.parentPath, entry.name)))
+  .filter((file) => file !== '404.html' && file !== 'metadata.json')
+  .sort();
+const files = ['index.html', ...others];
+const hash = createHash('sha256');
+for (const file of files) hash.update(file).update(await readFile(join(DIST, file)));
+
+const urls = files.map((file) => `${base}/${file}`);
+const template = await readFile('tools/service-worker.js', 'utf8');
+await writeFile(
+  join(DIST, 'service-worker.js'),
+  template
+    .replace('%CACHE%', `heft-${hash.digest('hex').slice(0, 12)}`)
+    .replace("['%FILES%']", JSON.stringify(urls)),
+);
+console.log(`Opens without internet: ${files.length} files.`);
