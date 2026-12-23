@@ -26,6 +26,7 @@ Installed on the server, not copied into this repo.
 | What | License |
 | --- | --- |
 | Whisper large-v3-turbo (speech recognition model) | MIT |
+| Word meanings, base forms and articles: Wiktionary, prepared by the Langle project (`@langle/de` and `@langle/de-en`, version 2026.1218.0) | CC BY-SA 4.0 |
 | Gradio, Transformers | Apache-2.0 |
 | PyTorch | BSD-3-Clause |
 

@@ -1,5 +1,6 @@
-"""Heft's podcast helper: three calls the app makes while it prepares an episode."""
+"""Heft's podcast helper: the calls the app makes while it prepares an episode."""
 
+import os
 import tempfile
 import time
 
@@ -13,10 +14,15 @@ from transformers.pipelines.audio_utils import ffmpeg_read
 import podcasts
 from ads import remove_inserted_ad
 from cuts import STEPS_PER_SECOND, find_cuts
+from dictionary import load as load_dictionary
 from sentences import to_sentences
 
 RATE = 16_000
 MAX_AUDIO_MB = 300
+
+# Kept until the next episode, so asking again after a lost connection costs no GPU time.
+latest: dict = {}
+dictionary = load_dictionary()
 
 recognizer = pipeline(
     "automatic-speech-recognition",
@@ -35,7 +41,7 @@ def split(audio: np.ndarray) -> list[np.ndarray]:
 
 def gpu_seconds(parts: list[np.ndarray]) -> int:
     """The GPU time to reserve. The daily free quota must cover the reservation, so keep it tight."""
-    return min(120, 20 + len(parts) // 2)
+    return min(120, 20 + len(parts) // 4)
 
 
 @spaces.GPU(duration=gpu_seconds)
@@ -75,17 +81,31 @@ def episodes(feed: str) -> list[dict]:
     return told(podcasts.list_episodes, feed)
 
 
-def transcribe(feed: str, episode_id: str) -> tuple[gr.FileData, list[dict]]:
-    """Returns the episode's audio, without an ad its site put in, and its sentences."""
-    url, seconds = told(podcasts.audio, feed, episode_id)
-    data = remove_inserted_ad(told(podcasts.download, url, MAX_AUDIO_MB), seconds)
-    audio = ffmpeg_read(data, RATE)
-    started = time.monotonic()
-    sentences = to_sentences(to_phrases(audio))
-    print(f"{len(audio) / RATE / 60:.0f} min of audio took {time.monotonic() - started:.0f} s")
-    with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as file:
-        file.write(data)
-    return gr.FileData(path=file.name), sentences
+def audio(feed: str, episode_id: str) -> gr.FileData:
+    """The first step of preparing an episode: its audio, without an ad its site put in."""
+    if latest.get("episode") != (feed, episode_id):
+        url, seconds = told(podcasts.audio, feed, episode_id)
+        data = remove_inserted_ad(told(podcasts.download, url, MAX_AUDIO_MB), seconds)
+        with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as file:
+            file.write(data)
+        if latest:
+            os.remove(latest["path"])
+        latest.clear()
+        latest.update(episode=(feed, episode_id), path=file.name)
+    return gr.FileData(path=latest["path"])
+
+
+def transcribe(feed: str, episode_id: str) -> dict:
+    """The second step: the sentences of the audio we just sent, and the meanings of their words."""
+    if latest.get("episode") != (feed, episode_id):
+        raise gr.Error("The podcast helper restarted meanwhile. Try again.")
+    if "transcript" not in latest:
+        started = time.monotonic()
+        with open(latest["path"], "rb") as file:
+            sentences = to_sentences(to_phrases(ffmpeg_read(file.read(), RATE)))
+        print(f"An episode took {time.monotonic() - started:.0f} s")
+        latest["transcript"] = {"sentences": sentences, "glossary": dictionary.glossary(sentences)}
+    return latest["transcript"]
 
 
 def told(call, *args):
@@ -100,7 +120,8 @@ with gr.Blocks(delete_cache=(3600, 3600)) as app:
     gr.Markdown("Heft's podcast helper. The app talks to it, there is nothing to do here.")
     gr.api(find)
     gr.api(episodes)
-    gr.api(transcribe)
+    gr.api(audio, concurrency_id="episode")
+    gr.api(transcribe, concurrency_id="episode")
 
 if __name__ == "__main__":
     app.launch()

@@ -4,6 +4,7 @@ from unittest.mock import patch
 import podcasts
 from ads import remove_inserted_ad
 from cuts import find_cuts
+from dictionary import Dictionary
 from sentences import to_sentences
 
 FEED = """<?xml version="1.0" encoding="UTF-8"?>
@@ -160,6 +161,57 @@ class Ads(unittest.TestCase):
         with_ad = b"".join(self.before + self.ad + [self.before[-1]] + self.after)
         self.assertEqual(remove_inserted_ad(with_ad, None), with_ad)
         self.assertEqual(remove_inserted_ad(b"not an mp3" * 50, 30), b"not an mp3" * 50)
+
+
+class Glossary(unittest.TestCase):
+    dictionary = Dictionary(
+        meanings={
+            "bahnhof": [["noun", "railway station; train station (building)"], ["noun", "[formal (old)] train station"], ["noun", "stop"]],
+            "see": [["noun", "lake"], ["noun", "sea"]],
+            "gehen": [["verb", "to go, to walk"], ["noun", "walking"]],
+            "abgehen": [["verb", "to leave"]],
+            "morgen": [["adverb", "tomorrow"], ["noun", "morning", "capital"]],
+            "engagiert": [["adjective", "committed"]],
+            "engagieren": [["verb", "to engage"]],
+            "leute": [["noun", "people"]],
+            "sein": [["auxiliary", "forms the perfect"], ["verb", "to be"]],
+        },
+        base_forms={"bahnhöfe": "bahnhof", "ging": ["gehen", "abgehen"], "engagiert": "engagieren"},
+        genders={"m": ["bahnhof", "morgen"], "mf": ["see"], "n": ["gehen"]},
+    )
+
+    def look_up(self, text):
+        return self.dictionary.glossary([{"start": 0, "end": 1, "text": text}])
+
+    def test_gives_nouns_their_article_and_base_form(self):
+        self.assertEqual(
+            self.look_up("Zwei Bahnhöfe.")["Bahnhöfe"],
+            {"word": "der Bahnhof", "meaning": "railway station; train station; stop"},
+        )
+
+    def test_gives_verbs_their_base_form(self):
+        self.assertEqual(self.look_up("Er ging.")["ging"], {"word": "gehen", "meaning": "to go, to walk"})
+
+    def test_prefers_the_real_meaning_of_a_helping_verb(self):
+        self.assertEqual(self.look_up("Das muss sein.")["sein"]["meaning"], "to be")
+
+    def test_prefers_a_word_that_has_its_own_entry(self):
+        self.assertEqual(self.look_up("Er ist engagiert.")["engagiert"]["meaning"], "committed")
+
+    def test_tells_nouns_from_other_words_by_their_capital(self):
+        found = self.look_up("Bis morgen oder am Morgen.")
+        self.assertEqual(found["morgen"], {"word": "morgen", "meaning": "tomorrow"})
+        self.assertEqual(found["Morgen"], {"word": "der Morgen", "meaning": "morning"})
+
+    def test_does_not_take_the_first_word_of_a_sentence_for_a_noun(self):
+        self.assertEqual(self.look_up("Morgen kommt er.")["Morgen"]["meaning"], "tomorrow")
+        self.assertEqual(self.look_up("Leute kommen.")["Leute"], {"word": "Leute", "meaning": "people"})
+
+    def test_leaves_the_article_out_when_a_noun_has_two(self):
+        self.assertEqual(self.look_up("Der See.")["See"]["word"], "See")
+
+    def test_leaves_unknown_words_out(self):
+        self.assertEqual(self.look_up("Hallo, Manuel!"), {})
 
 
 class Cuts(unittest.TestCase):

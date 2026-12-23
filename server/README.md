@@ -16,8 +16,10 @@ It runs as a private Space on Hugging Face, on the free ZeroGPU hardware.
 | --- | --- |
 | `find(name)` | Podcasts with that name |
 | `episodes(feed)` | A podcast's episodes that have audio |
-| `transcribe(feed, episode_id)` | The audio file without inserted ads, and sentences with `start`, `end` and `text` |
+| `audio(feed, episode_id)` | The audio file without inserted ads |
+| `transcribe(feed, episode_id)` | `sentences` with `start`, `end` and `text`, and a `glossary` with the base form and meaning of their words. Call `audio` first. |
 
-Speech recognition is Whisper large-v3-turbo, a free and open model. Nothing is kept: files are deleted after an hour.
+Speech recognition is Whisper large-v3-turbo, a free and open model. Meanings come from Wiktionary (CC BY-SA 4.0).
+Only the latest episode is kept, until the next one or until the Space goes to sleep.
 
 Tests: `python3 -m unittest discover server`

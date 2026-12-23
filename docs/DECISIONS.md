@@ -35,6 +35,8 @@
 - **The server sends the audio too.** Podcast sites often don't let a web page download their files, and they change the ads between downloads, so another copy would not match the transcript's times.
 - **The server cuts the audio at quiet moments itself.** Whisper's own overlapping windows lost up to 77 seconds of speech in a row.
 - **Ads the podcast's site inserts are cut, the podcast's own sponsor messages stay.** That is the owner's choice. An ad is cut only when the file is longer than the feed says and both ends are certain, so no speech is lost. It works for sites that insert ads the way Easy German's does. Elsewhere the ad stays.
+- **The server looks up the meanings**, and sends only those of the words in the episode. A whole dictionary would make the app 25 MB larger.
+- **The server keeps the latest episode.** If the phone locks while an episode is prepared, "Try again" gets the finished transcript without using GPU time again.
 - **No audio from Spotify.** Its rules forbid copying.
 - **Sentence times are partly a guess.** Whisper times phrases of a few seconds. A sentence that starts inside a phrase gets its time from its place in the text. Timing every word was too slow for the free GPU time.
 
