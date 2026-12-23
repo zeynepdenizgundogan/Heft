@@ -5,18 +5,27 @@ import { AppText } from './AppText';
 
 interface ButtonProps {
   label: string;
+  /** Read aloud instead of a label that is too short to be clear. */
+  spokenLabel?: string;
   onPress: () => void;
   kind?: 'primary' | 'quiet';
   disabled?: boolean;
 }
 
-export function Button({ label, onPress, kind = 'primary', disabled = false }: ButtonProps) {
+export function Button({
+  label,
+  spokenLabel,
+  onPress,
+  kind = 'primary',
+  disabled = false,
+}: ButtonProps) {
   const theme = useTheme();
   const filled = kind === 'primary' && !disabled;
   const color = disabled ? 'textSecondary' : filled ? 'onPrimary' : 'primary';
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={spokenLabel}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
