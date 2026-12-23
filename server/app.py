@@ -11,6 +11,7 @@ from transformers import pipeline
 from transformers.pipelines.audio_utils import ffmpeg_read
 
 import podcasts
+from ads import remove_inserted_ad
 from cuts import STEPS_PER_SECOND, find_cuts
 from sentences import to_sentences
 
@@ -75,8 +76,9 @@ def episodes(feed: str) -> list[dict]:
 
 
 def transcribe(feed: str, episode_id: str) -> tuple[gr.FileData, list[dict]]:
-    """Returns the episode's audio and its sentences."""
-    data = told(lambda: podcasts.download(podcasts.audio_url(feed, episode_id), MAX_AUDIO_MB))
+    """Returns the episode's audio, without an ad its site put in, and its sentences."""
+    url, seconds = told(podcasts.audio, feed, episode_id)
+    data = remove_inserted_ad(told(podcasts.download, url, MAX_AUDIO_MB), seconds)
     audio = ffmpeg_read(data, RATE)
     started = time.monotonic()
     sentences = to_sentences(to_phrases(audio))

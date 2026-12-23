@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import patch
 
 import podcasts
+from ads import remove_inserted_ad
 from cuts import find_cuts
 from sentences import to_sentences
 
@@ -34,11 +35,11 @@ class Episodes(unittest.TestCase):
         )
 
     def test_finds_the_audio_of_one_episode(self):
-        self.assertEqual(podcasts.audio_url("https://feed.example", "ep-2"), "https://cdn.example/2.mp3")
+        self.assertEqual(podcasts.audio("https://feed.example", "ep-2"), ("https://cdn.example/2.mp3", 1865))
 
     def test_says_so_when_the_episode_is_gone(self):
         with self.assertRaisesRegex(podcasts.PodcastError, "no longer"):
-            podcasts.audio_url("https://feed.example", "old")
+            podcasts.audio("https://feed.example", "old")
 
     def test_says_so_when_the_feed_is_not_a_feed(self):
         self.download.return_value = b"<html><br></html>"
@@ -105,6 +106,60 @@ class Sentences(unittest.TestCase):
 
     def test_skips_silence(self):
         self.assertEqual(self.texts(" "), [])
+
+
+def frame(number, starts_fresh=False):
+    """One MP3 frame of 417 bytes (1152 samples at 44.1 kHz, 128 kbit/s)."""
+    leans_on_earlier_bytes = b"\x00\x00" if starts_fresh else b"\x40\x00"
+    return b"\xff\xfb\x90\x64" + leans_on_earlier_bytes + number.to_bytes(4, "big") * 102 + b"\x00" * 3
+
+
+class Ads(unittest.TestCase):
+    FRAME = 1152 / 44100
+    before = [frame(n) for n in range(400)]
+    after = [frame(n) for n in range(400, 1000)]
+    ad = [frame(5000, starts_fresh=True)] + [frame(n) for n in range(5001, 5300)]
+    seconds = round(1000 * FRAME)
+
+    def cut(self, frames, seconds=None):
+        return remove_inserted_ad(b"".join(frames), seconds or self.seconds)
+
+    def test_gives_back_the_podcast_as_it_was(self):
+        # The site repeats the last frame before the ad when the podcast goes on.
+        with_ad = self.before + self.ad + [self.before[-1]] + self.after
+        self.assertEqual(self.cut(with_ad), b"".join(self.before + self.after))
+
+    def test_keeps_the_tags_at_the_start_of_the_file(self):
+        tags = b"ID3\x04\x00\x00\x00\x00\x00\x05hello"
+        with_ad = [tags] + self.before + self.ad + [self.before[-1]] + self.after
+        self.assertEqual(self.cut(with_ad), b"".join([tags] + self.before + self.after))
+
+    def test_corrects_the_length_written_in_the_first_frame(self):
+        def info(frames):
+            start = b"\xff\xfb\x90\x64".ljust(36, b"\x00") + b"Info\x00\x00\x00\x03"
+            return (start + frames.to_bytes(4, "big") + ((frames + 1) * 417).to_bytes(4, "big")).ljust(417, b"\x00")
+
+        with_ad = [info(1301)] + self.before + self.ad + [self.before[-1]] + self.after
+        self.assertEqual(self.cut(with_ad), b"".join([info(1000)] + self.before + self.after))
+
+    def test_leaves_a_file_of_the_right_length_alone(self):
+        repeated = self.before + self.ad + [self.before[-1]] + self.after
+        self.assertEqual(self.cut(repeated, round(1301 * self.FRAME)), b"".join(repeated))
+
+    def test_leaves_the_file_alone_when_the_ad_has_no_clear_end(self):
+        unclear = self.before + self.ad + self.after
+        self.assertEqual(self.cut(unclear), b"".join(unclear))
+
+    def test_does_not_take_silence_for_the_end_of_an_ad(self):
+        # Silent frames are all the same, so two pauses can look like the two ends of an ad.
+        silence = [frame(9)] * 5
+        speech = self.before + silence + self.ad + silence + self.after
+        self.assertEqual(self.cut(speech, round(1010 * self.FRAME)), b"".join(speech))
+
+    def test_leaves_the_file_alone_without_a_known_length_or_mp3_frames(self):
+        with_ad = b"".join(self.before + self.ad + [self.before[-1]] + self.after)
+        self.assertEqual(remove_inserted_ad(with_ad, None), with_ad)
+        self.assertEqual(remove_inserted_ad(b"not an mp3" * 50, 30), b"not an mp3" * 50)
 
 
 class Cuts(unittest.TestCase):

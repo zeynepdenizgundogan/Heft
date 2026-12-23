@@ -52,10 +52,11 @@ def list_episodes(feed: str) -> list[dict]:
     ]
 
 
-def audio_url(feed: str, episode_id: str) -> str:
+def audio(feed: str, episode_id: str) -> tuple[str, int | None]:
+    """Returns the address of an episode's audio and its length in seconds."""
     for item in _items(feed):
         if _id(item) == episode_id:
-            return item.find("enclosure").get("url")
+            return item.find("enclosure").get("url"), _seconds(item.findtext(DURATION))
     raise PodcastError("This episode is no longer in the podcast's feed.")
 
 
