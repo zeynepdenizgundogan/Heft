@@ -14,7 +14,7 @@ const transcript: Transcript = {
   sentences: [{ start: 0, end: 5, text: 'Manuel wartet am Bahnhof.' }],
   glossary: {},
 };
-const synced: Synced = { revision: 1, items: ['ep'], positions: {} };
+const synced: Synced = { revision: 1, items: ['ep'], sending: [], positions: {} };
 const { listen, podcasts } = strings;
 const press = async (name: string) =>
   fireEvent.press(await screen.findByRole('button', { name }));

@@ -149,6 +149,15 @@ function episodeRepository({ read, write }: Stores): EpisodeRepository {
         store('transcripts').put(transcript, episode.id);
         store('audio').put(audio, episode.id);
       }),
+    addFiles: (id, transcript, audio) =>
+      write(everything, (store) => {
+        const request = store('episodes').getKey(id);
+        request.onsuccess = () => {
+          if (request.result === undefined) return;
+          store('transcripts').put(transcript, id);
+          store('audio').put(audio, id);
+        };
+      }),
     async transcript(id) {
       const found = await read(['transcripts'], (store) =>
         result<Transcript | undefined>(store('transcripts').get(id)),

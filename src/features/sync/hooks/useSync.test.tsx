@@ -1,15 +1,15 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
 import { ServerError, type SavedWord } from '@/data';
-import type { SyncResult } from '@/data/sync/sync';
+import type { Sync, SyncResult } from '@/data/sync/sync';
 import { strings } from '@/shared/strings';
 import { memoryData, OWNER, renderApp } from '@/testing';
 
 const word: SavedWord = {
   id: 'w', word: 'der Zug', meaning: 'train', sentence: '', textId: 't', createdAt: 1,
 };
-const fine: SyncResult = { changed: false, full: false };
-const sync = jest.fn<Promise<SyncResult>, unknown[]>();
+const fine: SyncResult = { full: false };
+const sync = jest.fn<Promise<SyncResult>, Parameters<Sync>>();
 const pass = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
 
 beforeEach(() => {
@@ -20,13 +20,11 @@ afterEach(() => jest.useRealTimers());
 
 it('syncs when Heft opens, and shows what another device has saved', async () => {
   const stored = memoryData({ sync });
-  let finish: (result: SyncResult) => void = () => undefined;
-  sync.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
   await renderApp(stored, '/words');
   expect(sync).toHaveBeenCalledWith(OWNER, expect.anything());
   expect(await screen.findByText(strings.words.empty)).toBeTruthy();
   stored.words.list = async () => [word];
-  await act(async () => finish({ changed: true, full: false }));
+  await act(async () => sync.mock.calls[0]![1]!.onNews!());
   expect(await screen.findByText(word.meaning)).toBeTruthy();
   await pass(10_000);
   expect(sync).toHaveBeenCalledTimes(1);
@@ -61,7 +59,7 @@ it('shows the log-in page when the server ended the session', async () => {
 });
 
 it('says in the library when the server is full', async () => {
-  sync.mockResolvedValue({ changed: false, full: true });
+  sync.mockResolvedValue({ full: true });
   await renderApp(memoryData({ sync }), '/library');
   expect(await screen.findByText(strings.sync.full)).toBeTruthy();
 });

@@ -119,7 +119,7 @@ export const strings = {
       quotaUntil: (hours: number, minutes: number) =>
         `Today’s free time is used up. There is more in ${hours} h ${minutes} min.`,
       gone: 'This episode is no longer on Heft’s server.',
-      other: 'The podcast helper had a problem. Try again.',
+      other: 'Heft’s server had a problem. Try again.',
       storage: 'The episode could not be saved. There may not be enough space on this device.',
     },
   },

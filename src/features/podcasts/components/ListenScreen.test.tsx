@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import * as audio from 'expo-audio';
 
 import type { Episode, Transcript } from '@/data';
@@ -151,6 +151,22 @@ it('goes on where the user stopped, also from Today', async () => {
   await press(strings.common.back);
   await screen.findByRole('button', { name: strings.library.findPodcast });
   expect((await stored.preferences.load()).lastEpisodeId).toBe('ep');
+});
+
+it('takes over a later place from another device, unless it is playing', async () => {
+  const stored = data(20);
+  await renderApp(stored, '/listen/ep');
+  await screen.findByText('0:20 / 1:00');
+  const arrive = async (seconds: number) => {
+    await stored.episodes.setPosition('ep', seconds, Date.now() + 1000);
+    await act(async () => stored.announcer.tell('elsewhere'));
+  };
+  await arrive(45);
+  expect(await screen.findByText('0:45 / 1:00')).toBeTruthy();
+  await press(listen.play);
+  expect(sound.now().currentTime).toBe(45);
+  await arrive(5);
+  expect(sound.now().currentTime).toBe(45);
 });
 
 it('shows the last episode on Today', async () => {

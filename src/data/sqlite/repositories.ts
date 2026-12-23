@@ -132,6 +132,13 @@ function episodeRepository(db: SqlDatabase, files: AudioFiles): EpisodeRepositor
       await files.write(episode.id, audio);
       await insert('INSERT OR REPLACE', episode, JSON.stringify(transcript));
     },
+    async addFiles(id, transcript, audio) {
+      await files.write(id, audio);
+      await db.runAsync('UPDATE episodes SET transcript = ? WHERE id = ?', [
+        JSON.stringify(transcript),
+        id,
+      ]);
+    },
     async transcript(id) {
       const [row] = await db.getAllAsync<{ transcript: string }>(
         'SELECT transcript FROM episodes WHERE id = ?',

@@ -23,11 +23,13 @@ const files = (): EpisodeFiles => ({
 let count = 0;
 interface Device extends Repositories {
   sync: () => ReturnType<Sync>;
+  onNews: jest.Mock;
 }
 async function device(notebook: SharedNotebook): Promise<Device> {
   const repositories = await openIndexedDbRepositories(`device-${count++}`);
   const sync = createSync(repositories, notebook);
-  return { ...repositories, sync: () => sync(SESSION) };
+  const onNews = jest.fn();
+  return { ...repositories, onNews, sync: () => sync(SESSION, { onNews }) };
 }
 const wordIds = async ({ words }: Device) => (await words.list()).map(({ id }) => id).sort();
 
@@ -44,7 +46,8 @@ it('brings the words of both devices together, and removes a deleted one from bo
   await phone.words.put(word('a'));
   await tablet.words.put(word('b'));
   await phone.sync();
-  expect(await tablet.sync()).toEqual({ changed: true, full: false });
+  await tablet.sync();
+  expect(tablet.onNews).toHaveBeenCalledTimes(1);
   await phone.sync();
   expect([await wordIds(phone), await wordIds(tablet)]).toEqual([['a', 'b'], ['a', 'b']]);
 
@@ -52,7 +55,9 @@ it('brings the words of both devices together, and removes a deleted one from bo
   await tablet.sync();
   await phone.sync();
   expect(await wordIds(phone)).toEqual(['b']);
-  expect(await phone.sync()).toEqual({ changed: false, full: false });
+  phone.onNews.mockClear();
+  await phone.sync();
+  expect(phone.onNews).not.toHaveBeenCalled();
 });
 
 it('keeps a word once when both devices saved it before they knew each other', async () => {
@@ -153,12 +158,12 @@ it('says when the server is full, keeps the episode here, and tries again later'
   await phone.episodes.add(episode('e'), transcript, audio);
   await phone.words.put(word('a'));
   server.state.full = true;
-  expect(await phone.sync()).toEqual({ changed: false, full: true });
+  expect(await phone.sync()).toEqual({ full: true });
   await tablet.sync();
   expect([await wordIds(tablet), await tablet.episodes.list()]).toEqual([['a'], []]);
   expect(await phone.episodes.list()).toMatchObject([{ id: 'e', onDevice: true }]);
   server.state.full = false;
-  expect(await phone.sync()).toEqual({ changed: false, full: false });
+  expect(await phone.sync()).toEqual({ full: false });
   await tablet.sync();
   expect(await tablet.episodes.list()).toHaveLength(1);
 });

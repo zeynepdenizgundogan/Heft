@@ -36,6 +36,7 @@ export function announceChanges(repositories: Repositories, { tell }: Announcer)
     episodes: {
       ...episodes,
       add: announced(episodes.add),
+      addFiles: announced(episodes.addFiles),
       removeFiles: announced(episodes.removeFiles),
       remove: announced(episodes.remove),
     },

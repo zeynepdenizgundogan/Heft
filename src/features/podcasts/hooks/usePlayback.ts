@@ -53,11 +53,14 @@ export function usePlayback(episode: Episode, uri: string) {
     latest.current = time;
   }, [time]);
   const saved = useRef(episode.position);
+  /** When we were at the saved place. */
+  const placeFrom = useRef(episode.listenedAt);
   const save = useCallback(async () => {
     if (latest.current === saved.current) return;
     saved.current = latest.current;
+    placeFrom.current = Date.now();
     // Losing the place is not worth an error message.
-    await episodes.setPosition(episode.id, saved.current, Date.now()).catch(() => undefined);
+    await episodes.setPosition(episode.id, saved.current, placeFrom.current).catch(() => undefined);
   }, [episodes, episode.id]);
   const savedPart = Math.floor(time / SAVE_EVERY_SECONDS);
   useEffect(() => void save(), [save, savedPart]);
@@ -75,6 +78,20 @@ export function usePlayback(episode: Episode, uri: string) {
     else void stopListening();
   }, [status.playing, stopListening]);
   useEffect(() => () => void stopListening(), [stopListening]);
+
+  useEffect(
+    () =>
+      announcer.listen(async (origin) => {
+        // While it plays here, this is the latest place.
+        if (origin === 'here' || player.playing) return;
+        const news = (await episodes.list()).find(({ id }) => id === episode.id);
+        if (!news || player.playing || news.listenedAt <= placeFrom.current) return;
+        placeFrom.current = news.listenedAt;
+        saved.current = news.position;
+        seek(news.position);
+      }),
+    [announcer, episodes, episode.id, player, seek],
+  );
 
   const playFrom = useCallback(
     (seconds: number) => {

@@ -15,8 +15,8 @@ export const SyncContext = createContext<SyncState>('busy');
 export const useSyncState = () => use(SyncContext);
 
 /**
- * Keeps this device the same as the others: when Heft opens or comes back to the screen, soon after
- * the user changes something, and again after a while when it failed.
+ * Keeps this device the same as the others: when Heft opens, comes back to the screen or leaves it,
+ * soon after the user changes something, and again after a while when it failed.
  */
 export function useSync(): SyncState {
   const { sync, announcer } = useData();
@@ -44,9 +44,9 @@ export function useSync(): SyncState {
       // The message about a full server stays until there is room.
       setState((last) => (last === 'full' ? last : 'busy'));
       try {
-        const { changed, full } = await sync(session, signal);
+        const onNews = () => announcer.tell('elsewhere');
+        const { full } = await sync(session, { signal, onNews });
         if (signal.aborted) return;
-        if (changed) announcer.tell('elsewhere');
         setState(full ? 'full' : 'done');
       } catch (error) {
         if (signal.aborted) return;

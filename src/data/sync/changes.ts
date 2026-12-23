@@ -9,7 +9,7 @@ import type {
   Synced,
 } from '../types';
 
-export const NEVER_SYNCED: Synced = { revision: 0, items: [], positions: {} };
+export const NEVER_SYNCED: Synced = { revision: 0, items: [], sending: [], positions: {} };
 
 /** The same word may be saved twice with different meanings, but not twice with the same one. */
 const wordItem = (word: SavedWord): NewItem => ({
@@ -20,7 +20,7 @@ const wordItem = (word: SavedWord): NewItem => ({
 });
 
 /** Where the user stopped changes all the time, so it travels on its own. */
-export const episodeItem = (episode: Episode): NewItem => ({
+export const episodeItem = ({ onDevice: _, ...episode }: ListedEpisode): NewItem => ({
   kind: 'episode',
   id: episode.id,
   same: `${episode.feed}\n${episode.feedId}`,
@@ -45,7 +45,7 @@ export function findChanges(
     changes: {
       since: synced.revision,
       added: words.filter(({ id }) => !shared.has(id)).map(wordItem),
-      removed: synced.items.filter((id) => !here.has(id)),
+      removed: [...new Set([...synced.items, ...synced.sending])].filter((id) => !here.has(id)),
       positions: episodes
         .filter(({ id, listenedAt }) => shared.has(id) && listenedAt > (synced.positions[id] ?? 0))
         .map(positionOf),
@@ -54,9 +54,9 @@ export function findChanges(
   };
 }
 
-/** The part of the news that this device does not have yet. */
-export function newsFor(synced: Synced, sent: Changes, news: News) {
-  const known = new Set([...synced.items, ...sent.added.map(({ id }) => id)]);
+/** The part of the news that this device does not have yet. `here` are the ids of what it has. */
+export function newsFor(synced: Synced, here: string[], sent: Changes, news: News) {
+  const known = new Set([...synced.items, ...synced.sending, ...here]);
   return {
     added: news.added.filter(({ id }) => !known.has(id)),
     removed: news.removed.filter((id) => known.has(id) && !sent.removed.includes(id)),
@@ -76,6 +76,7 @@ export function afterSync(synced: Synced, sent: Changes, news: News): Synced {
   return {
     revision: news.revision,
     items: [...new Set(items)].filter((id) => !gone.has(id)),
+    sending: [],
     positions,
   };
 }

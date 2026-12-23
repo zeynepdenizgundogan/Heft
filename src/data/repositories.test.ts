@@ -168,11 +168,15 @@ describe.each(implementations)('%s repositories', (_name, createDatabase) => {
     expect(await episodes.list()).toEqual(away);
     expect([await episodes.transcript('a'), await episodes.audio('a')]).toEqual([null, null]);
 
-    await episodes.add(episode('a', 1), transcript, audio);
+    await episodes.setPosition('a', 9, 20);
+    await episodes.addFiles('a', transcript, audio);
+    expect(await episodes.list()).toMatchObject([{ position: 9, listenedAt: 20, onDevice: true }]);
+    await episodes.addFiles('gone', transcript, audio);
+    expect(await episodes.list()).toHaveLength(1);
     await episodes.put(episode('a', 1));
     expect(await episodes.transcript('a')).toEqual(transcript);
     await episodes.removeFiles('a');
-    expect(await episodes.list()).toEqual(away);
+    expect(await episodes.list()).toMatchObject([{ id: 'a', onDevice: false }]);
     expect([await episodes.transcript('a'), await episodes.openAudio('a')]).toEqual([null, null]);
   });
 

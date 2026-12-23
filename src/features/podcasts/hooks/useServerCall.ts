@@ -11,8 +11,8 @@ export type CallState<T> =
 
 type Task<T> = (session: Session, options: HelperOptions) => Promise<T>;
 
-/** Runs one task at a time on the podcast helper. A new task or leaving the screen stops the old one. */
-export function useHelperCall<T>() {
+/** Runs one task at a time on Heft's server. A new task or leaving the screen stops the old one. */
+export function useServerCall<T>() {
   const { session, expire } = useSession();
   const [state, setState] = useState<CallState<T>>({ status: 'idle' });
   const running = useRef<AbortController | null>(null);

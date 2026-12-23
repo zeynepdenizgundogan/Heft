@@ -1,0 +1,107 @@
+/** What must not go wrong when the connection breaks, or when two devices did the same thing. */
+import 'fake-indexeddb/auto';
+
+import { openIndexedDbRepositories } from '../indexeddb/repositories';
+import { ServerError, type Episode, type Repositories, type SavedWord } from '../types';
+import { fakeServer } from './fakeServer';
+import { createSync } from './sync';
+
+const SESSION = { email: 'owner@example.com', token: 'secret' };
+const transcript = { sentences: [{ start: 0, end: 1, text: 'Hallo!' }], glossary: {} };
+const audio = new Uint8Array([1, 2, 3]).buffer;
+
+const word = (id: string): SavedWord => ({
+  id, word: id, meaning: 'train', sentence: '', textId: 't', createdAt: 1,
+});
+const episode = (id: string): Episode => ({
+  id, addedAt: 1, title: id, podcast: 'Easy German', date: null, seconds: 60, feed: 'https://feed.example',
+  feedId: '720', position: 0, listenedAt: 0, source: '', license: '', visibility: 'personal',
+});
+
+let count = 0;
+let server: ReturnType<typeof fakeServer>;
+let phone: Repositories & { sync: () => Promise<unknown> };
+let tablet: typeof phone;
+const device = async () => {
+  const repositories = await openIndexedDbRepositories(`trouble-${count++}`);
+  const sync = createSync(repositories, server.notebook);
+  return { ...repositories, sync: () => sync(SESSION) };
+};
+beforeEach(async () => {
+  server = fakeServer();
+  phone = await device();
+  tablet = await device();
+});
+
+/** The server does what it was asked, but its answer does not arrive. */
+async function loseTheAnswer(run: () => Promise<unknown>) {
+  const { sync } = server.notebook;
+  server.notebook.sync = async (...args) => {
+    await sync(...args);
+    throw new ServerError('offline');
+  };
+  await expect(run()).rejects.toMatchObject({ problem: 'offline' });
+  server.notebook.sync = sync;
+}
+
+it('a word that is deleted after a lost answer stays deleted', async () => {
+  await phone.words.put(word('a'));
+  await phone.words.put(word('b'));
+  await loseTheAnswer(phone.sync);
+  await phone.words.remove('a');
+  await phone.sync();
+  await tablet.sync();
+  for (const { words } of [phone, tablet]) expect(await words.list()).toEqual([word('b')]);
+});
+
+it('a word whose request got lost is sent again', async () => {
+  await phone.words.put(word('a'));
+  server.state.offline = true;
+  await expect(phone.sync()).rejects.toThrow();
+  server.state.offline = false;
+  await phone.sync();
+  await tablet.sync();
+  expect(await tablet.words.list()).toEqual([word('a')]);
+});
+
+it('an episode prepared on two devices keeps its files and the latest place on both', async () => {
+  await phone.episodes.add(episode('phone'), transcript, audio);
+  await phone.episodes.setPosition('phone', 10, 100);
+  await tablet.episodes.add(episode('tablet'), transcript, audio);
+  await tablet.episodes.setPosition('tablet', 900, 200);
+  await tablet.preferences.set('lastEpisodeId', 'tablet');
+  await phone.sync();
+  const upload = jest.spyOn(server.notebook, 'upload');
+  await tablet.sync();
+  expect(upload).not.toHaveBeenCalled();
+  await tablet.sync();
+  await phone.sync();
+  for (const { episodes } of [phone, tablet]) {
+    expect(await episodes.list()).toMatchObject([{ id: 'phone', position: 900, onDevice: true }]);
+  }
+  expect((await tablet.preferences.load()).lastEpisodeId).toBe('phone');
+});
+
+it('the same when both send it at the same moment', async () => {
+  await tablet.episodes.add(episode('tablet'), transcript, audio);
+  await phone.episodes.add(episode('phone'), transcript, audio);
+  const { upload } = server.notebook;
+  server.notebook.upload = async (...args) => {
+    server.notebook.upload = upload;
+    await phone.sync();
+    await upload(...args);
+  };
+  await tablet.sync();
+  expect(await tablet.episodes.list()).toMatchObject([{ id: 'phone', onDevice: true }]);
+  expect(await tablet.episodes.transcript('phone')).toEqual(transcript);
+});
+
+it('removes a deleted episode that was listed just before Heft was closed', async () => {
+  await phone.episodes.add(episode('e'), transcript, audio);
+  await phone.sync();
+  await tablet.episodes.put(episode('e'));
+  await phone.episodes.remove('e');
+  await phone.sync();
+  await tablet.sync();
+  expect(await tablet.episodes.list()).toEqual([]);
+});

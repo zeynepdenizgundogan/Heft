@@ -80,6 +80,8 @@ export interface Synced {
   revision: number;
   /** The ids of words and episodes. */
   items: string[];
+  /** Ids we sent without getting an answer. The server may have them or not. */
+  sending: string[];
   /** The `listenedAt` of each episode. */
   positions: Record<string, number>;
 }
@@ -128,6 +130,8 @@ export interface EpisodeRepository {
   put(episode: Episode): Promise<void>;
   /** Keeps the episode, its transcript and its audio, or nothing at all. */
   add(episode: Episode, transcript: Transcript, audio: ArrayBuffer): Promise<void>;
+  /** Gives a listed episode its files. Does nothing when it was deleted meanwhile. */
+  addFiles(id: string, transcript: Transcript, audio: ArrayBuffer): Promise<void>;
   transcript(id: string): Promise<Transcript | null>;
   audio(id: string): Promise<ArrayBuffer | null>;
   openAudio(id: string): Promise<EpisodeAudio | null>;

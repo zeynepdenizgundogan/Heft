@@ -2,12 +2,12 @@ import { useCallback, useEffect } from 'react';
 
 import { useData, type FeedEpisode } from '@/data';
 
-import { useHelperCall } from './useHelperCall';
+import { useServerCall } from './useServerCall';
 
 /** All episodes of a podcast, from the internet. */
 export function useFeedEpisodes(feed: string) {
   const { podcastHelper } = useData();
-  const { state, run } = useHelperCall<FeedEpisode[]>();
+  const { state, run } = useServerCall<FeedEpisode[]>();
   const load = useCallback(
     () => void run((session, options) => podcastHelper.episodes(session, feed, options)),
     [run, podcastHelper, feed],

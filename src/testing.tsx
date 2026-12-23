@@ -76,6 +76,11 @@ export function memoryData(initial: InitialData = {}) {
       add: async (episode, transcript) => {
         episodes = [...episodes.filter((one) => one.episode.id !== episode.id), { episode, transcript }];
       },
+      addFiles: async (id, transcript) => {
+        episodes = episodes.map((entry) =>
+          entry.episode.id === id ? { ...entry, transcript } : entry,
+        );
+      },
       audio: async () => new ArrayBuffer(1),
       transcript: async (id) =>
         episodes.find(({ episode }) => episode.id === id)?.transcript ?? null,
@@ -111,7 +116,7 @@ export function memoryData(initial: InitialData = {}) {
     ...announceChanges(repositories, announcer),
     announcer,
     library: initial.library ?? bundledContent,
-    sync: initial.sync ?? (async () => ({ changed: false, full: false })),
+    sync: initial.sync ?? (async () => ({ full: false })),
     notebook: {
       sync: unexpected,
       upload: unexpected,
