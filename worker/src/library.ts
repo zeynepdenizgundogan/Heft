@@ -1,7 +1,7 @@
 /** The requests that keep the words and episodes the same on every device. */
 import { filesOf, notebookOf, type Env } from './env';
 import type { Changes, Item, Position } from './notebook';
-import { refuse } from './refuse';
+import { isFull, refuse } from './refuse';
 
 const ID = /^[\w-]{1,64}$/;
 const FILE = /^\/episodes\/([\w-]{1,64})\/(transcript|\d{1,3})$/;
@@ -10,10 +10,19 @@ const MAX_FILE = 2_000_000;
 export async function handleSync(request: Request, env: Env): Promise<Response> {
   const changes = await request.json().catch(() => null);
   if (!isChanges(changes)) return refuse(400, 'unknown');
-  const { news, emptied } = await notebookOf(env).sync(changes);
-  // When this fails, the device sends the removal again.
-  await Promise.all(emptied.map((id) => filesOf(env, id).clear()));
-  return Response.json(news);
+  const notebook = notebookOf(env);
+  const clear = (ids: string[]) => Promise.all(ids.map((id) => filesOf(env, id).clear()));
+  // The files go first: on a full server that makes the room to write down the rest. When something
+  // fails after this, the device sends the removal again.
+  await clear(await notebook.episodesAmong(changes.removed));
+  try {
+    const { news, refused } = await notebook.sync(changes);
+    await clear(refused);
+    return Response.json(news);
+  } catch (error) {
+    if (isFull(error)) return refuse(507, 'full');
+    throw error;
+  }
 }
 
 export async function handleEpisodeFile(path: string, request: Request, env: Env): Promise<Response> {

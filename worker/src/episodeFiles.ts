@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 
 import { notebookOf, type Env } from './env';
+import { isFull } from './refuse';
 
 const DAY = 24 * 60 * 60_000;
 
@@ -20,8 +21,10 @@ export class EpisodeFiles extends DurableObject<Env> {
       await this.ctx.storage.setAlarm(Date.now() + DAY);
       return true;
     } catch (error) {
-      if (/SQLITE_FULL|disk is full|storage limit|exceeded.*storage/i.test(String(error))) return false;
-      throw error;
+      if (!isFull(error)) throw error;
+      // Half an episode is of no use, and words and log-ins need the room.
+      await this.alarm();
+      return false;
     }
   }
 

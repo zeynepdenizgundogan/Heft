@@ -53,8 +53,8 @@ export class Notebook extends DurableObject<Env> {
     `);
   }
 
-  /** `emptied` are the episodes whose files are no longer needed. */
-  async sync({ since, added, removed, positions }: Changes): Promise<{ news: News; emptied: string[] }> {
+  /** `refused` are the added episodes that are not kept, so their files are not needed. */
+  async sync({ since, added, removed, positions }: Changes): Promise<{ news: News; refused: string[] }> {
     const revision = this.revision() + 1;
     this.ctx.storage.transactionSync(() => {
       removed.forEach((id) => this.remove(id, revision));
@@ -78,8 +78,12 @@ export class Notebook extends DurableObject<Env> {
         )
         .toArray(),
     };
-    const emptied = [...removed, ...refused].filter((id) => this.kind(id) === 'episode');
-    return { news, emptied };
+    return { news, refused: await this.episodesAmong(refused) };
+  }
+
+  /** Also the ones that were removed before. */
+  async episodesAmong(ids: string[]): Promise<string[]> {
+    return ids.filter((id) => this.kind(id) === 'episode');
   }
 
   async hasEpisode(id: string): Promise<boolean> {

@@ -62,6 +62,8 @@ export function createSync(repositories: Repositories, notebook: SharedNotebook)
     try {
       await exchange(changes);
       for (const episode of uploads) {
+        // The server got it last time, but its answer was lost.
+        if (synced.items.includes(episode.id)) continue;
         if (await moveToTwin(repositories, episode.id, synced.items)) {
           onNews?.();
           continue;

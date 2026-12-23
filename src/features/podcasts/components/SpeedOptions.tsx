@@ -1,3 +1,4 @@
+import Feather from '@expo/vector-icons/Feather';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { strings } from '@/shared/strings';
@@ -24,12 +25,14 @@ export function SpeedOptions({ speed, onPick }: SpeedOptionsProps) {
             key={option}
             role="radio"
             aria-checked={checked}
+            aria-label={formatSpeed(option)}
             onPress={() => onPick(option)}
             style={[
               styles.option,
               { borderColor: theme.primary },
               checked && { backgroundColor: theme.primary },
             ]}>
+            {checked && <Feather name="check" size={14} color={theme.onPrimary} />}
             <AppText variant="button" color={checked ? 'onPrimary' : 'primary'}>
               {formatSpeed(option)}
             </AppText>

@@ -54,6 +54,22 @@ it('a word that is deleted after a lost answer stays deleted', async () => {
   for (const { words } of [phone, tablet]) expect(await words.list()).toEqual([word('b')]);
 });
 
+it('does not send an episode again after a lost answer', async () => {
+  await phone.episodes.add(episode('e'), transcript, audio);
+  const { sync } = server.notebook;
+  const upload = jest.spyOn(server.notebook, 'upload');
+  server.notebook.sync = async (session, changes, signal) => {
+    const news = await sync(session, changes, signal);
+    if (changes.added.length > 0) throw new ServerError('offline');
+    return news;
+  };
+  await expect(phone.sync()).rejects.toThrow();
+  server.notebook.sync = sync;
+  await phone.sync();
+  expect(upload).toHaveBeenCalledTimes(1);
+  expect(await phone.episodes.list()).toMatchObject([{ id: 'e', onDevice: true }]);
+});
+
 it('a word whose request got lost is sent again', async () => {
   await phone.words.put(word('a'));
   server.state.offline = true;
