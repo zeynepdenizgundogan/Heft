@@ -15,7 +15,8 @@ test('an episode from another device plays from the internet, is read offline, a
   const other = await browser.newContext({ ...contextOptions, serviceWorkers: 'block' });
   const phone = await other.newPage();
   await prepareEpisode(phone, storage);
-  await expect.poll(() => storage.files.size).toBe(1);
+  // The transcript goes first, and only then the episode. Closing in between would lose the episode.
+  await expect.poll(() => listed(storage)).toBe(1);
   await other.close();
 
   const ranges: (string | undefined)[] = [];
@@ -30,7 +31,8 @@ test('an episode from another device plays from the internet, is read offline, a
     await tablet.getByRole('button', { name: /^720: Anschluss finden/ }).tap();
   };
   const pause = tablet.getByRole('button', { name: 'Pause' });
-  const later = tablet.getByRole('button', { name: 'Play from: Das ist der 6. Satz' });
+  // The second time it may be the current one, because that is where the user stopped.
+  const later = tablet.getByRole('button', { name: /^(Play from|Current sentence): Das ist der 6\. Satz/ });
   const spoken = tablet.getByRole('button', { name: 'Current sentence: Das ist der 7. Satz' });
 
   await open();
@@ -60,3 +62,10 @@ test('an episode from another device plays from the internet, is read offline, a
   await expect(spoken).toBeVisible({ timeout: 8000 });
   await expect(tablet.getByText('You need internet to listen')).toBeHidden();
 });
+
+/** How many episodes and words another device would get. */
+async function listed({ notebook }: ReturnType<typeof createStorage>): Promise<number> {
+  const session = { email: '', token: '' };
+  const nothing = { since: 0, added: [], removed: [], positions: [] };
+  return (await notebook.sync(session, nothing)).added.length;
+}
