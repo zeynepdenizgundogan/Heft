@@ -5,7 +5,7 @@ import { strings } from '@/shared/strings';
 import { spacing, useTheme } from '@/shared/theme';
 import { AppText, Button } from '@/shared/ui';
 
-import type { CallState } from '../hooks/useServerCall';
+import type { CallState } from '@/features/account';
 import { explain } from '../model/explain';
 
 interface CallStatusProps {

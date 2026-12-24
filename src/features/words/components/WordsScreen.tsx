@@ -1,18 +1,24 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
+import type { SavedWord } from '@/data';
+import { useReducedMotion } from '@/shared/lib/useReducedMotion';
 import { strings } from '@/shared/strings';
 import { RULED_LINE, spacing, useTheme } from '@/shared/theme';
-import { AppText, EmptyState, Screen, Snackbar } from '@/shared/ui';
+import { AppText, BottomSheet, EmptyState, Screen, Snackbar } from '@/shared/ui';
 
 import { useNotebook } from '../hooks/useNotebook';
 import { NotebookPage } from './NotebookPage';
+import { SavedWordSheet } from './SavedWordSheet';
 import { WordRow } from './WordRow';
 
 const BLANK_LINES = [1, 2, 3, 4];
 
 export function WordsScreen() {
   const router = useRouter();
+  const reducedMotion = useReducedMotion();
+  const [open, setOpen] = useState<SavedWord | null>(null);
   const { words, remove, deleted, undo, dismiss } = useNotebook();
   return (
     <Screen title={strings.tabs.words}>
@@ -32,11 +38,16 @@ export function WordsScreen() {
             <FlatList
               data={words}
               keyExtractor={(word) => word.id}
-              renderItem={({ item }) => <WordRow word={item} onDelete={remove} />}
+              renderItem={({ item }) => <WordRow word={item} onOpen={setOpen} onDelete={remove} />}
               ListFooterComponent={BlankLines}
             />
           </NotebookPage>
         </>
+      )}
+      {open && (
+        <BottomSheet onClose={() => setOpen(null)} animated={!reducedMotion}>
+          <SavedWordSheet word={open} />
+        </BottomSheet>
       )}
       {deleted && (
         <Snackbar

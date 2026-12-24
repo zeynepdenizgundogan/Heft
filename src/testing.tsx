@@ -6,8 +6,10 @@ import { bundledContent } from '@content';
 import {
   DataProvider,
   DEFAULT_PREFERENCES,
+  ServerError,
   type Account,
   type AppData,
+  type Dictionary,
   type Episode,
   type PodcastAudio,
   type PodcastHelper,
@@ -40,6 +42,8 @@ interface InitialData {
   preferences?: Partial<Preferences>;
   podcastHelper?: Partial<PodcastHelper>;
   podcastAudio?: Partial<PodcastAudio>;
+  /** What the dictionary on the server knows. Without it there is no internet. */
+  dictionary?: Dictionary;
   /** Who is logged in when the app opens. Null shows the log-in page. */
   session?: Session | null;
   account?: Partial<Account>;
@@ -146,6 +150,12 @@ export function memoryData(initial: InitialData = {}) {
       fetchAudio: unexpected,
       transcript: unexpected,
       ...initial.podcastHelper,
+    },
+    dictionary: {
+      async lookUp(_session, asked) {
+        if (!initial.dictionary) throw new ServerError('offline');
+        return Object.fromEntries(Object.entries(initial.dictionary).filter(([word]) => asked.includes(word)));
+      },
     },
     podcastAudio: { link: unexpected, download: unexpected, ...initial.podcastAudio },
   };

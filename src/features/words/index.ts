@@ -1,4 +1,10 @@
+export { GermanWord } from './components/GermanWord';
+export { NotesField } from './components/NotesField';
+export { PonsLink } from './components/PonsLink';
+export { WordInfo } from './components/WordInfo';
 export { WordRow } from './components/WordRow';
 export { WordsScreen } from './components/WordsScreen';
+export { useLookUp } from './hooks/useLookUp';
 export { useSavedWords } from './hooks/useSavedWords';
-export { createSavedWord, isSaved, type WordDraft } from './model/savedWord';
+export { entryWithMeaning, MOST_MEANINGS } from './model/details';
+export { createSavedWord, findSaved, isSaved, replaceWord, type WordDraft } from './model/savedWord';

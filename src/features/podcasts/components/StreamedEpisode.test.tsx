@@ -137,7 +137,7 @@ it('can be read without internet, says that listening needs it, and tries again'
   await fireEvent.press(await screen.findByText('Bahnhof'));
   await press(strings.reader.save);
   await screen.findByRole('button', { name: strings.reader.saved });
-  expect(await stored.words.list()).toMatchObject([{ sentence: 'Manuel wartet am Bahnhof.' }]);
+  expect(await stored.words.list()).toMatchObject([{ word: 'Bahnhof', textId: 'ep' }]);
   await press(strings.common.close);
   expect(sound.now().playing).toBe(false);
   await press(listen.play);

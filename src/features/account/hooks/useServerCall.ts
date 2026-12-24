@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ServerError, type HelperOptions, type Session } from '@/data';
-import { useSession } from '@/features/account';
+import { useSession } from './useSession';
 
 export type CallState<T> =
   | { status: 'idle' }

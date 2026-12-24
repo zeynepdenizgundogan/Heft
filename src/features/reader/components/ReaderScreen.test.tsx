@@ -1,5 +1,8 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 
+import { Linking } from 'react-native';
+
+import { defineContent, type Dictionary } from '@/data';
 import { strings } from '@/shared/strings';
 import { memoryData, renderApp } from '@/testing';
 
@@ -18,11 +21,12 @@ jest.mock('./WordToken', () => {
 
 const URL = '/reader/das-rote-heft';
 
-it('shows the dictionary form, meaning and sentence of a tapped word, and saves an edit', async () => {
+it('without internet, shows the short meaning of a tapped word and saves an edit', async () => {
   const data = memoryData();
   await renderApp(data, URL);
   await fireEvent.press(await screen.findByText('Bahnhof'));
 
+  expect(await screen.findByText(strings.word.needsInternet)).toBeTruthy();
   expect(screen.getByLabelText(strings.reader.wordLabel).props.value).toBe('der Bahnhof');
   expect(screen.getByLabelText(strings.reader.meaningLabel).props.value).toBe('train station');
 
@@ -34,10 +38,83 @@ it('shows the dictionary form, meaning and sentence of a tapped word, and saves 
     {
       word: 'der Hauptbahnhof',
       meaning: 'train station',
-      sentence: 'Er hat schnell seinen Kaffee getrunken und ist zum Bahnhof gelaufen.',
+      sentence: '',
       textId: 'das-rote-heft',
     },
   ]);
+});
+
+describe('with the dictionary', () => {
+  const sense = (meaning: string, grammar?: string[], german?: string) => ({
+    meaning, ...(grammar && { grammar }), ...(german && { example: { german, english: `English of ${german}` } }),
+  });
+  const wait = sense('to wait', ['auf + accusative'], 'Ich warte auf dich.');
+  const dictionary: Dictionary = {
+    warten: [{ kind: 'verb', senses: [sense('to maintain (a car)', ['accusative']), wait] }],
+  };
+  const library = [
+    defineContent({
+      id: 'text', title: 'Text', level: null, body: 'Er wartet auf den Bus.', source: '', license: '',
+      visibility: 'personal', glossary: { wartet: { word: 'warten', meaning: 'to wait' } },
+    }),
+  ];
+
+  it('shows meanings with their prepositions and sentences, the one used here first', async () => {
+    const data = memoryData({ library, dictionary });
+    await renderApp(data, '/reader/text');
+    await fireEvent.press(await screen.findByText('wartet'));
+
+    expect(await screen.findByText(strings.word.usedHere)).toBeTruthy();
+    expect(screen.getByText('auf + accusative')).toBeTruthy();
+    expect(screen.getByText('Ich warte auf dich.')).toBeTruthy();
+    expect(screen.getByText('English of Ich warte auf dich.')).toBeTruthy();
+    expect(screen.getByText('to maintain (a car)')).toBeTruthy();
+    expect(screen.getAllByText('Er wartet auf den Bus.')).toHaveLength(1);
+    expect(screen.queryByLabelText(strings.reader.meaningLabel)).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: strings.reader.save }));
+    await screen.findByRole('button', { name: strings.reader.saved });
+    const [saved] = await data.words.list();
+    expect(saved).toMatchObject({
+      word: 'warten', meaning: 'to wait', sentence: '', details: { kind: 'verb', senses: [wait, { meaning: 'to maintain (a car)' }] },
+    });
+  });
+
+  it('saves the notes of the user, and shows them when the word is tapped again', async () => {
+    const data = memoryData({ library, dictionary });
+    await renderApp(data, '/reader/text');
+    await fireEvent.press(await screen.findByText('wartet'));
+    await screen.findByText('to wait');
+    await fireEvent.press(await screen.findByRole('button', { name: strings.reader.save }));
+    await screen.findByRole('button', { name: strings.reader.saved });
+
+    await fireEvent.press(screen.getByRole('button', { name: strings.common.close }));
+    await fireEvent.press(screen.getByText('wartet'));
+    await screen.findByText('to wait');
+    await fireEvent.changeText(screen.getByLabelText(strings.word.notes), 'nicht: für');
+    await fireEvent.press(screen.getByRole('button', { name: strings.reader.save }));
+    await screen.findByRole('button', { name: strings.reader.saved });
+    expect(await data.words.list()).toMatchObject([{ word: 'warten', notes: 'nicht: für' }]);
+
+    await fireEvent.press(screen.getByRole('button', { name: strings.common.close }));
+    await fireEvent.press(screen.getByText('wartet'));
+    expect(await screen.findByDisplayValue('nicht: für')).toBeTruthy();
+  });
+
+  it('opens the word in PONS', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue();
+    await renderApp(memoryData({ library, dictionary }), '/reader/text');
+    await fireEvent.press(await screen.findByText('wartet'));
+    await fireEvent.press(await screen.findByRole('link', { name: strings.word.openInPons }));
+    expect(open).toHaveBeenCalledWith('https://en.pons.com/translate/german-english/warten');
+  });
+
+  it('lets the user write a meaning when the dictionary does not know the word', async () => {
+    await renderApp(memoryData({ library, dictionary }), '/reader/text');
+    await fireEvent.press(await screen.findByText('Bus'));
+    expect(await screen.findByLabelText(strings.reader.meaningLabel)).toBeTruthy();
+    expect(screen.queryByText(strings.word.needsInternet)).toBeNull();
+  });
 });
 
 it('corrects the saved word when it is edited and saved again in the same sheet', async () => {

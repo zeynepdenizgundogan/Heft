@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { SavedWord } from '@/data';
 import { splitArticle } from '@/shared/lib/article';
@@ -7,28 +7,33 @@ import { strings } from '@/shared/strings';
 import { RULED_LINE, spacing, useTheme } from '@/shared/theme';
 import { AppText, IconButton } from '@/shared/ui';
 
+import { GermanWord } from './GermanWord';
+
 interface WordRowProps {
   word: SavedWord;
+  onOpen?: (word: SavedWord) => void;
   onDelete?: (word: SavedWord) => void;
 }
 
 /** One line of the notebook: German on the left, meaning on the right. */
-export const WordRow = memo(function WordRow({ word, onDelete }: WordRowProps) {
+export const WordRow = memo(function WordRow({ word, onOpen, onDelete }: WordRowProps) {
   const theme = useTheme();
-  const { article, rest } = splitArticle(word.word);
+  const { article } = splitArticle(word.word);
+  const open = onOpen && (() => onOpen(word));
   return (
     <View style={[styles.row, { borderBottomColor: theme.rule }]}>
       <View
         style={[styles.strip, { backgroundColor: article ? theme[article] : 'transparent' }]}
       />
-      <AppText variant="word" accessibilityLanguage="de" style={styles.german}>
-        {article && (
-          <AppText variant="word" color={article}>
-            {`${article} `}
-          </AppText>
-        )}
-        {rest}
-      </AppText>
+      {open ? (
+        <Pressable accessibilityRole="button" onPress={open} style={styles.german}>
+          <GermanWord word={word.word} />
+        </Pressable>
+      ) : (
+        <View style={styles.german}>
+          <GermanWord word={word.word} />
+        </View>
+      )}
       <View style={styles.right}>
         <AppText style={styles.meaning}>{word.meaning || strings.words.noMeaning}</AppText>
         {onDelete && (
@@ -52,7 +57,7 @@ const styles = StyleSheet.create({
     paddingLeft: spacing.l,
     paddingRight: spacing.m,
     paddingVertical: spacing.m,
-    alignSelf: 'center',
+    justifyContent: 'center',
   },
   right: { width: '50%', flexDirection: 'row', alignItems: 'center', paddingLeft: spacing.m },
   meaning: { flex: 1, paddingVertical: spacing.m },

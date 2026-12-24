@@ -53,6 +53,7 @@ export async function fakeServer(
       const session = { email: EMAIL, token: 'session' };
       return route.fulfill({ headers, json: await notebook.sync(session, request.postDataJSON()) });
     }
+    if (path === '/words') return route.fulfill({ headers, json: {} });
     if (path === '/audio') return route.fulfill({ headers, json: { path: AUDIO_LINK } });
     if (path.startsWith('/episodes/')) {
       if (request.method() === 'GET') return route.fulfill({ headers, body: files.get(path) });

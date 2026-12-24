@@ -57,6 +57,13 @@
 - **A device notes what it is about to send.** When the answer gets lost, it still knows that the server may have it, so a word that is deleted after that stays deleted.
 - **Opening Heft asks the server for changes, but never waits for it.** Without internet it tries again every minute.
 - **Heft's own server passes on only the four calls** the app needs, not every address of the helper.
+- **The dictionary is on Heft's server, not in the app**, because it is 11 MB and the owner did not want it in the app. It is 1024 small files, so looking up a word reads only a few. Cloudflare serves files for free.
+- **The dictionary says only what Wiktionary says.** No facts are added by hand, because they could be wrong. For about a quarter of the 1000 most common verbs it has no cases or prepositions. The owner can write them in the notes.
+- **PONS is only a link.** Its data is not free to use.
+- **Which verb a word belongs to is worked out in the app when it is tapped**, so it works for old episodes too. A part such as "an" belongs to a verb when it ends the clause and both together are a verb in the dictionary. An early version of this rule was right about 95 % of the time in a test with 18,000 sentences.
+- **A preposition counts as used in the sentence only when the word after it does not show another case**, and when it is in the same clause. Missing one is better than claiming a wrong one.
+- **The example sentences are chosen by rules**: short, with common words, and with the meaning in their translation. A meaning without such a sentence has none.
+- **Words with different notes are different words to the server**, so the notes of two devices are never lost.
 - **The server cuts the audio at quiet moments itself.** Whisper's own overlapping windows lost up to 77 seconds of speech in a row.
 - **Ads the podcast's site inserts are cut before the transcript is made, the podcast's own sponsor messages stay.** That is the owner's choice. An ad is cut only when the file is longer than the feed says and both ends are certain, so no speech is lost. It works for sites that insert ads the way Easy German's does. When the ad can't be cut, the helper downloads another copy, up to five times.
 - **The server looks up the meanings**, and sends only those of the words in the episode. A whole dictionary would make the app 25 MB larger.

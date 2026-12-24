@@ -1,5 +1,5 @@
 /** What the app knows about Heft's server and the podcast helper behind it. */
-import type { Episode, SavedWord, Session, Transcript } from './types';
+import type { Dictionary, Episode, SavedWord, Session, Transcript } from './types';
 
 export interface Podcast {
   title: string;
@@ -76,6 +76,12 @@ export interface SharedNotebook {
   sync(session: Session, changes: Changes, signal?: AbortSignal): Promise<News>;
   upload(session: Session, id: string, transcript: Transcript, signal?: AbortSignal): Promise<void>;
   transcript(session: Session, id: string, signal?: AbortSignal): Promise<Transcript>;
+}
+
+/** The dictionary on Heft's server. Its calls throw a `ServerError`. */
+export interface OnlineDictionary {
+  /** The entries of at most 40 words, without the ones it doesn't know. */
+  lookUp(session: Session, words: string[], signal?: AbortSignal): Promise<Dictionary>;
 }
 
 type InFeed = Pick<Episode, 'feed' | 'feedId'>;

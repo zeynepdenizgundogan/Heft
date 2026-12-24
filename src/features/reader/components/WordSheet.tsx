@@ -1,13 +1,11 @@
-import { StyleSheet, View } from 'react-native';
-
 import type { Glossary } from '@/data';
+import { GermanWord, NotesField, PonsLink, useLookUp, WordInfo } from '@/features/words';
 import { useAnnouncement } from '@/shared/lib/useAnnouncement';
 import { strings } from '@/shared/strings';
-import { spacing, useTheme } from '@/shared/theme';
 import { AppText, Button, TextField } from '@/shared/ui';
 
 import { useWordForm } from '../hooks/useWordForm';
-import { lookUp, sentenceAt, type Paragraph } from '../model';
+import { explain, lookUp, sentenceAt, wordsToAsk, type Paragraph } from '../model';
 
 interface WordSheetProps {
   /** The text or episode the word is from. */
@@ -18,54 +16,57 @@ interface WordSheetProps {
 }
 
 export function WordSheet({ textId, glossary, paragraph, tokenIndex }: WordSheetProps) {
-  const theme = useTheme();
   const tapped = paragraph[tokenIndex]?.text ?? '';
-  const entry = lookUp(tapped, glossary);
+  const short = lookUp(tapped, glossary);
   const sentence = sentenceAt(paragraph, tokenIndex);
-  const form = useWordForm({
-    word: entry?.word ?? tapped,
-    meaning: entry?.meaning ?? '',
-    sentence: sentence.map((token) => token.text).join(''),
-    textId,
-  });
-  useAnnouncement(form.failed ? strings.reader.saveFailed : null);
-  // Where the sentence starts in the paragraph, to highlight the right one of two equal words.
-  const sentenceStart = paragraph.findIndex(
-    (token) => token.sentence === paragraph[tokenIndex]?.sentence,
+  const index =
+    tokenIndex - paragraph.findIndex((token) => token.sentence === paragraph[tokenIndex]?.sentence);
+  const { busy, found, problem } = useLookUp(wordsToAsk(sentence, index, glossary));
+  const explained = found && explain(sentence, index, glossary, found);
+  const form = useWordForm(
+    { word: short?.word ?? tapped, meaning: short?.meaning ?? '', textId },
+    explained,
   );
+  useAnnouncement(form.failed ? strings.reader.saveFailed : null);
   return (
     <>
-      <TextField
-        label={strings.reader.wordLabel}
-        value={form.word}
-        onChangeText={form.setWord}
-        accessibilityLanguage="de"
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
-      <TextField
-        label={strings.reader.meaningLabel}
-        value={form.meaning}
-        onChangeText={form.setMeaning}
-        placeholder={strings.reader.noMeaning}
-      />
-      <View style={styles.sentence}>
-        <AppText variant="caption" color="textSecondary">
-          {strings.reader.sentenceLabel}
+      {explained && (
+        <>
+          <GermanWord word={explained.word} variant="heading" />
+          <WordInfo details={explained.details} here={explained.here} />
+        </>
+      )}
+      {!explained && busy && (
+        <>
+          <GermanWord word={form.word} variant="heading" />
+          <AppText>{form.meaning}</AppText>
+        </>
+      )}
+      {!explained && !busy && (
+        <>
+          <TextField
+            label={strings.reader.wordLabel}
+            value={form.word}
+            onChangeText={form.setWord}
+            accessibilityLanguage="de"
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          <TextField
+            label={strings.reader.meaningLabel}
+            value={form.meaning}
+            onChangeText={form.setMeaning}
+            placeholder={strings.reader.noMeaning}
+          />
+        </>
+      )}
+      {(busy || problem) && (
+        <AppText color="textSecondary" accessibilityLiveRegion="polite">
+          {problem ?? strings.word.busy}
         </AppText>
-        <AppText variant="word" accessibilityLanguage="de">
-          {sentence.map((token, index) => (
-            <AppText
-              key={index}
-              variant="word"
-              style={
-                index === tokenIndex - sentenceStart && { backgroundColor: theme.highlight }
-              }>
-              {token.text}
-            </AppText>
-          ))}
-        </AppText>
-      </View>
+      )}
+      <PonsLink word={explained?.word ?? form.word} />
+      <NotesField notes={form.notes} onChange={form.setNotes} />
       {form.failed && (
         <AppText color="error" accessibilityLiveRegion="assertive">
           {strings.reader.saveFailed}
@@ -79,5 +80,3 @@ export function WordSheet({ textId, glossary, paragraph, tokenIndex }: WordSheet
     </>
   );
 }
-
-const styles = StyleSheet.create({ sentence: { gap: spacing.xs } });
