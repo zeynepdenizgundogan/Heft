@@ -33,7 +33,7 @@ test('a saved word survives a reload, and after logging in the app contacts only
   // The free area above the sheet closes it.
   await page.getByRole('button', { name: 'Close' }).tap({ position: { x: 20, y: 20 } });
   await page.getByRole('button', { name: 'Back' }).tap();
-  await page.getByRole('tab', { name: 'Words' }).tap();
+  await page.getByRole('tab', { name: 'Notebook' }).tap();
   const deleteButton = page.getByRole('button', { name: 'Delete der Bahnhof' });
   await expect(deleteButton).toBeVisible();
 
@@ -53,7 +53,7 @@ test('opening the address of a text asks to log in, then opens that text', async
   await fakeServer(page);
   await page.goto(`${HOME}/reader/das-rote-heft`);
   await logIn(page);
-  await expect(page.getByText('Tap a word to see what it means.')).toBeVisible();
+  await expect(page.getByText('Tap a word to see what it means.', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).tap();
   await expect(page.getByRole('button', { name: 'Add file' })).toBeVisible();
 });

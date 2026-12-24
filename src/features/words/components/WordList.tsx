@@ -6,7 +6,7 @@ import type { SavedWord } from '@/data';
 import { useReducedMotion } from '@/shared/lib/useReducedMotion';
 import { strings } from '@/shared/strings';
 import { RULED_LINE, spacing, useTheme } from '@/shared/theme';
-import { AppText, BottomSheet, EmptyState, Screen, Snackbar } from '@/shared/ui';
+import { AppText, BottomSheet, EmptyState, Snackbar } from '@/shared/ui';
 
 import { useNotebook } from '../hooks/useNotebook';
 import { NotebookPage } from './NotebookPage';
@@ -15,13 +15,14 @@ import { WordRow } from './WordRow';
 
 const BLANK_LINES = [1, 2, 3, 4];
 
-export function WordsScreen() {
+/** The words of the notebook. */
+export function WordList() {
   const router = useRouter();
   const reducedMotion = useReducedMotion();
   const [open, setOpen] = useState<SavedWord | null>(null);
   const { words, remove, deleted, undo, dismiss } = useNotebook();
   return (
-    <Screen title={strings.tabs.words}>
+    <>
       {words?.length === 0 && (
         <View style={styles.empty}>
           <EmptyState
@@ -56,7 +57,7 @@ export function WordsScreen() {
           onDismiss={dismiss}
         />
       )}
-    </Screen>
+    </>
   );
 }
 

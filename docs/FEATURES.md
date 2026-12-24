@@ -7,9 +7,11 @@ When something is wrong, find the feature here, open its folder, and run its tes
 | Account | Log in, log out, stay signed in | `src/features/account/` | |
 | Today | The first page: go on reading or listening, recent words | `src/features/today/` | Podcasts, Words, Account, Sync |
 | Library | The list of texts and episodes | `src/features/library/` | Podcasts, Sync |
-| Reader | A text, and the sheet that opens when a word is tapped | `src/features/reader/` | Words |
-| Podcasts | Find, prepare, play and download episodes | `src/features/podcasts/` | Reader, Account |
-| Words | The notebook, looking a word up, notes | `src/features/words/` | Account |
+| Reader | A text, and the sheet that opens when a word is tapped | `src/features/reader/` | Words, Sentences |
+| Podcasts | Find, prepare, play and download episodes | `src/features/podcasts/` | Reader, Sentences, Account |
+| Notebook | The tab with everything the user kept, in the sections Words and Sentences | `src/features/notebook/` | Words, Sentences |
+| Words | The saved words, looking a word up, notes | `src/features/words/` | Account |
+| Sentences | Marking a part of a text, its color and note, the saved sentences | `src/features/sentences/` | |
 | Sync | Keeps this device and the server the same | `src/features/sync/`, `src/data/sync/` | Account |
 
 Inside a feature: `components/` is what is on the screen, `hooks/` gets and saves data, `model/` has the rules. A test is next to the file it tests and ends in `.test.ts` or `.test.tsx`.

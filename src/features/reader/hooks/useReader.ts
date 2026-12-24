@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useData } from '@/data';
 import { useAsyncError } from '@/shared/lib/useAsyncError';
 
-import { parseText } from '../model';
+import { parseText, plainText } from '../model';
 import { useFontSize } from './useFontSize';
 
 interface Selection {
@@ -16,6 +16,7 @@ export function useReader(textId: string) {
   const { library, preferences } = useData();
   const item = library.find((candidate) => candidate.id === textId) ?? null;
   const paragraphs = useMemo(() => parseText(item?.body ?? ''), [item]);
+  const parts = useMemo(() => paragraphs.map(plainText), [paragraphs]);
   const size = useFontSize();
   const [selection, setSelection] = useState<Selection | null>(null);
   const fail = useAsyncError();
@@ -31,5 +32,5 @@ export function useReader(textId: string) {
   );
   const clearSelection = useCallback(() => setSelection(null), []);
 
-  return { item, paragraphs, ...size, selection, select, clearSelection };
+  return { item, paragraphs, parts, ...size, selection, select, clearSelection };
 }

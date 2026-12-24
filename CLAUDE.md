@@ -75,5 +75,8 @@ Expo's docs may be blocked in cloud sessions. The same pages are at `https://raw
 - **Podcast helper**: the owner's private Hugging Face Space that prepares episodes.
 - **Account**: the owner's email and password on Heft's server. There is only one. **Session**: being logged in on one device. **Stay signed in**: the session outlives closing Heft.
 - **Saved word**: a word the user kept, with its article, meaning, details and notes. Words from before the dictionary have the sentence they were tapped in instead of details.
+- **Notebook**: everything the user kept, in the sections **Words** and **Sentences**.
+- **Sentence**: a part of a text that the user marked and added to the notebook, as long as they like, with where it is from. Not to be confused with a sentence of a transcript.
+- **Mark**: a color at one place in one text. A sentence always has one. A word has one only where the user picked a color.
 - **Details**: what the dictionary says about a word. At most three meanings, each with what it needs (cases, prepositions, reflexive) and an easy **example** with its English.
 - **Notes**: what the user wrote about a saved word. Always shown apart from the details.

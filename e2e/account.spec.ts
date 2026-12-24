@@ -7,7 +7,7 @@ const intro = 'Log in to open your notebook.';
 
 test('without the box, a reload keeps the login and closing Heft ends it', async ({ page, context }) => {
   await fakeServer(page);
-  await page.goto(`${HOME}/words`);
+  await page.goto(`${HOME}/notebook`);
   await expect(page.getByText(intro)).toBeVisible();
   // Password managers look for these.
   await expect(page.locator('form input[autocomplete="username"]')).toBeVisible();

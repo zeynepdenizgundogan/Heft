@@ -1,6 +1,6 @@
 /** Every word the interface shows. Add a language by adding an object of the same shape. */
 export const strings = {
-  tabs: { today: 'Today', library: 'Library', words: 'Words' },
+  tabs: { today: 'Today', library: 'Library', notebook: 'Notebook' },
   common: { back: 'Back', close: 'Close', dismiss: 'Dismiss message' },
   account: {
     title: 'Heft',
@@ -75,7 +75,7 @@ export const strings = {
     source: (source: string) => `Source: ${source}`,
   },
   reader: {
-    hint: 'Tap a word to see what it means.',
+    hint: 'Tap a word to see what it means. Hold a finger on the text to mark a part of it.',
     smaller: 'Smaller text',
     larger: 'Larger text',
     missing: 'This text is not in your library',
@@ -171,6 +171,7 @@ export const strings = {
       'The episode is deleted from all your devices and from Heft’s server. Your saved words stay.',
   },
   words: {
+    title: 'Words',
     german: 'German',
     meaning: 'Meaning',
     empty: 'Your notebook is empty',

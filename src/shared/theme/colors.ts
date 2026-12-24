@@ -13,7 +13,14 @@ export interface Palette {
   centerLine: string;
   /** Ruled lines and thin borders. Decorative, never the only sign of anything. */
   rule: string;
+  /** Behind the word that is open. */
   highlight: string;
+  /** What the user marks in a text. */
+  yellow: string;
+  green: string;
+  blue: string;
+  red: string;
+  purple: string;
   backdrop: string;
   /** The closed notebook on the log-in page. */
   cover: string;
@@ -35,6 +42,11 @@ export const light: Palette = {
   centerLine: '#C0304A',
   rule: '#D3DCE6',
   highlight: '#E4F26B',
+  yellow: '#FFE58A',
+  green: '#BDEBC4',
+  blue: '#BFDDFF',
+  red: '#FFC9C9',
+  purple: '#E2CDFF',
   backdrop: 'rgba(23, 35, 63, 0.35)',
   cover: '#2447C5',
   spine: '#1D3AA3',
@@ -55,6 +67,11 @@ export const dark: Palette = {
   centerLine: '#FF8FA0',
   rule: '#2C374A',
   highlight: '#4A5414',
+  yellow: '#5C4A00',
+  green: '#1F5134',
+  blue: '#1F4477',
+  red: '#6E2A33',
+  purple: '#4B3578',
   backdrop: 'rgba(0, 0, 0, 0.55)',
   cover: '#1A2130',
   spine: '#0B0F17',

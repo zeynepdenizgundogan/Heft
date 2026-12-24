@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { Sentence } from '@/data';
 import { ParagraphView, type Paragraph } from '@/features/reader';
+import type { PartMark } from '@/features/sentences';
 import { strings } from '@/shared/strings';
 import { spacing, TOUCH_TARGET, useTheme } from '@/shared/theme';
 
@@ -15,6 +16,7 @@ interface SentenceRowProps {
   current: boolean;
   /** Null unless the tapped word is in this sentence. */
   selectedToken: number | null;
+  marks?: PartMark[];
   onPlayFrom: (seconds: number) => void;
   onSelect: (sentence: number, token: number) => void;
 }
@@ -27,6 +29,7 @@ export const SentenceRow = memo(function SentenceRow({
   fontSize,
   current,
   selectedToken,
+  marks,
   onPlayFrom,
   onSelect,
 }: SentenceRowProps) {
@@ -58,6 +61,7 @@ export const SentenceRow = memo(function SentenceRow({
           index={index}
           fontSize={fontSize}
           selectedToken={selectedToken}
+          marks={marks}
           onSelect={onSelect}
         />
       </View>

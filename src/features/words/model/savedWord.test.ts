@@ -58,4 +58,13 @@ describe('isSaved', () => {
     expect(isSaved(saved, { word: 'der Zug', meaning: 'train', notes: ' ' })).toBe(true);
     expect(isSaved(saved, { word: 'der Zug', meaning: 'train', notes: 'ab + dative' })).toBe(false);
   });
+
+  it('notices a new color in the text', () => {
+    const [start, end] = [{ part: 0, offset: 0 }, { part: 0, offset: 3 }];
+    const marks = [{ textId: 't', color: 'red' as const, start, end }];
+    const colored = [createSavedWord({ ...draft, marks }, 1000)];
+    expect(isSaved(colored, { word: 'der Zug', meaning: 'train', marks })).toBe(true);
+    expect(isSaved(colored, { word: 'der Zug', meaning: 'train' })).toBe(false);
+    expect(isSaved(saved, { word: 'der Zug', meaning: 'train', marks })).toBe(false);
+  });
 });

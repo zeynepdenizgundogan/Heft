@@ -53,6 +53,14 @@ export function parseText(body: string): Paragraph[] {
     .map((paragraph) => splitSentences(paragraph).flatMap(tokenize));
 }
 
+export const plainText = (paragraph: Paragraph): string => paragraph.map(({ text }) => text).join('');
+
+/** How many characters of the paragraph come before each token. */
+export function startsOf(paragraph: Paragraph): number[] {
+  let start = 0;
+  return paragraph.map(({ text }) => (start += text.length) - text.length);
+}
+
 /** The tokens of the sentence that contains the token at `index`, without spaces at the end. */
 export function sentenceAt(paragraph: Paragraph, index: number): Token[] {
   const sentence = paragraph[index]?.sentence;

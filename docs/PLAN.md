@@ -14,7 +14,7 @@ A phase starts only after the owner has approved the one before it. The app is f
    - **A tapped word** (done): looked up on Heft's server. Up to three meanings, each with its cases and prepositions, whether it is reflexive, and an easy sentence with its English.
      - The meaning that goes with a preposition of the sentence comes first. Either part of a separable verb shows the whole verb.
      - What the dictionary does not say is left out. "Open in PONS" and "My notes" are for that.
-     - The Words tab shows the same for a saved word, also without internet.
+     - The Words list shows the same for a saved word, also without internet.
    - Podcasts have their own section in the Library tab, with the episodes below the name of their podcast. Today shows "Continue listening".
    - Only chosen episodes are kept. Deleting one removes its audio and transcript, and saved words stay.
    - Add the site to the home screen of the iPhone and iPad, and open it without internet

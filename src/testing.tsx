@@ -29,7 +29,7 @@ import { SyncProvider } from '@/features/sync';
 
 import LibraryRoute from './app/(tabs)/library';
 import TodayRoute from './app/(tabs)/index';
-import WordsRoute from './app/(tabs)/words';
+import NotebookRoute from './app/(tabs)/notebook';
 import ListenRoute from './app/listen/[episodeId]';
 import EpisodesRoute from './app/podcasts/episodes';
 import PodcastsRoute from './app/podcasts';
@@ -188,7 +188,7 @@ export function renderApp(data: AppData, initialUrl: string) {
       ),
       index: TodayRoute,
       library: LibraryRoute,
-      words: WordsRoute,
+      notebook: NotebookRoute,
       'reader/[textId]': ReaderRoute,
       'podcasts/index': PodcastsRoute,
       'podcasts/episodes': EpisodesRoute,

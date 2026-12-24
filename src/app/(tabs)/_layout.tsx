@@ -11,7 +11,7 @@ const TAB_BAR_HEIGHT = 60;
 const TABS = [
   { name: 'index', title: strings.tabs.today, icon: 'sun' },
   { name: 'library', title: strings.tabs.library, icon: 'book-open' },
-  { name: 'words', title: strings.tabs.words, icon: 'columns' },
+  { name: 'notebook', title: strings.tabs.notebook, icon: 'columns' },
 ] as const;
 
 export default function TabsLayout() {

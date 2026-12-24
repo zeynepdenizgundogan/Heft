@@ -22,6 +22,9 @@ const TEXT_PAIRS: [keyof Palette, keyof Palette][] = [
   ),
   ['onPrimary', 'primary'],
   ['text', 'highlight'],
+  ...(['yellow', 'green', 'blue', 'red', 'purple'] as const).map(
+    (color): [keyof Palette, keyof Palette] => ['text', color],
+  ),
   ...(['text', 'textSecondary', 'primary', 'error'] as const).map(
     (color): [keyof Palette, keyof Palette] => [color, 'coverLabel'],
   ),
