@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
+export const YELLOW = 'rgb(255, 229, 138)';
 export const GREEN = 'rgb(189, 235, 196)';
 
 /** The middle of a word. Playwright's own `boundingBox` is wrong for text in columns that were scrolled. */

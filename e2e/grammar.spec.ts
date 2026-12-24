@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 
 import { HOME } from './address';
-import { mark } from './marking';
+import { mark, YELLOW } from './marking';
 import { fakeServer, goOffline, logIn, test } from './server';
 
 test('the grammar of a kept sentence is explained, also without internet', async ({ page }) => {
@@ -16,6 +16,8 @@ test('the grammar of a kept sentence is explained, also without internet', async
   // A new sentence is added first and explained later.
   await expect(page.getByRole('heading', { name: 'Grammar' })).toBeHidden();
   await page.getByRole('button', { name: 'Add to notebook' }).tap();
+  // It is stored when it has its color.
+  await expect(word('Montag')).toHaveCSS('background-color', YELLOW);
 
   await page.goto(`${HOME}/notebook?section=sentences`);
   const kept = page.getByRole('button', { name: /^Am Montag ist Jonas/ });
