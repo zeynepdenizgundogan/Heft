@@ -11,8 +11,12 @@ A phase starts only after the owner has approved the one before it. The app is f
    - A small play mark left of each sentence plays from there. Tapping a word pauses and opens the word sheet, and closing it goes on playing.
    - Five speeds, from 0.5× to 1.5×. An episode always opens at normal speed.
    - English meanings come from a free dictionary where it has the word
-   - Podcasts have their own section in the Library tab. Today shows "Continue listening".
-   - Only chosen episodes are kept. Deleting one removes its audio and transcript, and saved words stay with their sentence.
+   - **A tapped word** (done): looked up on Heft's server. Up to three meanings, each with its cases and prepositions, whether it is reflexive, and an easy sentence with its English.
+     - The meaning that goes with a preposition of the sentence comes first. Either part of a separable verb shows the whole verb.
+     - What the dictionary does not say is left out. "Open in PONS" and "My notes" are for that.
+     - The Words tab shows the same for a saved word, also without internet.
+   - Podcasts have their own section in the Library tab, with the episodes below the name of their podcast. Today shows "Continue listening".
+   - Only chosen episodes are kept. Deleting one removes its audio and transcript, and saved words stay.
    - Add the site to the home screen of the iPhone and iPad, and open it without internet
    - **Account** (done): Heft opens with a log-in page. Sign up works once, for the owner only.
      - The owner decides on that page whether to stay signed in. Without it, Heft asks again after it was closed.
@@ -31,7 +35,7 @@ A phase starts only after the owner has approved the one before it. The app is f
 
 Phases 4 to 6 are approved as an outline. They are discussed again after phases 2 and 3.
 
-Later: tapping words in PDFs (the owner's PDFs are probably scans and need a text layer first), an offline dictionary, a version to sell.
+Later: tapping words in PDFs (the owner's PDFs are probably scans and need a text layer first), a version to sell.
 
 Also later, a known risk that is accepted for now: podcasts that change their ads may shift the sentence times. The site puts ads at any place in some copies of an episode and not in others. Heft asks for several copies and plays one that is as long as the podcast says, so this happens only when none of them is.
 

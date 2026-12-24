@@ -26,6 +26,8 @@ test('an episode from another device plays from the internet, is read offline, a
   await fakeServer(tablet, undefined, storage, hum());
   await tablet.goto(`${HOME}/`);
   await logIn(tablet, { stay: true });
+  // Going to another page before the answer would stop the login.
+  await expect(tablet.getByRole('tab', { name: 'Library' })).toBeVisible();
   const open = async () => {
     await tablet.goto(`${HOME}/library`);
     await tablet.getByRole('button', { name: /^720: Anschluss finden/ }).tap();

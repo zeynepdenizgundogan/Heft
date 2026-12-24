@@ -11,11 +11,11 @@ import type {
 
 export const NEVER_SYNCED: Synced = { revision: 0, items: [], sending: [], positions: {} };
 
-/** The same word may be saved twice with different meanings, but not twice with the same one. */
+/** The same word may be saved twice with different meanings or notes, but not twice with the same. */
 const wordItem = (word: SavedWord): NewItem => ({
   kind: 'word',
   id: word.id,
-  same: `${word.word}\n${word.meaning}`,
+  same: [word.word, word.meaning, ...(word.notes ? [word.notes] : [])].join('\n'),
   value: word,
 });
 

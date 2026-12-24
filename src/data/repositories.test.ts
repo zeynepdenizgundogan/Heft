@@ -40,7 +40,14 @@ describe.each(implementations)('%s repositories', (_name, createDatabase) => {
 
   it('returns a word exactly as it was saved', async () => {
     await repositories.words.put(word('a', 1));
-    expect(await repositories.words.list()).toEqual([word('a', 1)]);
+    expect(await repositories.words.list()).toStrictEqual([word('a', 1)]);
+  });
+
+  it('keeps what the dictionary says, and the notes of the user', async () => {
+    const senses = [{ meaning: 'to think', grammar: ['an + accusative'], example: { german: 'Er denkt.', english: 'He thinks.' } }];
+    const full = { ...word('a', 1), details: { kind: 'verb', senses }, notes: 'nach + dative' };
+    await repositories.words.put(full);
+    expect(await repositories.words.list()).toStrictEqual([full]);
   });
 
   it('lists the newest first, and as many as asked for', async () => {

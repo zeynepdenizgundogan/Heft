@@ -14,7 +14,7 @@ test('a saved word survives a reload, and after logging in the app contacts only
   const errors: string[] = [];
   page.on('request', (request) => {
     const url = request.url();
-    const own = url.startsWith(`${ORIGIN}/`) || url === `${SERVER}/sync`;
+    const own = url.startsWith(`${ORIGIN}/`) || url === `${SERVER}/sync` || url === `${SERVER}/words`;
     if (!own && !/^(data|blob):/.test(url)) foreignRequests.push(url);
   });
   page.on('websocket', (socket) => foreignRequests.push(socket.url()));

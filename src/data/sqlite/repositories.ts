@@ -11,7 +11,7 @@ import {
 /** The part of expo-sqlite's database that we use. Tests pass Node's SQLite instead. */
 export interface SqlDatabase {
   execAsync(sql: string): Promise<void>;
-  runAsync(sql: string, params: (string | number)[]): Promise<unknown>;
+  runAsync(sql: string, params: (string | number | null)[]): Promise<unknown>;
   getAllAsync<T>(sql: string, params: (string | number)[]): Promise<T[]>;
 }
 
@@ -46,6 +46,8 @@ const MIGRATIONS = [
   `DELETE FROM preferences WHERE key = 'podcastHelper';`,
   `ALTER TABLE episodes ADD COLUMN listenedAt INTEGER NOT NULL DEFAULT 0;
    UPDATE episodes SET listenedAt = addedAt WHERE position > 0;`,
+  `ALTER TABLE words ADD COLUMN details TEXT;
+   ALTER TABLE words ADD COLUMN notes TEXT;`,
 ];
 
 async function migrate(db: SqlDatabase): Promise<void> {
@@ -65,15 +67,24 @@ async function migrate(db: SqlDatabase): Promise<void> {
 
 function wordRepository(db: SqlDatabase): WordRepository {
   return {
-    list: (limit = -1) =>
-      db.getAllAsync<SavedWord>('SELECT * FROM words ORDER BY createdAt DESC, id DESC LIMIT ?', [
-        limit,
-      ]),
+    async list(limit = -1) {
+      const rows = await db.getAllAsync<
+        Omit<SavedWord, 'details' | 'notes'> & { details: string | null; notes: string | null }
+      >('SELECT * FROM words ORDER BY createdAt DESC, id DESC LIMIT ?', [limit]);
+      return rows.map(({ details, notes, ...word }) => ({
+        ...word,
+        ...(details && { details: JSON.parse(details) }),
+        ...(notes && { notes }),
+      }));
+    },
     async put(word) {
       await db.runAsync(
-        `INSERT OR REPLACE INTO words (id, word, meaning, sentence, textId, createdAt)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-        [word.id, word.word, word.meaning, word.sentence, word.textId, word.createdAt],
+        `INSERT OR REPLACE INTO words (id, word, meaning, sentence, textId, createdAt, details, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          word.id, word.word, word.meaning, word.sentence, word.textId, word.createdAt,
+          word.details ? JSON.stringify(word.details) : null, word.notes ?? null,
+        ],
       );
     },
     async remove(id) {

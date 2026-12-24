@@ -1,6 +1,6 @@
 import { useData, type Podcast } from '@/data';
 
-import { useServerCall } from './useServerCall';
+import { useServerCall } from '@/features/account';
 
 /** Finds podcasts by name. */
 export function usePodcastSearch() {

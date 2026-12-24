@@ -1,5 +1,6 @@
 import type { Session } from '../types';
 import { createAsk, SERVER } from './ask';
+import { createOnlineDictionary } from './onlineDictionary';
 import { createPodcastAudio } from './podcastAudio';
 import { createSharedNotebook } from './sharedNotebook';
 
@@ -33,6 +34,13 @@ it('sends a transcript, and gets it back', async () => {
   ]);
   expect(await notebook.transcript(SESSION, 'e')).toEqual(transcript);
   await expect(notebook.transcript(SESSION, 'x')).rejects.toMatchObject({ problem: 'gone' });
+});
+
+it('looks up words', async () => {
+  const entries = { an: [{ kind: 'preposition', senses: [{ meaning: 'on' }] }] };
+  const { ask, requests } = serve({ '/words': entries });
+  expect(await createOnlineDictionary(ask).lookUp(SESSION, ['an', 'x'])).toEqual(entries);
+  expect(requests).toEqual([{ path: '/words', body: { words: ['an', 'x'] }, token: 'Bearer secret' }]);
 });
 
 it('asks for a link to the audio of an episode, and downloads from there without the token', async () => {

@@ -1,6 +1,7 @@
 /** Heft's server: the owner's account, their words and episodes, and the way to the podcast helper. */
 import type { Credentials, SignIn } from './account';
 import { handleAudio, handleAudioLink } from './audio';
+import { handleWords } from './dictionary';
 import type { Env } from './env';
 import { handleSync, handleTranscript } from './library';
 import { askPodcastHelper } from './podcastHelper';
@@ -57,6 +58,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   }
   if (request.method === 'POST' && pathname === '/audio') return handleAudioLink(request, env);
   if (request.method === 'POST' && pathname === '/sync') return handleSync(request, env);
+  if (request.method === 'POST' && pathname === '/words') return handleWords(request, env);
   if (pathname.startsWith('/episodes/')) return handleTranscript(pathname, request, env);
   return refuse(404, 'unknown');
 }

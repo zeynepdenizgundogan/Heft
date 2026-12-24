@@ -5,6 +5,7 @@ import { useAsyncError } from '@/shared/lib/useAsyncError';
 import type { AppData } from './DataProvider';
 import { createAccount } from './heftServer/account';
 import { createAsk } from './heftServer/ask';
+import { createOnlineDictionary } from './heftServer/onlineDictionary';
 import { createPodcastAudio } from './heftServer/podcastAudio';
 import { createPodcastHelper } from './heftServer/podcastHelper';
 import { createSessionStore } from './heftServer/sessionStore';
@@ -31,6 +32,7 @@ export function useOpenData(library: ContentItem[]): AppData | null {
           sessions: createSessionStore(repositories.preferences),
           podcastHelper: createPodcastHelper(ask),
           podcastAudio: createPodcastAudio(ask),
+          dictionary: createOnlineDictionary(ask),
           notebook,
           announcer,
           // It gets the silent repositories, and tells once at the end.

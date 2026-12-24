@@ -2,7 +2,7 @@ import { useCallback, useEffect } from 'react';
 
 import { useData, type ListedEpisode } from '@/data';
 
-import { useServerCall } from './useServerCall';
+import { useServerCall } from '@/features/account';
 
 /** Gets the transcript of an episode from Heft's server, when it was opened before the sync did. */
 export function useBringTranscript(episode: ListedEpisode, onReady: () => void) {

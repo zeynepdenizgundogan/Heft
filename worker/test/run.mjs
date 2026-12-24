@@ -1,4 +1,6 @@
 /** Runs the server on this computer, with an answer of our own for every request it sends out. */
+import { readFile } from 'node:fs/promises';
+
 import { build } from 'esbuild';
 import { convertV4MiniflareOptions, Miniflare } from 'miniflare';
 
@@ -9,6 +11,12 @@ const { outputFiles } = await build({
   external: ['cloudflare:workers'],
   write: false,
 });
+
+/** Cloudflare serves the files of the dictionary. */
+async function dictionary(request) {
+  const file = new URL(`../dictionary${new URL(request.url).pathname}`, import.meta.url);
+  return new Response(await readFile(file));
+}
 
 export const ORIGIN = 'https://app.example';
 
@@ -25,6 +33,7 @@ export function startServer({ secrets, outside, persist, script = outputFiles[0]
       EPISODE_FILES: { className: 'EpisodeFiles', useSQLite: true },
     },
     bindings: { ORIGINS: ORIGIN, ...secrets },
+    serviceBindings: { DICTIONARY: dictionary },
     outboundService: outside,
   }));
   async function send(method, path, { token, body, ip = '1.1.1.1', headers: more } = {}) {

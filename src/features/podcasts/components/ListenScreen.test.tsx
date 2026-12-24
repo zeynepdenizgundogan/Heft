@@ -95,7 +95,7 @@ it('changes the speed, and goes on where it was', async () => {
   expect(screen.getByRole('radio', { name: '0.75×' })).toBeChecked();
 });
 
-it('pauses for a word, saves it with its sentence, and goes on', async () => {
+it('pauses for a word, saves it, and goes on', async () => {
   const stored = data();
   await renderApp(stored, '/listen/ep');
   await press(listen.play);
@@ -105,7 +105,7 @@ it('pauses for a word, saves it with its sentence, and goes on', async () => {
   await press(strings.reader.save);
   await screen.findByRole('button', { name: strings.reader.saved });
   expect(await stored.words.list()).toMatchObject([
-    { word: 'der Bahnhof', sentence: 'Manuel wartet am Bahnhof.', textId: 'ep' },
+    { word: 'der Bahnhof', meaning: 'train station', textId: 'ep' },
   ]);
   await press(strings.common.close);
   expect(sound.now().playing).toBe(true);

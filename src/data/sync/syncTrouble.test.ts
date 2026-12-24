@@ -80,6 +80,15 @@ it('a word whose request got lost is sent again', async () => {
   expect(await tablet.words.list()).toEqual([word('a')]);
 });
 
+it('keeps the notes of both devices, when the same word was saved twice', async () => {
+  await phone.words.put({ ...word('a'), word: 'fragen' });
+  await tablet.words.put({ ...word('b'), word: 'fragen', notes: 'nach + dative' });
+  await phone.sync();
+  await tablet.sync();
+  await phone.sync();
+  expect((await phone.words.list()).map(({ notes }) => notes)).toContain('nach + dative');
+});
+
 it('an episode prepared on two devices keeps its audio and the latest place on both', async () => {
   await phone.episodes.add(episode('phone'), transcript);
   await phone.episodes.setPosition('phone', 10, 100);

@@ -4,11 +4,37 @@ export interface SavedWord {
   /** What the user studies, with the article for nouns: "der Bahnhof", "gehen". */
   word: string;
   meaning: string;
-  /** The sentence the word was tapped in. */
+  /** The sentence the word was tapped in. Empty for newer words: their `details` have sentences. */
   sentence: string;
   textId: string;
   /** Milliseconds since 1970. */
   createdAt: number;
+  /** What the dictionary says. Missing when the word was saved without internet. */
+  details?: WordDetails;
+  /** What the user wrote about it. */
+  notes?: string;
+}
+
+/** One meaning of a word, from the dictionary. */
+export interface WordSense {
+  meaning: string;
+  /** What it needs, such as "reflexive", "dative" and "auf + accusative". Missing if not known. */
+  grammar?: string[];
+  example?: { german: string; english: string };
+}
+
+/** `kind` is the part of speech, such as "verb". */
+export interface DictionaryEntry {
+  kind: string;
+  senses: WordSense[];
+}
+
+/** Base forms, such as "anrufen" and "Bahnhof". */
+export type Dictionary = Record<string, DictionaryEntry[]>;
+
+export interface WordDetails extends DictionaryEntry {
+  /** For a preposition, the word that needs it in the sentence: "denken an + accusative". */
+  usedWith?: string;
 }
 
 /** `personal` content must never go into a store build. */

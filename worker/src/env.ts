@@ -6,6 +6,8 @@ export interface Env {
   ACCOUNT: DurableObjectNamespace<Account>;
   NOTEBOOK: DurableObjectNamespace<Notebook>;
   EPISODE_FILES: DurableObjectNamespace<EpisodeFiles>;
+  /** The files in `worker/dictionary/`. */
+  DICTIONARY: Fetcher;
   ORIGINS: string;
   /** Secrets. Missing until they are typed into Cloudflare's dashboard. */
   OWNER_EMAIL?: string;

@@ -83,10 +83,30 @@ export const strings = {
     wordLabel: 'Word',
     meaningLabel: 'Meaning',
     noMeaning: 'No meaning found. Write your own.',
-    sentenceLabel: 'From the sentence',
     save: 'Save',
     saved: 'Saved',
     saveFailed: 'The word could not be saved. Try again.',
+  },
+  word: {
+    busy: 'Looking it up…',
+    needsInternet: 'You need internet for more.',
+    noAnswer: 'The dictionary did not answer. Try again later.',
+    usedHere: 'Used in this sentence',
+    usedWith: (rule: string) => `As in: ${rule}`,
+    /** How to show what a meaning needs. Others, such as "auf + accusative", stay as they are. */
+    rules: {
+      reflexive: 'reflexive (sich)',
+      'reflexive (dative)': 'reflexive (sich, dative)',
+      accusative: '+ accusative',
+      dative: '+ dative',
+      genitive: '+ genitive',
+    } as Record<string, string>,
+    openInPons: 'Open in PONS',
+    credit: 'From Wiktionary (CC BY-SA 4.0) and Tatoeba (CC BY 2.0)',
+    notes: 'My notes',
+    notesExample: 'For example: nach + dative',
+    saveNotes: 'Save notes',
+    notesSaved: 'Notes saved',
   },
   podcasts: {
     name: 'Podcast name',
@@ -148,7 +168,7 @@ export const strings = {
     removeDownloadHint: 'The audio is removed from this device. You can still listen with internet.',
     deleteEverywhere: 'Delete everywhere',
     deleteEverywhereHint:
-      'The episode is deleted from all your devices and from Heft’s server. Your saved words stay, with their sentences.',
+      'The episode is deleted from all your devices and from Heft’s server. Your saved words stay.',
   },
   words: {
     german: 'German',
