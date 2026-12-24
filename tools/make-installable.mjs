@@ -1,6 +1,6 @@
 // Adds to dist/ what a phone needs to install the app and open it without internet.
 import { createHash } from 'node:crypto';
-import { copyFile, readdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 
 const DIST = 'dist';
@@ -33,6 +33,19 @@ const head = `
 await writeFile(join(DIST, 'manifest.webmanifest'), JSON.stringify(manifest));
 await copyFile('assets/icon.png', join(DIST, 'icon.png'));
 await writeFile(join(DIST, 'index.html'), index.replace('</head>', head.trimStart()));
+
+// What pdf.js loads by itself while it shows a book: its worker, old picture formats and fonts.
+const PDFJS = 'node_modules/pdfjs-dist';
+await mkdir(join(DIST, 'pdfjs'), { recursive: true });
+// Named .js, because not every server knows that .mjs is a script.
+await copyFile(join(PDFJS, 'legacy/build/pdf.worker.min.mjs'), join(DIST, 'pdfjs/pdf.worker.js'));
+await copyFile(join(PDFJS, 'LICENSE'), join(DIST, 'pdfjs/LICENSE'));
+await cp(join(PDFJS, 'standard_fonts'), join(DIST, 'pdfjs/standard_fonts'), { recursive: true });
+await cp(join(PDFJS, 'wasm'), join(DIST, 'pdfjs/wasm'), {
+  recursive: true,
+  // Heft never runs the scripts of a PDF.
+  filter: (file) => !file.toLowerCase().includes('quickjs'),
+});
 
 const entries = await readdir(DIST, { recursive: true, withFileTypes: true });
 const others = entries

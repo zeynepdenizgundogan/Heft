@@ -4,6 +4,8 @@ import type { Announcer } from './sync/announce';
 import type { Sync } from './sync/sync';
 import type {
   Account,
+  Bookshelf,
+  BookStore,
   ContentItem,
   OnlineDictionary,
   PodcastAudio,
@@ -21,6 +23,9 @@ export interface AppData extends Repositories {
   podcastAudio: PodcastAudio;
   dictionary: OnlineDictionary;
   notebook: SharedNotebook;
+  /** Null on phones, where Heft has no books. */
+  books: BookStore | null;
+  bookshelf: Bookshelf;
   /** Tells when words or episodes change. */
   announcer: Announcer;
   sync: Sync;

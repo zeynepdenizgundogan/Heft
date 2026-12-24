@@ -3,8 +3,10 @@ import { useEffect, useState } from 'react';
 import { useAsyncError } from '@/shared/lib/useAsyncError';
 
 import type { AppData } from './DataProvider';
+import { openBooks } from './books/openBooks';
 import { createAccount } from './heftServer/account';
 import { createAsk } from './heftServer/ask';
+import { createBookshelf } from './heftServer/bookshelf';
 import { createOnlineDictionary } from './heftServer/onlineDictionary';
 import { createPodcastAudio } from './heftServer/podcastAudio';
 import { createPodcastHelper } from './heftServer/podcastHelper';
@@ -34,6 +36,8 @@ export function useOpenData(library: ContentItem[]): AppData | null {
           podcastAudio: createPodcastAudio(ask),
           dictionary: createOnlineDictionary(ask),
           notebook,
+          books: openBooks(),
+          bookshelf: createBookshelf(ask),
           announcer,
           // It gets the silent repositories, and tells once at the end.
           sync: createSync(repositories, notebook),

@@ -8,6 +8,8 @@ interface Question {
   token?: string;
   /** Sends this as JSON in a POST request. */
   post?: object;
+  /** Sends this as it is, in a POST request. */
+  send?: ArrayBuffer;
   as?: 'json' | 'text' | 'arrayBuffer';
   signal?: AbortSignal;
 }
@@ -16,15 +18,16 @@ export type Ask = <T>(path: string, question?: Question) => Promise<T>;
 
 /** Talks to Heft's own server (see `worker/`). The one place in the app that uses the network. */
 export function createAsk(request = fetch): Ask {
-  return async (path, { token, post, as = 'json', signal } = {}) => {
+  return async (path, { token, post, send, as = 'json', signal } = {}) => {
     const headers: Record<string, string> = {};
     if (token) headers.Authorization = `Bearer ${token}`;
     if (post) headers['Content-Type'] = 'application/json';
+    if (send) headers['Content-Type'] = 'application/octet-stream';
     try {
       const response = await request(SERVER + path, {
-        method: post ? 'POST' : 'GET',
+        method: post || send ? 'POST' : 'GET',
         headers,
-        body: post && JSON.stringify(post),
+        body: send ?? (post && JSON.stringify(post)),
         signal,
       });
       if (!response.ok) throw new ServerError(await problemIn(response));

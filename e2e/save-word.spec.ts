@@ -14,7 +14,7 @@ test('a saved word survives a reload, and after logging in the app contacts only
   const errors: string[] = [];
   page.on('request', (request) => {
     const url = request.url();
-    const own = url.startsWith(`${ORIGIN}/`) || url === `${SERVER}/sync` || url === `${SERVER}/words`;
+    const own = url.startsWith(`${ORIGIN}/`) || url === `${SERVER}/sync` || url === `${SERVER}/books` || url === `${SERVER}/words`;
     if (!own && !/^(data|blob):/.test(url)) foreignRequests.push(url);
   });
   page.on('websocket', (socket) => foreignRequests.push(socket.url()));
@@ -55,5 +55,5 @@ test('opening the address of a text asks to log in, then opens that text', async
   await logIn(page);
   await expect(page.getByText('Tap a word to see what it means.')).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).tap();
-  await expect(page.getByRole('button', { name: 'Add file' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add a book' })).toBeVisible();
 });

@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
 import { SectionList, StyleSheet, View } from 'react-native';
 
+import { BookSection } from '@/features/books';
 import { DownloadableEpisode, groupByPodcast, useEpisodes } from '@/features/podcasts';
 import { ServerFull } from '@/features/sync';
 import { strings } from '@/shared/strings';
 import { spacing } from '@/shared/theme';
-import { AppText, Button, EmptyState, Screen, Snackbar } from '@/shared/ui';
+import { AppText, Button, EmptyState, Screen } from '@/shared/ui';
 
 import { useLibrary } from '../hooks/useLibrary';
 import { TextCard } from './TextCard';
@@ -15,7 +15,6 @@ export function LibraryScreen() {
   const router = useRouter();
   const texts = useLibrary();
   const episodes = useEpisodes();
-  const [noticeVisible, setNoticeVisible] = useState(false);
   return (
     <Screen title={strings.tabs.library}>
       <SectionList
@@ -40,11 +39,7 @@ export function LibraryScreen() {
             {texts.map(({ item, wordCount }) => (
               <TextCard key={item.id} item={item} wordCount={wordCount} />
             ))}
-            <Button
-              kind="quiet"
-              label={strings.library.addFile}
-              onPress={() => setNoticeVisible(true)}
-            />
+            <BookSection />
             <AppText variant="heading" accessibilityRole="header" style={styles.podcasts}>
               {strings.library.podcasts}
             </AppText>
@@ -64,12 +59,6 @@ export function LibraryScreen() {
           />
         }
       />
-      {noticeVisible && (
-        <Snackbar
-          message={strings.library.addFileLater}
-          onDismiss={() => setNoticeVisible(false)}
-        />
-      )}
     </Screen>
   );
 }
