@@ -64,7 +64,9 @@ export interface Episode {
 }
 
 export interface ListedEpisode extends Episode {
-  /** Whether its audio and transcript are here. If not, Heft's server has them. */
+  /** Whether its transcript is here. If not, Heft's server has it. */
+  hasTranscript: boolean;
+  /** Whether its audio is here. If not, it plays from the internet. */
   onDevice: boolean;
 }
 
@@ -126,19 +128,20 @@ export interface EpisodeAudio {
 export interface EpisodeRepository {
   /** Newest first. */
   list(): Promise<ListedEpisode[]>;
-  /** Lists an episode whose files are still on Heft's server, unless it is already listed. */
+  /** Lists an episode whose transcript is still on Heft's server, unless it is already listed. */
   put(episode: Episode): Promise<void>;
-  /** Keeps the episode, its transcript and its audio, or nothing at all. */
-  add(episode: Episode, transcript: Transcript, audio: ArrayBuffer): Promise<void>;
-  /** Gives a listed episode its files. Does nothing when it was deleted meanwhile. */
-  addFiles(id: string, transcript: Transcript, audio: ArrayBuffer): Promise<void>;
+  /** Keeps the episode and its transcript, or nothing at all. */
+  add(episode: Episode, transcript: Transcript): Promise<void>;
+  /** These two do nothing when the episode was deleted meanwhile. */
+  addTranscript(id: string, transcript: Transcript): Promise<void>;
+  addAudio(id: string, audio: ArrayBuffer): Promise<void>;
   transcript(id: string): Promise<Transcript | null>;
   audio(id: string): Promise<ArrayBuffer | null>;
   openAudio(id: string): Promise<EpisodeAudio | null>;
   /** `at` is the time of listening. An older place than the one we know is ignored. */
   setPosition(id: string, seconds: number, at: number): Promise<void>;
-  /** Makes room on this device. The episode stays in the list. */
-  removeFiles(id: string): Promise<void>;
+  /** Makes room on this device. The episode and its transcript stay. */
+  removeAudio(id: string): Promise<void>;
   remove(id: string): Promise<void>;
 }
 

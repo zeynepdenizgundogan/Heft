@@ -20,7 +20,11 @@ const wordItem = (word: SavedWord): NewItem => ({
 });
 
 /** Where the user stopped changes all the time, so it travels on its own. */
-export const episodeItem = ({ onDevice: _, ...episode }: ListedEpisode): NewItem => ({
+export const episodeItem = ({
+  hasTranscript: _,
+  onDevice: __,
+  ...episode
+}: ListedEpisode): NewItem => ({
   kind: 'episode',
   id: episode.id,
   same: `${episode.feed}\n${episode.feedId}`,
@@ -33,7 +37,7 @@ export const positionOf = ({ id, position, listenedAt }: Episode): SharedPositio
   at: listenedAt,
 });
 
-/** What happened on this device since the last sync. `uploads` are new episodes with their files. */
+/** What happened on this device since the last sync. `uploads` are new episodes with a transcript. */
 export function findChanges(
   synced: Synced,
   words: SavedWord[],
@@ -50,7 +54,7 @@ export function findChanges(
         .filter(({ id, listenedAt }) => shared.has(id) && listenedAt > (synced.positions[id] ?? 0))
         .map(positionOf),
     },
-    uploads: episodes.filter(({ id, onDevice }) => onDevice && !shared.has(id)),
+    uploads: episodes.filter(({ id, hasTranscript }) => hasTranscript && !shared.has(id)),
   };
 }
 

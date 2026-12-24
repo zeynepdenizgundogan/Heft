@@ -114,17 +114,25 @@ const listenedAt = ({ listenedAt, position, addedAt }: Partial<Episode>) =>
   listenedAt ?? (position ? (addedAt ?? 0) : 0);
 
 function episodeRepository({ read, write }: Stores): EpisodeRepository {
-  const files: StoreName[] = ['transcripts', 'audio'];
-  const everything: StoreName[] = ['episodes', ...files];
+  const everything: StoreName[] = ['episodes', 'transcripts', 'audio'];
+  /** Leaves nothing behind for an episode that was deleted meanwhile. */
+  const addFile = (name: 'transcripts' | 'audio', id: string, file: Transcript | ArrayBuffer) =>
+    write(['episodes', name], (store) => {
+      const request = store('episodes').getKey(id);
+      request.onsuccess = () => {
+        if (request.result !== undefined) store(name).put(file, id);
+      };
+    });
   const audio = async (id: string) =>
     (await read(['audio'], (store) =>
       result<ArrayBuffer | undefined>(store('audio').get(id)),
     )) ?? null;
   return {
     async list() {
-      const [episodes, withAudio] = await read(['episodes', 'audio'], (store) =>
+      const [episodes, withTranscript, withAudio] = await read(everything, (store) =>
         Promise.all([
           result<Episode[]>(store('episodes').getAll()),
+          result(store('transcripts').getAllKeys()),
           result(store('audio').getAllKeys()),
         ]),
       );
@@ -132,6 +140,7 @@ function episodeRepository({ read, write }: Stores): EpisodeRepository {
         .map((episode) => ({
           ...episode,
           listenedAt: listenedAt(episode),
+          hasTranscript: withTranscript.includes(episode.id),
           onDevice: withAudio.includes(episode.id),
         }))
         .sort((a, b) => b.addedAt - a.addedAt);
@@ -143,21 +152,13 @@ function episodeRepository({ read, write }: Stores): EpisodeRepository {
           if (request.result === undefined) store('episodes').put(episode);
         };
       }),
-    add: (episode, transcript, audio) =>
-      write(everything, (store) => {
+    add: (episode, transcript) =>
+      write(['episodes', 'transcripts'], (store) => {
         store('episodes').put(episode);
         store('transcripts').put(transcript, episode.id);
-        store('audio').put(audio, episode.id);
       }),
-    addFiles: (id, transcript, audio) =>
-      write(everything, (store) => {
-        const request = store('episodes').getKey(id);
-        request.onsuccess = () => {
-          if (request.result === undefined) return;
-          store('transcripts').put(transcript, id);
-          store('audio').put(audio, id);
-        };
-      }),
+    addTranscript: (id, transcript) => addFile('transcripts', id, transcript),
+    addAudio: (id, audio) => addFile('audio', id, audio),
     async transcript(id) {
       const found = await read(['transcripts'], (store) =>
         result<Transcript | undefined>(store('transcripts').get(id)),
@@ -180,7 +181,7 @@ function episodeRepository({ read, write }: Stores): EpisodeRepository {
           store('episodes').put({ ...episode, position, listenedAt: at });
         };
       }),
-    removeFiles: (id) => write(files, (store) => files.forEach((name) => store(name).delete(id))),
+    removeAudio: (id) => write(['audio'], (store) => store('audio').delete(id)),
     remove: (id) => write(everything, (store) => everything.forEach((name) => store(name).delete(id))),
   };
 }

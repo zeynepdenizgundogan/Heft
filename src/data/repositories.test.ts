@@ -1,9 +1,6 @@
 /** One suite, two implementations: SQLite (phones) and IndexedDB (web). */
-import 'fake-indexeddb/auto';
-import { DatabaseSync } from 'node:sqlite';
-
 import { openIndexedDbRepositories } from './indexeddb/repositories';
-import { openSqliteRepositories, type AudioFiles, type SqlDatabase } from './sqlite/repositories';
+import { implementations } from './storageForTests';
 import {
   DEFAULT_PREFERENCES,
   type Episode,
@@ -11,57 +8,6 @@ import {
   type SavedWord,
   type Transcript,
 } from './types';
-
-function nodeSqlite(db: DatabaseSync): SqlDatabase {
-  return {
-    execAsync: async (sql) => db.exec(sql),
-    runAsync: async (sql, params) => db.prepare(sql).run(...params),
-    getAllAsync: async <T>(sql: string, params: (string | number)[]) =>
-      db.prepare(sql).all(...params) as T[],
-  };
-}
-
-/** Files in memory. A file's address is its content, so tests can read it back. */
-function memoryFiles(): AudioFiles {
-  const files = new Map<string, ArrayBuffer>();
-  return {
-    write: async (id, audio) => void files.set(id, audio),
-    read: async (id) => files.get(id) ?? null,
-    uri: (id) => (files.has(id) ? address(files.get(id)!) : null),
-    remove: async (id) => void files.delete(id),
-  };
-}
-const address = (audio: ArrayBuffer) => `memory:${new Uint8Array(audio).join()}`;
-
-const revoked: string[] = [];
-beforeAll(() => {
-  // Node's own object URLs can't be read back.
-  URL.createObjectURL = (blob) => address((blob as unknown as { parts: ArrayBuffer[] }).parts[0]!);
-  URL.revokeObjectURL = (uri) => void revoked.push(uri);
-  globalThis.Blob = class {
-    constructor(readonly parts: ArrayBuffer[]) {}
-  } as unknown as typeof Blob;
-});
-
-let databaseCount = 0;
-/** Each call returns a function that opens the same, initially empty database. */
-const implementations: [string, () => () => Promise<Repositories>][] = [
-  [
-    'SQLite',
-    () => {
-      const db = nodeSqlite(new DatabaseSync(':memory:'));
-      const files = memoryFiles();
-      return () => openSqliteRepositories(db, files);
-    },
-  ],
-  [
-    'IndexedDB',
-    () => {
-      const name = `test-${databaseCount++}`;
-      return () => openIndexedDbRepositories(name);
-    },
-  ],
-];
 
 const word = (id: string, createdAt: number): SavedWord => ({
   id, createdAt, word: `die Übung ${id}`, meaning: 'alıştırma, ığşİ', sentence: "It's „ß“; --", textId: 'text',
@@ -138,19 +84,30 @@ describe.each(implementations)('%s repositories', (_name, createDatabase) => {
     });
   });
 
-  it('keeps an episode with its transcript and audio', async () => {
-    await repositories.episodes.add(episode('a', 1), transcript, audio);
-    expect(await repositories.episodes.list()).toEqual([{ ...episode('a', 1), onDevice: true }]);
-    expect(new Uint8Array((await repositories.episodes.audio('a'))!)).toEqual(new Uint8Array(audio));
-    expect(await repositories.episodes.transcript('a')).toEqual(transcript);
-    const opened = await repositories.episodes.openAudio('a');
+  it('keeps an episode with its transcript, and its audio only when that is added', async () => {
+    const { episodes } = repositories;
+    await episodes.add(episode('a', 1), transcript);
+    expect(await episodes.list()).toEqual([
+      { ...episode('a', 1), hasTranscript: true, onDevice: false },
+    ]);
+    expect(await episodes.transcript('a')).toEqual(transcript);
+    expect([await episodes.audio('a'), await episodes.openAudio('a')]).toEqual([null, null]);
+
+    await episodes.addAudio('a', audio);
+    expect(await episodes.list()).toMatchObject([{ hasTranscript: true, onDevice: true }]);
+    expect(new Uint8Array((await episodes.audio('a'))!)).toEqual(new Uint8Array(audio));
+    const opened = await episodes.openAudio('a');
     expect(opened?.uri).toBe('memory:1,2,3');
     opened?.close();
+
+    await episodes.removeAudio('a');
+    expect(await episodes.list()).toMatchObject([{ hasTranscript: true, onDevice: false }]);
+    expect(await episodes.openAudio('a')).toBeNull();
   });
 
   it('lists the episode added last first, and remembers where listening stopped', async () => {
-    await repositories.episodes.add(episode('a', 1), transcript, audio);
-    await repositories.episodes.add(episode('b', 2), transcript, audio);
+    await repositories.episodes.add(episode('a', 1), transcript);
+    await repositories.episodes.add(episode('b', 2), transcript);
     await repositories.episodes.setPosition('a', 61.5, 20);
     await repositories.episodes.setPosition('a', 5, 10);
     await repositories.episodes.setPosition('gone', 5, 20);
@@ -161,27 +118,34 @@ describe.each(implementations)('%s repositories', (_name, createDatabase) => {
     ]);
   });
 
-  it('lists an episode without its files, before they arrive and after they are removed', async () => {
+  it('lists an episode before its transcript arrives', async () => {
     const { episodes } = repositories;
-    const away = [{ ...episode('a', 1), onDevice: false }];
     await episodes.put(episode('a', 1));
-    expect(await episodes.list()).toEqual(away);
-    expect([await episodes.transcript('a'), await episodes.audio('a')]).toEqual([null, null]);
+    expect(await episodes.list()).toEqual([
+      { ...episode('a', 1), hasTranscript: false, onDevice: false },
+    ]);
+    expect(await episodes.transcript('a')).toBeNull();
 
     await episodes.setPosition('a', 9, 20);
-    await episodes.addFiles('a', transcript, audio);
-    expect(await episodes.list()).toMatchObject([{ position: 9, listenedAt: 20, onDevice: true }]);
-    await episodes.addFiles('gone', transcript, audio);
-    expect(await episodes.list()).toHaveLength(1);
+    await episodes.addTranscript('a', transcript);
     await episodes.put(episode('a', 1));
+    expect(await episodes.list()).toMatchObject([
+      { position: 9, listenedAt: 20, hasTranscript: true },
+    ]);
     expect(await episodes.transcript('a')).toEqual(transcript);
-    await episodes.removeFiles('a');
-    expect(await episodes.list()).toMatchObject([{ id: 'a', onDevice: false }]);
-    expect([await episodes.transcript('a'), await episodes.openAudio('a')]).toEqual([null, null]);
+  });
+
+  it('keeps nothing of an episode that was deleted meanwhile', async () => {
+    const { episodes } = repositories;
+    await episodes.addTranscript('gone', transcript);
+    await episodes.addAudio('gone', audio);
+    expect(await episodes.list()).toEqual([]);
+    expect([await episodes.transcript('gone'), await episodes.audio('gone')]).toEqual([null, null]);
   });
 
   it('removes an episode with its transcript and audio, but not the words saved from it', async () => {
-    await repositories.episodes.add(episode('a', 1), transcript, audio);
+    await repositories.episodes.add(episode('a', 1), transcript);
+    await repositories.episodes.addAudio('a', audio);
     await repositories.words.put({ ...word('w', 1), textId: 'a' });
     await repositories.episodes.remove('a');
     expect(await repositories.episodes.list()).toEqual([]);

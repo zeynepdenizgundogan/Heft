@@ -1,8 +1,8 @@
 import type { Repositories } from '../types';
 
 /**
- * When two devices prepared the same episode, the server keeps only the first. This gives our files
- * and our place to that one. Resolves to false when `id` has no twin among the `shared` episodes.
+ * When two devices prepared the same episode, the server keeps only the first. This gives what we
+ * have and our place to that one. Resolves to false when `id` has no twin among the `shared` episodes.
  */
 export async function moveToTwin(
   { episodes, preferences }: Repositories,
@@ -22,7 +22,8 @@ export async function moveToTwin(
 
   const transcript = await episodes.transcript(id);
   const audio = await episodes.audio(id);
-  if (!twin.onDevice && transcript && audio) await episodes.addFiles(twin.id, transcript, audio);
+  if (!twin.hasTranscript && transcript) await episodes.addTranscript(twin.id, transcript);
+  if (!twin.onDevice && audio) await episodes.addAudio(twin.id, audio);
   if (own.listenedAt) await episodes.setPosition(twin.id, own.position, own.listenedAt);
   const { lastEpisodeId } = await preferences.load();
   if (lastEpisodeId === id) await preferences.set('lastEpisodeId', twin.id);

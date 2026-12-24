@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useAnnouncement } from '@/shared/lib/useAnnouncement';
 import { strings } from '@/shared/strings';
 import { spacing, useTheme } from '@/shared/theme';
 import { AppText, Button } from '@/shared/ui';
@@ -14,15 +15,19 @@ const BACK_SECONDS = 10;
 
 interface PlayerBarProps {
   playback: ReturnType<typeof usePlayback>;
+  /** Why there is no sound to play. */
+  problem: string | null;
   /** Shown while the page does not follow the sound. */
   onBackToCurrent: (() => void) | null;
 }
 
-export function PlayerBar({ playback, onBackToCurrent }: PlayerBarProps) {
+export function PlayerBar({ playback, problem, onBackToCurrent }: PlayerBarProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { playing, time, duration, failed, speed } = playback;
+  const { playing, time, duration, waiting, failed, speed } = playback;
   const [choosing, setChoosing] = useState(false);
+  const trouble = problem ?? (failed ? strings.listen.playFailed : null);
+  useAnnouncement(trouble);
   return (
     <View
       style={[
@@ -33,9 +38,14 @@ export function PlayerBar({ playback, onBackToCurrent }: PlayerBarProps) {
           paddingBottom: spacing.s + insets.bottom,
         },
       ]}>
-      {failed && (
+      {trouble && (
         <AppText color="error" accessibilityLiveRegion="assertive">
-          {strings.listen.playFailed}
+          {trouble}
+        </AppText>
+      )}
+      {waiting && !trouble && (
+        <AppText color="textSecondary" accessibilityLiveRegion="polite">
+          {strings.podcasts.busy}
         </AppText>
       )}
       {onBackToCurrent && (
@@ -78,7 +88,12 @@ export function PlayerBar({ playback, onBackToCurrent }: PlayerBarProps) {
 }
 
 const styles = StyleSheet.create({
-  bar: { borderTopWidth: 1, paddingHorizontal: spacing.l, paddingTop: spacing.s, gap: spacing.s },
+  bar: {
+    borderTopWidth: 1,
+    paddingHorizontal: spacing.l,
+    paddingTop: spacing.s,
+    gap: spacing.s,
+  },
   controls: { flexDirection: 'row', alignItems: 'center', gap: spacing.m },
   play: { flex: 1 },
   time: { textAlign: 'center', fontVariant: ['tabular-nums'] },

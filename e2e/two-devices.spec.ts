@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 
 import { HOME } from './address';
-import { prepareEpisode } from './episode';
+import { downloadEpisode, hum, prepareEpisode } from './episode';
 import { createStorage, fakeServer, logIn, test } from './server';
 
 test('an episode and a word reach the other device, and are deleted everywhere', async ({
@@ -16,25 +16,27 @@ test('an episode and a word reach the other device, and are deleted everywhere',
   await phone.getByRole('link', { name: 'Bahnhof' }).tap();
   await phone.getByRole('button', { name: 'Save', exact: true }).tap();
   await phone.getByRole('button', { name: 'Close' }).tap({ position: { x: 20, y: 20 } });
-  await expect.poll(() => storage.files.size).toBe(2);
+  await expect.poll(() => [...storage.files.keys()]).toEqual([
+    expect.stringMatching(/^\/episodes\/[\w-]+\/transcript$/),
+  ]);
   await phone.goto(`${HOME}/`);
   await phone.getByRole('button', { name: 'Account' }).tap();
   await expect(phone.getByText('Up to date.')).toBeVisible();
 
-  await fakeServer(tablet, undefined, storage);
+  await fakeServer(tablet, undefined, storage, hum());
   await tablet.goto(`${HOME}/`);
   await logIn(tablet, { stay: true });
   await expect(tablet.getByText('der Bahnhof')).toBeVisible();
-  await tablet.getByRole('tab', { name: 'Library' }).tap();
-  await tablet.getByRole('button', { name: /Anschluss finden.*Tap to download/ }).tap();
+  await downloadEpisode(tablet);
+  await tablet.getByRole('button', { name: /^720: Anschluss finden/ }).tap();
   await expect(tablet.getByRole('link', { name: 'Bahnhof' })).toBeVisible();
   await expect(tablet.getByText('0:00 / 2:00')).toBeVisible();
 
   await tablet.getByRole('button', { name: 'Delete episode' }).tap();
-  await tablet.getByRole('button', { name: 'Remove from this device' }).tap();
-  await expect(tablet.getByRole('button', { name: /Tap to download/ })).toBeVisible();
+  await tablet.getByRole('button', { name: 'Remove download' }).tap();
+  await expect(tablet.getByRole('button', { name: 'Download 720: Anschluss finden' })).toBeVisible();
   await phone.goto(`${HOME}/library`);
-  await phone.getByRole('button', { name: /Anschluss finden/ }).tap();
+  await phone.getByRole('button', { name: /^720: Anschluss finden/ }).tap();
   await phone.getByRole('button', { name: 'Delete episode' }).tap();
   const sent = phone.waitForResponse((response) => response.url().endsWith('/sync'));
   await phone.getByRole('button', { name: 'Delete everywhere' }).tap();

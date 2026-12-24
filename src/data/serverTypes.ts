@@ -27,13 +27,14 @@ export interface HelperOptions {
 export interface PodcastHelper {
   find(session: Session, name: string, options?: HelperOptions): Promise<Podcast[]>;
   episodes(session: Session, feed: string, options?: HelperOptions): Promise<FeedEpisode[]>;
-  audio(
+  /** Has the helper get the audio from the podcast. It stays there. */
+  fetchAudio(
     session: Session,
     feed: string,
     episodeId: string,
     options?: HelperOptions,
-  ): Promise<ArrayBuffer>;
-  /** The transcript of the audio that was sent last. Call `audio` first. */
+  ): Promise<unknown>;
+  /** The transcript of the audio the helper got last. Call `fetchAudio` first. */
   transcript(
     session: Session,
     feed: string,
@@ -70,20 +71,20 @@ export interface News {
   positions: SharedPosition[];
 }
 
-export interface EpisodeFiles {
-  transcript: Transcript;
-  audio: ArrayBuffer;
-}
-
 /** The words and episodes on Heft's server. Its calls throw a `ServerError`. */
 export interface SharedNotebook {
   sync(session: Session, changes: Changes, signal?: AbortSignal): Promise<News>;
-  upload(session: Session, id: string, files: EpisodeFiles, signal?: AbortSignal): Promise<void>;
-  download(
-    session: Session,
-    id: string,
-    options?: { signal?: AbortSignal; /** From 0 to 1. */ onProgress?: (share: number) => void },
-  ): Promise<EpisodeFiles>;
+  upload(session: Session, id: string, transcript: Transcript, signal?: AbortSignal): Promise<void>;
+  transcript(session: Session, id: string, signal?: AbortSignal): Promise<Transcript>;
+}
+
+type InFeed = Pick<Episode, 'feed' | 'feedId'>;
+
+/** The sound of any episode, from the podcast itself. Its calls throw a `ServerError`. */
+export interface PodcastAudio {
+  /** An address the audio player can open. It works for some hours. */
+  link(session: Session, episode: InFeed, signal?: AbortSignal): Promise<string>;
+  download(session: Session, episode: InFeed, signal?: AbortSignal): Promise<ArrayBuffer>;
 }
 
 export interface Credentials {
@@ -123,6 +124,7 @@ export const SERVER_PROBLEMS = [
   'helperRefused',
   'full',
   'gone',
+  'noAudio',
   'asleep',
   'quota',
   'offline',

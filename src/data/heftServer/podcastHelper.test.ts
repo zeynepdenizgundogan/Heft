@@ -63,14 +63,13 @@ it('finds podcasts, and sends the token only in a header', async () => {
   expect(requests.some(({ url }) => url.includes('secret'))).toBe(false);
 });
 
-it('downloads the audio from the helper itself, whatever address the answer has', async () => {
-  const audio = new ArrayBuffer(3);
-  const { helper } = serve({
+it('has the helper get the audio, without downloading it', async () => {
+  const { helper, requests } = serve({
     [call('audio')]: [started],
-    [call('audio/e1')]: [event('complete', [{ path: '/tmp/x.mp3', url: 'https://evil.example' }])],
-    [`${SERVER}/podcast/file=/tmp/x.mp3`]: [{ body: audio }],
+    [call('audio/e1')]: [event('complete', [{ path: '/tmp/x.mp3' }])],
   });
-  expect(await helper.audio(SESSION, 'feed', 'id')).toBe(audio);
+  await helper.fetchAudio(SESSION, 'feed', 'id');
+  expect(requests.map(({ url }) => url)).toEqual([call('audio'), call('audio/e1')]);
 });
 
 it('passes on the reason the helper gives', async () => {

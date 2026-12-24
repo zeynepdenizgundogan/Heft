@@ -1,3 +1,4 @@
+export { DownloadableEpisode } from './components/DownloadableEpisode';
 export { EpisodeCard } from './components/EpisodeCard';
 export { EpisodesScreen } from './components/EpisodesScreen';
 export { FindPodcastScreen } from './components/FindPodcastScreen';

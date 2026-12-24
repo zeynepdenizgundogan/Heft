@@ -8,7 +8,7 @@ import { MAX_CONTENT_WIDTH, spacing, useTheme } from '@/shared/theme';
 import { EmptyState } from '@/shared/ui';
 
 import { useListening } from '../hooks/useListening';
-import { DownloadPage } from './DownloadPage';
+import { BringTranscriptPage } from './BringTranscriptPage';
 import { TranscriptPage } from './TranscriptPage';
 
 /** Listening to an episode while its transcript follows. */
@@ -34,13 +34,13 @@ export function ListenScreen({ episodeId }: { episodeId: string }) {
           </View>
         )}
         {listening.status === 'away' && (
-          <DownloadPage episode={listening.episode} onReady={reload} onBack={goBack} />
+          <BringTranscriptPage episode={listening.episode} onReady={reload} onBack={goBack} />
         )}
         {listening.status === 'open' && (
           <TranscriptPage
             episode={listening.episode}
             transcript={listening.transcript}
-            uri={listening.audio.uri}
+            file={listening.audio?.uri ?? null}
             paragraphs={paragraphs}
             onBack={goBack}
           />

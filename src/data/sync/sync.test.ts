@@ -2,7 +2,8 @@
 import 'fake-indexeddb/auto';
 
 import { openIndexedDbRepositories } from '../indexeddb/repositories';
-import type { Episode, EpisodeFiles, Repositories, SavedWord, SharedNotebook } from '../types';
+import type { Episode, Repositories, SavedWord, SharedNotebook, Transcript } from '../types';
+import { ServerError } from '../types';
 import { fakeServer } from './fakeServer';
 import { createSync, type Sync } from './sync';
 
@@ -15,10 +16,11 @@ const episode = (id: string, addedAt = 1): Episode => ({
   id, addedAt, title: id, podcast: 'Easy German', date: null, seconds: 60, feed: 'https://feed.example',
   feedId: id, position: 0, listenedAt: 0, source: '', license: '', visibility: 'personal',
 });
-const files = (): EpisodeFiles => ({
-  transcript: { sentences: [{ start: 0, end: 1, text: 'Hallo!' }], glossary: {} },
-  audio: new Uint8Array([1, 2, 3]).buffer,
-});
+const transcript: Transcript = {
+  sentences: [{ start: 0, end: 1, text: 'Hallo!' }],
+  glossary: {},
+};
+const audio = new Uint8Array([1, 2, 3]).buffer;
 
 let count = 0;
 interface Device extends Repositories {
@@ -100,25 +102,43 @@ it('does not bring back a word that is deleted while the server answers', async 
   expect(await wordIds(tablet)).toEqual([]);
 });
 
-it('lists an episode everywhere once its files are on the server', async () => {
-  const { transcript, audio } = files();
-  await phone.episodes.add(episode('e'), transcript, audio);
+it('brings an episode with its transcript to the other device, but not its audio', async () => {
+  await phone.episodes.add(episode('e'), transcript);
+  await phone.episodes.addAudio('e', audio);
   await phone.episodes.setPosition('e', 30, 100);
   await phone.sync();
-  expect(new Uint8Array(server.uploaded.get('e')!.audio)).toEqual(new Uint8Array([1, 2, 3]));
+  expect(server.uploaded.get('e')).toEqual(transcript);
 
   await tablet.sync();
   expect(await tablet.episodes.list()).toEqual([
-    { ...episode('e'), position: 30, listenedAt: 100, onDevice: false },
+    { ...episode('e'), position: 30, listenedAt: 100, hasTranscript: true, onDevice: false },
   ]);
+  expect(await tablet.episodes.transcript('e')).toEqual(transcript);
+  expect(tablet.onNews).toHaveBeenCalled();
   expect((await tablet.preferences.load()).lastEpisodeId).toBe('e');
+  const [sent] = server.state.requests.flatMap(({ added }) => added);
+  expect(sent?.value).toEqual(episode('e'));
   await tablet.sync();
   expect(server.state.requests.at(-1)).toMatchObject({ added: [], removed: [], positions: [] });
 });
 
+it('brings a transcript later when that did not work the first time', async () => {
+  for (const id of ['lost', 'e']) {
+    await phone.episodes.add(episode(id), transcript);
+    await phone.sync();
+  }
+  server.uploaded.delete('lost');
+  const { transcript: get } = server.notebook;
+  server.notebook.transcript = () => Promise.reject(new ServerError('offline'));
+  await expect(tablet.sync()).rejects.toMatchObject({ problem: 'offline' });
+  server.notebook.transcript = get;
+  await tablet.sync();
+  expect(await tablet.episodes.transcript('e')).toEqual(transcript);
+  expect(await tablet.episodes.transcript('lost')).toBeNull();
+});
+
 it('takes over the place that was listened to last', async () => {
-  const { transcript, audio } = files();
-  for (const id of ['e', 'f']) await phone.episodes.add(episode(id), transcript, audio);
+  for (const id of ['e', 'f']) await phone.episodes.add(episode(id), transcript);
   await phone.sync();
   await tablet.sync();
   await tablet.episodes.setPosition('e', 50, 300);
@@ -134,15 +154,15 @@ it('takes over the place that was listened to last', async () => {
   expect((await phone.preferences.load()).lastEpisodeId).toBe('e');
 });
 
-it('removes an episode everywhere, but only the files when asked for this device', async () => {
-  const { transcript, audio } = files();
-  await phone.episodes.add(episode('e'), transcript, audio);
+it('removes an episode everywhere, but only the audio when that is asked for', async () => {
+  await phone.episodes.add(episode('e'), transcript);
   await phone.words.put({ ...word('w'), textId: 'e' });
   await phone.sync();
   await tablet.sync();
-  await phone.episodes.removeFiles('e');
+  await phone.episodes.removeAudio('e');
   await phone.sync();
   expect(server.uploaded.has('e')).toBe(true);
+  expect(await phone.episodes.transcript('e')).toEqual(transcript);
   expect(await tablet.episodes.list()).toHaveLength(1);
 
   await tablet.episodes.remove('e');
@@ -154,14 +174,13 @@ it('removes an episode everywhere, but only the files when asked for this device
 });
 
 it('says when the server is full, keeps the episode here, and tries again later', async () => {
-  const { transcript, audio } = files();
-  await phone.episodes.add(episode('e'), transcript, audio);
+  await phone.episodes.add(episode('e'), transcript);
   await phone.words.put(word('a'));
   server.state.full = true;
   expect(await phone.sync()).toEqual({ full: true });
   await tablet.sync();
   expect([await wordIds(tablet), await tablet.episodes.list()]).toEqual([['a'], []]);
-  expect(await phone.episodes.list()).toMatchObject([{ id: 'e', onDevice: true }]);
+  expect(await phone.episodes.list()).toMatchObject([{ id: 'e', hasTranscript: true }]);
   server.state.full = false;
   expect(await phone.sync()).toEqual({ full: false });
   await tablet.sync();

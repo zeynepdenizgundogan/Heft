@@ -113,27 +113,31 @@ function episodeRepository(db: SqlDatabase, files: AudioFiles): EpisodeRepositor
   return {
     async list() {
       const rows = await db.getAllAsync<
-        Pick<Episode, 'position' | 'listenedAt'> & { details: string; onDevice: 0 | 1 }
+        Pick<Episode, 'position' | 'listenedAt'> & { details: string; hasTranscript: 0 | 1 }
       >(
-        `SELECT details, position, listenedAt, transcript <> '' AS onDevice
+        `SELECT details, position, listenedAt, transcript <> '' AS hasTranscript
          FROM episodes ORDER BY addedAt DESC`,
         [],
       );
-      return rows.map(({ details, onDevice, ...place }) => ({
-        ...JSON.parse(details),
-        ...place,
-        onDevice: onDevice === 1,
-      }));
+      return rows.map(({ details, hasTranscript, ...place }) => {
+        const episode: Episode = JSON.parse(details);
+        return {
+          ...episode,
+          ...place,
+          hasTranscript: hasTranscript === 1,
+          onDevice: files.uri(episode.id) !== null,
+        };
+      });
     },
-    // Without its files an episode has an empty transcript.
+    // An empty transcript is one that has not arrived yet.
     put: (episode) => insert('INSERT OR IGNORE', episode, ''),
-    async add(episode, transcript, audio) {
-      // The file first: a file without an episode is harmless, an episode without its file is not.
-      await files.write(episode.id, audio);
-      await insert('INSERT OR REPLACE', episode, JSON.stringify(transcript));
+    add: (episode, transcript) =>
+      insert('INSERT OR REPLACE', episode, JSON.stringify(transcript)),
+    async addAudio(id, audio) {
+      const listed = await db.getAllAsync('SELECT id FROM episodes WHERE id = ?', [id]);
+      if (listed.length > 0) await files.write(id, audio);
     },
-    async addFiles(id, transcript, audio) {
-      await files.write(id, audio);
+    async addTranscript(id, transcript) {
       await db.runAsync('UPDATE episodes SET transcript = ? WHERE id = ?', [
         JSON.stringify(transcript),
         id,
@@ -157,10 +161,7 @@ function episodeRepository(db: SqlDatabase, files: AudioFiles): EpisodeRepositor
         [position, at, id, at],
       );
     },
-    async removeFiles(id) {
-      await db.runAsync("UPDATE episodes SET transcript = '' WHERE id = ?", [id]);
-      await files.remove(id);
-    },
+    removeAudio: (id) => files.remove(id),
     async remove(id) {
       await db.runAsync('DELETE FROM episodes WHERE id = ?', [id]);
       await files.remove(id);

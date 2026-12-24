@@ -1,20 +1,20 @@
 import { expect } from '@playwright/test';
 
 import { HOME } from './address';
-import { prepareEpisode } from './episode';
-import { test } from './server';
+import { downloadEpisode, prepareEpisode } from './episode';
+import { goOffline, test } from './server';
 
-test('an episode is prepared once, then opens and plays without internet', async ({
+test('an episode is prepared and downloaded, then opens and plays without internet', async ({
   page,
-  context,
   browserName,
 }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await prepareEpisode(page);
+  await downloadEpisode(page);
   if (browserName === 'chromium') {
     await page.evaluate(() => navigator.serviceWorker.ready);
-    await context.setOffline(true);
+    await goOffline(page);
   }
   await page.goto(`${HOME}/`);
   await page.getByRole('button', { name: /Continue listening/ }).tap();

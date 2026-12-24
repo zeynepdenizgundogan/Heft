@@ -1,7 +1,7 @@
 import { ServerError } from '@/data';
 import { strings } from '@/shared/strings';
 
-import { explain } from './explain';
+import { explain, explainListening } from './explain';
 import { describeEpisode, formatTime } from './format';
 import { sentenceAtTime } from './sentenceAtTime';
 
@@ -43,5 +43,8 @@ it('explains a problem in words the user understands', () => {
   expect(explain(new ServerError('quota'))).toBe(problems.quota);
   expect(explain(new ServerError('other', 'The file is too large.'))).toBe('The file is too large.');
   expect(explain(new ServerError('other'))).toBe(problems.other);
+  expect(explain(new ServerError('noAudio'))).toBe(problems.noAudio);
+  expect(explainListening(new ServerError('offline'))).toBe(strings.listen.needsInternet);
+  expect(explainListening(new ServerError('noAudio'))).toBe(problems.noAudio);
   expect(explain(new Error('QuotaExceededError'))).toBe(problems.storage);
 });

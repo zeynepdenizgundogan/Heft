@@ -36,7 +36,10 @@
 - **The web version opens offline through a service worker** that keeps all of the app's own files. A new version replaces them the next time the app is opened with internet. It ignores every other address.
 - **The listen screen checks the start position again once the sound plays**, because iPhones may ignore it before that.
 - **Podcasts are prepared by a small Python server** (`server/`), a private Space. Private, so nobody else can use it or read the transcripts.
-- **The server sends the audio too.** Podcast sites often don't let a web page download their files, and they change the ads between downloads, so another copy would not match the transcript's times.
+- **The audio is passed on by Heft's server and never kept there.** Podcast sites often don't let a web page download their files. They may also change the ads between two visits, which shifts the sentence times. The owner accepts that for now.
+- **The audio player gets a signed link** that opens one file for 12 hours, because it can't send the owner's token. The signature is made with the Hugging Face token, so there is no new secret and nothing to store.
+- **Heft asks for that link when an episode opens, not when Play is tapped.** iPhones let the sound start only right after a tap.
+- **The server looks up the audio's address in the podcast's feed each time**, so an episode needs no new field and old ones play too.
 - **Heft gets a server of its own** (`worker/`), so the owner logs in with an email and password and never types a Hugging Face token. The token stays on the server.
 - **Cloudflare's free plan**, because it is free for what we use and doesn't pause. Supabase pauses a free project after a quiet week.
 - **The account is one Durable Object** with its own small database. Hashing a password takes longer than a free Worker may compute for one request, and a Durable Object may.
@@ -47,12 +50,12 @@
 - **The server keeps a list of changes, and devices compare ids.** An item's content never changes, and a removed id never comes back. A corrected word gets a new id. So no clock has to be right, and sending something twice is harmless. Only the place in an episode is different: the latest listening wins.
 - **A device finds its own changes** by comparing what it has with what it last had in common with the server. Nothing has to be written down when a word is saved or deleted.
 - **The same word saved on two devices is kept once**, when its meaning is the same too. The same goes for an episode.
-- **Each episode has a small database of its own on the server**, with its audio in parts of 1 MB. One free database holds 1 GB and one row 2 MB. Cloudflare's file storage (R2) would be simpler, but asks for a credit card.
-- **Files of an upload that was never finished are deleted after a day.**
+- **Each episode has a small database of its own on the server**, which holds its transcript.
+- **A transcript that no device has listed as an episode is deleted after a day.**
 - **Deleting an episode clears its files before it is written down.** A full Cloudflare database refuses everything new, and this way there is room again. An upload that does not fit is cleared at once.
 - **A device notes what it is about to send.** When the answer gets lost, it still knows that the server may have it, so a word that is deleted after that stays deleted.
 - **Opening Heft asks the server for changes, but never waits for it.** Without internet it tries again every minute.
-- **Heft's own server passes on only the four calls and the audio files** the app needs, not every address of the helper.
+- **Heft's own server passes on only the four calls** the app needs, not every address of the helper.
 - **The server cuts the audio at quiet moments itself.** Whisper's own overlapping windows lost up to 77 seconds of speech in a row.
 - **Ads the podcast's site inserts are cut, the podcast's own sponsor messages stay.** That is the owner's choice. An ad is cut only when the file is longer than the feed says and both ends are certain, so no speech is lost. It works for sites that insert ads the way Easy German's does. Elsewhere the ad stays.
 - **The server looks up the meanings**, and sends only those of the words in the episode. A whole dictionary would make the app 25 MB larger.

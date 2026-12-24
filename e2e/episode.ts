@@ -12,7 +12,7 @@ const SENTENCES = Array.from({ length: 60 }, (_, index) => ({
 const GLOSSARY = { Bahnhof: { word: 'der Bahnhof', meaning: 'train station' } };
 
 /** Two minutes of a quiet hum as a WAV file. */
-function hum(): Buffer {
+export function hum(): Buffer {
   const rate = 8000;
   const samples = Buffer.from(
     Uint8Array.from({ length: 120 * rate }, (_, i) => 128 + 6 * Math.sin((i * 2 * Math.PI * 220) / rate)),
@@ -37,12 +37,11 @@ function hum(): Buffer {
 const ANSWERS: Record<string, unknown> = {
   find: [{ title: 'Easy German', author: 'Cari und Manuel', feed: FEED }],
   episodes: [{ id: 'ep/1', title: '720: Anschluss finden', date: '2026-12-19', seconds: 120 }],
-  audio: { path: '/tmp/gradio/x/episode.mp3', url: 'https://elsewhere.example/x.mp3' },
+  audio: { path: '/tmp/gradio/x/episode.mp3' },
   transcribe: { sentences: SENTENCES, glossary: GLOSSARY },
 };
 
 function podcastHelper(path: string) {
-  if (path.startsWith('/file=')) return { body: hum() };
   const [, name = '', event] = /^\/call\/(\w+)(\/e1)?$/.exec(path) ?? [];
   if (!event) return { json: { event_id: 'e1' } };
   return { body: `event: complete\ndata: ${JSON.stringify([ANSWERS[name]])}\n\n` };
@@ -50,7 +49,7 @@ function podcastHelper(path: string) {
 
 /** Logs in and prepares an episode, which then is open. */
 export async function prepareEpisode(page: Page, storage = createStorage()) {
-  await fakeServer(page, podcastHelper, storage);
+  await fakeServer(page, podcastHelper, storage, hum());
   await page.goto(`${HOME}/`);
   await logIn(page, { stay: true });
   await page.getByRole('tab', { name: 'Library' }).tap();
@@ -61,4 +60,11 @@ export async function prepareEpisode(page: Page, storage = createStorage()) {
   await page.getByRole('button', { name: /720: Anschluss finden/ }).tap();
   await page.getByRole('button', { name: 'Transcribe' }).tap();
   await expect(page.getByRole('link', { name: 'Bahnhof' })).toBeVisible();
+}
+
+/** Goes to the library and keeps the audio of the episode on this device. */
+export async function downloadEpisode(page: Page) {
+  await page.goto(`${HOME}/library`);
+  await page.getByRole('button', { name: 'Download 720: Anschluss finden' }).tap();
+  await expect(page.getByText('On this device')).toBeVisible();
 }

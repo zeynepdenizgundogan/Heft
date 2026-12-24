@@ -17,8 +17,15 @@ export function explain(error: unknown): string {
     case 'asleep':
     case 'quota':
     case 'gone':
+    case 'noAudio':
       return problems[error.problem];
     default:
       return error.detail ?? problems.other;
   }
+}
+
+/** The same for an episode that plays from the internet. */
+export function explainListening(error: unknown): string {
+  const offline = error instanceof ServerError && error.problem === 'offline';
+  return offline ? strings.listen.needsInternet : explain(error);
 }

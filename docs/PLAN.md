@@ -3,10 +3,11 @@
 A phase starts only after the owner has approved the one before it. The app is for the owner's own use for now. It must cost nothing: no paid service, no API key, no Apple membership.
 
 1. **Skeleton, design, live preview**: done and approved
-2. **Podcasts**: done and approved
-   - Type a podcast's name, pick an episode, get its audio and a transcript made by free speech recognition
+2. **Podcasts**: in progress
+   - Type a podcast's name, pick an episode, get a transcript made by free speech recognition
    - Preparing shows its steps, and an error gives the reason and a way to try again
-   - Listen offline. The current sentence is marked and the page follows it. Scrolling by hand stops that until the owner taps "Back to current sentence".
+   - An episode plays from the internet. A download button in the Library keeps its audio on the device, for listening offline. Without it, the episode can still be read offline, and words can be saved.
+   - The current sentence is marked and the page follows it. Scrolling by hand stops that until the owner taps "Back to current sentence".
    - A small play mark left of each sentence plays from there. Tapping a word pauses and opens the word sheet, and closing it goes on playing.
    - Five speeds, from 0.5× to 1.5×. An episode always opens at normal speed.
    - English meanings come from a free dictionary where it has the word
@@ -17,11 +18,10 @@ A phase starts only after the owner has approved the one before it. The app is f
      - The owner decides on that page whether to stay signed in. Without it, Heft asks again after it was closed.
      - Logging in needs internet. When signed in, everything works offline as before.
      - Log out is behind an account button on Today. It deletes nothing.
-   - **The same on every device** (done): saved words, episodes and the place in an episode go through Heft's own server
+   - **The same on every device** (in progress): saved words, episodes and the place in an episode go through Heft's own server
      - It happens by itself, when Heft opens and after a change. What is done without internet is sent later.
-     - An episode is prepared once. Other devices list it, and download it when it is tapped.
-     - Deleting asks: "Remove from this device" keeps it on the server, "Delete everywhere" does not.
-     - The free server has room for about 150 episodes of half an hour. When it is full, new ones stay on their device and Heft says so.
+     - An episode is prepared once. Its transcript goes to every device by itself. Its audio is never kept on the server.
+     - Deleting asks: "Remove download" removes only the audio from this device, "Delete everywhere" removes the episode. Without a download there is only the second.
 3. **PDFs**: approved, being discussed
    - Add a PDF, remember the page, typed notes on a page, one list of all notes
    - Backup of words and notes in one file
@@ -32,6 +32,8 @@ A phase starts only after the owner has approved the one before it. The app is f
 Phases 4 to 6 are approved as an outline. They are discussed again after phases 2 and 3.
 
 Later: tapping words in PDFs (the owner's PDFs are probably scans and need a text layer first), an offline dictionary, a version to sell.
+
+Also later, a known risk that is accepted for now: a podcast that changes its ads may shift the sentence times, because its audio is no longer the one the transcript was made from. Heft does not check this.
 
 ## How podcasts are prepared
 
