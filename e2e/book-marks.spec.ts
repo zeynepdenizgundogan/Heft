@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 
 import { HOME } from './address';
 import { addAndOpen, closeSheet, openLibrary, wordsOnScreen } from './library';
-import { GREEN, mark } from './marking';
+import { GREEN, mark, placeOf } from './marking';
 import { makePdf } from './pdf';
 import { createStorage, fakeServer, logIn, test } from './server';
 
@@ -80,4 +80,48 @@ test('a marked part of a book is kept, and has its color in both views and on th
   await expect(word(tablet, first)).toHaveCSS('background-color', GREEN);
   await expect(word(tablet, after)).toHaveCSS('background-color', GREEN);
   await other.close();
+});
+
+test('with a mouse, only what can be seen is marked', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openLibrary(page, createStorage());
+  await addAndOpen(page, makePdf(PAGES));
+  await page.getByRole('button', { name: 'Next page' }).tap();
+  const shown = await wordsOnScreen(page);
+  const start = await placeOf(word(page, shown[20]!));
+  for (const x of [1300, 40]) {
+    await page.mouse.move(...start);
+    await page.mouse.down();
+    await page.mouse.move(x, start[1] + 60, { steps: 8 });
+    await page.mouse.up();
+    await add(page).tap();
+    const text = await page.getByText(new RegExp(`^${shown[20]} `)).textContent();
+    // The marks go three lines down at most, and no line has more than ten words.
+    expect(shown.join(' ')).toContain(text);
+    expect(text!.split(' ').length).toBeLessThan(35);
+    await closeSheet(page);
+  }
+});
+
+test('by scrolling, what is marked keeps its beginning', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openLibrary(page, createStorage());
+  const chapters = Array.from({ length: 20 }, (_, index) => ({
+    lines: [`#Kapitel ${letters(index + 10)}`, `Der Mann w${letters(index + 10)} wartet am Bahnhof auf den Zug.`],
+  }));
+  await addAndOpen(page, makePdf(chapters));
+  await page.getByRole('button', { name: 'Read by scrolling' }).tap();
+  await page.mouse.move(...(await placeOf(word(page, 'wbb'))));
+  await page.mouse.down();
+  await page.mouse.move(...(await placeOf(word(page, 'wbc'))), { steps: 5 });
+  for (let turns = 0; turns < 3; turns++) {
+    await page.mouse.wheel(0, 500);
+    await page.waitForTimeout(400);
+  }
+  const last = (await wordsOnScreen(page)).filter((name) => /^w[a-z]{2}$/.test(name)).at(-1)!;
+  await page.mouse.move(...(await placeOf(word(page, last))), { steps: 5 });
+  await page.mouse.up();
+  await add(page).tap();
+  await expect(page.getByText(new RegExp(`^wbb wartet am Bahnhof .* Der Mann ${last}$`))).toBeVisible();
 });

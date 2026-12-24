@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import type { ComponentProps } from 'react';
 
-import type { Book, BookContents, SavedSentence } from '@/data';
+import type { Book, BookContents, SavedSentence, Shelf } from '@/data';
 import { sentenceStrings, type MarkingArea } from '@/features/sentences';
 import { strings as shared } from '@/shared/strings';
 import { memoryData, renderApp } from '@/testing';
@@ -53,6 +53,16 @@ it('offers its text for marking, and shows the colors of what was kept', async (
   expect(mockArea).toMatchObject({ textId: 'a', from: 'Der Zug', parts });
   await waitFor(() => expect(mockText.marks.get(1)).toEqual([{ start: 3, end: Infinity, color: 'green' }]));
   expect(mockText.marks.get(3)).toEqual([{ start: 0, end: 10, color: 'green' }]);
+});
+
+it('does not take a sentence away when another device went on', async () => {
+  let answer: (shelf: Shelf) => void = () => {};
+  const list = () => new Promise<Shelf>((resolve) => (answer = resolve));
+  await renderApp(memoryData({ books: [{ book, onDevice: true, contents }], bookshelf: { list } }), '/book/a');
+  await screen.findByRole('button', { name: strings.original });
+  await act(async () => mockArea.onMarking?.(true));
+  await act(async () => answer({ books: [{ ...book, page: 2, pageAt: 200 }], used: 9, room: 99 }));
+  expect(mockText.firstPage).toBe(0);
 });
 
 it('colors a word of a book only when the user picks a color', async () => {

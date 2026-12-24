@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 
 import type { BookContents, ListedBook } from '@/data';
 import { ReaderHeader, useFontSize, WordSheet } from '@/features/reader';
@@ -24,25 +24,33 @@ interface OpenBookPageProps {
 
 /** The text and pictures of a book. Tapping a word works as in the reader. */
 export function OpenBookPage(props: OpenBookPageProps) {
-  const { start, page, turn } = usePlace(props.book);
+  const busyRef = useRef(false);
+  const { start, page, turn } = usePlace(props.book, busyRef);
   // A new one, so that it opens where the user stopped on another device.
-  return <BookReader key={start.at} {...props} firstPage={start.page} page={page} onTurn={turn} />;
+  return <BookReader key={start.at} {...props} firstPage={start.page} page={page} onTurn={turn} busyRef={busyRef} />;
 }
 
 interface BookReaderProps extends OpenBookPageProps {
   firstPage: number;
   page: number;
   onTurn: (page: number) => void;
+  /** Whether a word is open or text is being marked. */
+  busyRef: RefObject<boolean>;
 }
 
-function BookReader({ book, contents, onBack, deleteButton, firstPage, page, onTurn }: BookReaderProps) {
+function BookReader(props: BookReaderProps) {
+  const { book, contents, onBack, deleteButton, firstPage, page, onTurn, busyRef } = props;
   const reducedMotion = useReducedMotion();
   const { fontSize, changeFontSize, canStep } = useFontSize();
   const { view, change } = useBookView();
   const [selected, setSelected] = useState<TappedWord | null>(null);
+  const [marking, setMarking] = useState(false);
   const [showsOriginal, setShowsOriginal] = useState(false);
   const text = useRef<BookTextHandle>(null);
   const hereRef = useRef<TextPlace | null>(null);
+  useEffect(() => {
+    busyRef.current = marking || selected !== null;
+  }, [busyRef, marking, selected]);
   const byPage = view === 'pages';
   const marks = useMarks(book.id);
   const parts = useMemo(
@@ -67,6 +75,7 @@ function BookReader({ book, contents, onBack, deleteButton, firstPage, page, onT
           textId={book.id}
           from={book.title}
           parts={parts}
+          onMarking={setMarking}
           footer={
             <TurnBar
               page={page}

@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import type { Book, Shelf } from '@/data';
+import { strings as shared } from '@/shared/strings';
 import { memoryData, renderApp } from '@/testing';
 
 import { strings } from '../strings';
@@ -9,8 +10,11 @@ import type { BookTextProps } from './BookText';
 jest.mock('./BookText', () => {
   const { Text } = jest.requireActual('react-native');
   return {
-    BookText: ({ firstPage, onTurn }: BookTextProps) => (
-      <Text onPress={() => onTurn(10)}>{`opened at ${firstPage}`}</Text>
+    BookText: ({ firstPage, onTurn, onSelect }: BookTextProps) => (
+      <>
+        <Text onPress={() => onTurn(10)}>{`opened at ${firstPage}`}</Text>
+        <Text onPress={() => onSelect({ part: 0, tokens: [{ text: 'Zug', isWord: true, sentence: 0 }], token: 0 })}>Zug</Text>
+      </>
     ),
   };
 });
@@ -41,6 +45,15 @@ it('does not take a page turned before the server answered for newer', async () 
   await place(11);
   await answer(shelf({ page: 49, pageAt: 200 }));
   await place(50);
+});
+
+it('does not take an open word away when another device went on', async () => {
+  const answer = await openWith();
+  await fireEvent.press(screen.getByText('Zug'));
+  await fireEvent.changeText(await screen.findByLabelText(shared.reader.meaningLabel), 'my meaning');
+  await answer(shelf({ page: 49, pageAt: 200 }));
+  expect(screen.getByDisplayValue('my meaning')).toBeTruthy();
+  expect(screen.getByText('opened at 9')).toBeTruthy();
 });
 
 it('stays on the page when this device was the last', async () => {

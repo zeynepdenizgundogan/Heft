@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 
+import { isMarking } from '@/features/sentences';
 import { spacing } from '@/shared/theme';
 
 import { useSize } from '../hooks/useSize.web';
@@ -67,7 +68,15 @@ export function ScrolledText(props: TextProps) {
     below.current = findPlace(element, now)!.top;
     onPlace(now, isBottom && shown.last === sections.length - 1);
     if (section === shown.section) fill();
-    else setShown(around(section, sections));
+    else {
+      const next = around(section, sections);
+      // What is being marked must stay on the page.
+      setShown(
+        isMarking()
+          ? { section, first: Math.min(shown.first, next.first), last: Math.max(shown.last, next.last) }
+          : next,
+      );
+    }
   };
 
   return (
