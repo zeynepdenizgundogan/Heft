@@ -29,7 +29,7 @@ function podcastSite(request) {
   if (request.url === 'https://cdn.example/gone.mp3') return new Response('no', { status: 404 });
   const headers = { 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Content-Length': '1000' };
   if (!range) return new Response(SOUND_BYTES, { headers });
-  const [from, to] = [Number(range[1]), Number(range[2] || 999)];
+  const [from, to] = [Number(range[1]), Math.min(Number(range[2] || 999), 999)];
   headers['Content-Length'] = String(to + 1 - from);
   headers['Content-Range'] = `bytes ${from}-${to}/1000`;
   return new Response(SOUND_BYTES.slice(from, to + 1), { status: 206, headers });

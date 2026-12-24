@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 
 import podcasts
-from ads import remove_inserted_ad
+from ads import download_without_ad, remove_inserted_ad
 from cuts import find_cuts
 from dictionary import Dictionary
 from sentences import to_sentences
@@ -161,6 +161,25 @@ class Ads(unittest.TestCase):
         with_ad = b"".join(self.before + self.ad + [self.before[-1]] + self.after)
         self.assertEqual(remove_inserted_ad(with_ad, None), with_ad)
         self.assertEqual(remove_inserted_ad(b"not an mp3" * 50, 30), b"not an mp3" * 50)
+
+    def get(self, copies):
+        """What we end up with, and how often the site was asked."""
+        left = [b"".join(frames) for frames in copies]
+        mp3 = download_without_ad(lambda: left.pop(0), self.seconds)
+        # Comparing two whole files that differ would take minutes.
+        return hash(mp3), len(copies) - len(left)
+
+    def test_downloads_again_while_an_ad_can_not_be_cut(self):
+        clean, unclear = self.before + self.after, self.before + self.ad + self.after
+        self.assertEqual(self.get([unclear, unclear, clean, clean]), (hash(b"".join(clean)), 3))
+
+    def test_downloads_once_when_the_ad_can_be_cut(self):
+        with_ad = self.before + self.ad + [self.before[-1]] + self.after
+        self.assertEqual(self.get([with_ad, with_ad]), (hash(b"".join(self.before + self.after)), 1))
+
+    def test_takes_what_it_has_after_some_downloads(self):
+        unclear = self.before + self.ad + self.after
+        self.assertEqual(self.get([unclear] * 20), (hash(b"".join(unclear)), 5))
 
 
 class Glossary(unittest.TestCase):

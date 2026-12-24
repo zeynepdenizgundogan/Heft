@@ -4,8 +4,14 @@
 export const CLIENT = { 'User-Agent': 'podcast-client' };
 const ITEM_END = '</item>';
 
-/** The address of an episode's sound. Null when the feed doesn't give it. */
-export async function findAudio(feed: string, episodeId: string): Promise<string | null> {
+export interface ListedAudio {
+  address: string;
+  /** Null when the feed doesn't say it. */
+  seconds: number | null;
+}
+
+/** Null when the feed doesn't have the episode. */
+export async function findAudio(feed: string, episodeId: string): Promise<ListedAudio | null> {
   const answer = await fetch(feed, { headers: CLIENT }).catch(() => null);
   if (!answer?.ok || !answer.body) return null;
   return search(answer.body, episodeId).catch(() => null);
@@ -15,7 +21,7 @@ export async function findAudio(feed: string, episodeId: string): Promise<string
 async function search(
   feed: ReadableStream<Uint8Array>,
   episodeId: string,
-): Promise<string | null> {
+): Promise<ListedAudio | null> {
   const decoder = new TextDecoder();
   let text = '';
   for await (const chunk of feed) {
@@ -23,8 +29,9 @@ async function search(
     let start = 0;
     let end: number;
     while ((end = text.indexOf(ITEM_END, start)) >= 0) {
-      const { id, address } = readItem(text.slice(start, end));
-      if (address && id.trim() === episodeId.trim()) return address;
+      const item = text.slice(start, end);
+      const { id, address } = readItem(item);
+      if (address && id.trim() === episodeId.trim()) return { address, seconds: secondsOf(item) };
       start = end + ITEM_END.length;
     }
     text = text.slice(start);
@@ -37,6 +44,12 @@ function readItem(item: string): { id: string; address: string } {
   const address = plain(double ?? single ?? '');
   const [, guid = ''] = /<guid(?:\s[^>]*)?>([\s\S]*?)<\/guid>/.exec(item) ?? [];
   return { id: plain(guid) || address, address };
+}
+
+/** Feeds write 1865, 31:05 or 00:31:05. */
+function secondsOf(item: string): number | null {
+  const [, text = ''] = /<itunes:duration>([\d:\s]+)<\/itunes:duration>/.exec(item) ?? [];
+  return text.split(':').reduce((total, part) => total * 60 + Number(part), 0) || null;
 }
 
 const NAMES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };

@@ -4,11 +4,22 @@ Sponsor messages the hosts recorded are part of the podcast, so they stay.
 """
 
 import struct
+from typing import Callable
 
 BITRATES = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320]
 SAMPLE_RATES = [44100, 48000, 32000]
 # Feeds round an episode's length to whole seconds.
 TOLERANCE = 1.5
+TRIES = 5
+
+
+def download_without_ad(download: Callable[[], bytes], seconds: int | None) -> bytes:
+    """The site gives another copy each time, and some have no ad. So it is worth asking again."""
+    for _ in range(TRIES):
+        mp3 = remove_inserted_ad(download(), seconds)
+        if _extra(_frames(mp3), seconds) <= TOLERANCE:
+            break
+    return mp3
 
 
 def remove_inserted_ad(mp3: bytes, seconds: int | None) -> bytes:
@@ -18,8 +29,8 @@ def remove_inserted_ad(mp3: bytes, seconds: int | None) -> bytes:
     frame that needs no earlier bytes. After the ad, the site repeats the last frame before it.
     """
     frames = list(_frames(mp3))
-    extra = sum(length for _, _, length in frames) - (seconds or 0)
-    if not seconds or extra <= TOLERANCE:
+    extra = _extra(frames, seconds)
+    if extra <= TOLERANCE:
         return mp3
 
     places: dict[bytes, list[int]] = {}
@@ -41,6 +52,11 @@ def remove_inserted_ad(mp3: bytes, seconds: int | None) -> bytes:
     start, end = frames[first][0], frames[last][1]
     head = _shorten(mp3[:start], frames[0][0], last + 1 - first, end - start)
     return head + mp3[end:]
+
+
+def _extra(frames, seconds: int | None) -> float:
+    """How much longer the sound is than the feed says."""
+    return sum(length for _, _, length in frames) - seconds if seconds else 0
 
 
 def _shorten(mp3: bytes, first_frame: int, frames: int, size: int) -> bytes:

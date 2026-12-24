@@ -19,7 +19,7 @@ After a forgotten password, add or change the secret `SIGN_UP_AGAIN` to any new 
 | `GET /podcast/stage` | Whether the helper is awake |
 | `POST /sync` with `{since, added, removed, positions}` | Takes a device's changes and answers with everything new since `since` (see `src/notebook.ts`) |
 | `/episodes/<id>/transcript` | `POST` keeps and `GET` returns the transcript of an episode, at most 2 MB |
-| `POST /audio` with `{feed, feedId}` | Answers `{path}`, a signed link to the audio of an episode |
+| `POST /audio` with `{feed, feedId}` | Answers `{path}`, a signed link to the audio of an episode, without inserted ads when the site has such a copy |
 | `GET /audio/...` | That link. Works for 12 hours, and takes a `Range` header |
 | `/podcast/call/...` | Passed on to the helper |
 

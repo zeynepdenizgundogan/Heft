@@ -12,7 +12,7 @@ from transformers import pipeline
 from transformers.pipelines.audio_utils import ffmpeg_read
 
 import podcasts
-from ads import remove_inserted_ad
+from ads import download_without_ad
 from cuts import STEPS_PER_SECOND, find_cuts
 from dictionary import load as load_dictionary
 from sentences import to_sentences
@@ -85,7 +85,7 @@ def audio(feed: str, episode_id: str) -> gr.FileData:
     """The first step of preparing an episode: its audio, without an ad its site put in."""
     if latest.get("episode") != (feed, episode_id):
         url, seconds = told(podcasts.audio, feed, episode_id)
-        data = remove_inserted_ad(told(podcasts.download, url, MAX_AUDIO_MB), seconds)
+        data = download_without_ad(lambda: told(podcasts.download, url, MAX_AUDIO_MB), seconds)
         with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as file:
             file.write(data)
         if latest:

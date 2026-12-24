@@ -4,8 +4,8 @@
  * An audio player can't send the owner's token, so it gets a signed link that opens one file for
  * some hours.
  */
+import { askForSound, findCopy } from './copies';
 import { notebookOf, type Env } from './env';
-import { CLIENT } from './feed';
 import { same, toHex } from './password';
 import { refuse } from './refuse';
 
@@ -18,11 +18,9 @@ export async function handleAudioLink(request: Request, env: Env): Promise<Respo
   const body = await request.json<{ feed?: unknown; feedId?: unknown }>().catch(() => null);
   if (!isWebAddress(body?.feed) || typeof body?.feedId !== 'string') return refuse(400, 'unknown');
   const listed = await notebookOf(env).findAudio(body.feed, body.feedId);
-  // Podcast sites may send each request to another copy, with other ads. One link stays with one.
-  const sound = isWebAddress(listed) ? await askForSound(listed, 'bytes=0-0') : null;
-  await sound?.body?.cancel();
-  if (!sound) return refuse(502, 'noAudio');
-  const address = sound.url;
+  // One link stays with one copy, so seeking works.
+  const address = isWebAddress(listed?.address) && (await findCopy(listed.address, listed.seconds));
+  if (!address) return refuse(502, 'noAudio');
   const until = String(Date.now() + LINK_MS);
   const signature = await sign(until, address, env);
   return Response.json({ path: `/audio/${until}/${signature}?from=${encodeURIComponent(address)}` });
@@ -43,19 +41,6 @@ export async function handleAudio(url: URL, request: Request, env: Env): Promise
     if (value) headers.set(name, value);
   }
   return new Response(answer.body, { status: answer.status, headers });
-}
-
-/** Null when the site does not answer, or not with sound. */
-async function askForSound(address: string, range: string | null): Promise<Response | null> {
-  const headers = range ? { ...CLIENT, Range: range } : CLIENT;
-  // Cloudflare must not keep it either.
-  const answer = await fetch(address, { headers, cache: 'no-store' }).catch(() => null);
-  // 416 tells the player that it asked for a part after the end.
-  if (answer?.status === 416) return answer;
-  const isPage = answer?.headers.get('Content-Type')?.startsWith('text/');
-  if (answer?.ok && !isPage) return answer;
-  await answer?.body?.cancel();
-  return null;
 }
 
 function isWebAddress(value: unknown): value is string {
