@@ -1,7 +1,7 @@
 // Adds to dist/ what a phone needs to install the app and open it without internet.
 import { createHash } from 'node:crypto';
 import { copyFile, cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
-import { join, relative } from 'node:path';
+import { basename, join, relative } from 'node:path';
 
 const DIST = 'dist';
 // A test link has another name, so it is not mistaken for the real app on the home screen.
@@ -47,11 +47,24 @@ await cp(join(PDFJS, 'wasm'), join(DIST, 'pdfjs/wasm'), {
   filter: (file) => !file.toLowerCase().includes('quickjs'),
 });
 
+// What reads the pictures of a scanned book: the program, and what it knows about German.
+const SCANNER = 'tesseract';
+await mkdir(join(DIST, SCANNER), { recursive: true });
+for (const file of [
+  'tesseract.js/dist/worker.min.js',
+  'tesseract.js-core/tesseract-core-simd-lstm.wasm.js',
+  '@tesseract.js-data/deu/4.0.0_best_int/deu.traineddata.gz',
+  'tesseract.js-core/LICENSE',
+]) {
+  await copyFile(join('node_modules', file), join(DIST, SCANNER, basename(file)));
+}
+
 const entries = await readdir(DIST, { recursive: true, withFileTypes: true });
 const others = entries
   .filter((entry) => entry.isFile() && !['index.html', 'service-worker.js'].includes(entry.name))
   .map((entry) => relative(DIST, join(entry.parentPath, entry.name)))
-  .filter((file) => file !== '404.html' && file !== 'metadata.json')
+  // The scanner is large and only used while a book is added, which needs internet anyway.
+  .filter((file) => file !== '404.html' && file !== 'metadata.json' && !file.startsWith(SCANNER))
   .sort();
 const files = ['index.html', ...others];
 const hash = createHash('sha256');

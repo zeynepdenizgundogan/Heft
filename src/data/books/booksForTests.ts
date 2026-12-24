@@ -1,5 +1,5 @@
 /** Books in memory, on this device and on Heft's server. */
-import { ServerError, type Book, type BookContents, type Bookshelf, type BookStore } from '../types';
+import { ServerError, type Book, type BookContents, type Bookshelf, type BookStore, type PackedBook } from '../types';
 import { BOOK_RIGHTS } from './bookRights';
 
 export interface BookForTests {
@@ -7,11 +7,21 @@ export interface BookForTests {
   onDevice?: boolean;
 }
 
-const EMPTY: BookContents = { file: new ArrayBuffer(3), glossary: {} };
+const STORY: PackedBook = {
+  parts: [
+    { page: 0, kind: 'heading', text: 'Der Zug' },
+    { page: 0, kind: 'text', text: 'Der Zug kommt.' },
+  ],
+  pictures: [],
+  glossary: {},
+  file: new ArrayBuffer(3),
+};
 
 export function booksForTests(initial: BookForTests[], server: Partial<Bookshelf> = {}) {
-  const here = new Map(initial.map(({ book, onDevice = false }) => [book.id, { book, contents: onDevice ? EMPTY : null }]));
-  const there = new Map(initial.map(({ book }) => [book.id, { book, contents: EMPTY }]));
+  const here = new Map<string, { book: Book; contents: BookContents | null }>(
+    initial.map(({ book, onDevice = false }) => [book.id, { book, contents: onDevice ? STORY : null }]),
+  );
+  const there = new Map(initial.map(({ book }) => [book.id, { book, contents: STORY }]));
   const books: BookStore = {
     list: async () =>
       [...here.values()]
@@ -53,7 +63,12 @@ export function booksForTests(initial: BookForTests[], server: Partial<Bookshelf
     download: async (_session, { id }) => {
       const entry = there.get(id);
       if (!entry) throw new ServerError('gone');
-      return entry.contents;
+      const { file: _, ...contents } = entry.contents;
+      return contents;
+    },
+    original: async (_session, { id }) => {
+      const { file } = there.get(id)!.contents;
+      return { length: file.byteLength, read: async (start, end) => file.slice(start, end) };
     },
     delete: async (_session, id) => void there.delete(id),
     forms: async () => ({ words: [['der Zug', 'train']], forms: { zug: 0, zügen: 0 } }),

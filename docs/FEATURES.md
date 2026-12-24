@@ -13,6 +13,8 @@ When something is wrong, find the feature here, open its folder, and run its tes
 | Words | The notebook, looking a word up, notes | `src/features/words/` | Account |
 | Sync | Keeps this device and the server the same | `src/features/sync/`, `src/data/sync/` | Account |
 
+How a book is read when it is added: `src/features/books/pdf/readBook.web.ts` goes through the pages, and the rules are in `model/`. `lines.ts` or `scannedLines.ts` make lines, `withoutMargins.ts` leaves out page numbers, `makeParts.ts` makes titles and paragraphs, and `pictureBoxes.ts` finds the pictures.
+
 Inside a feature: `components/` is what is on the screen, `hooks/` gets and saves data, `model/` has the rules. A test is next to the file it tests and ends in `.test.ts` or `.test.tsx`.
 
 | To test | Run |

@@ -1,4 +1,4 @@
-import { piecesOf, unpack } from '../books/pack';
+import { originalIn, piecesOf, unpack } from '../books/pack';
 import type { Bookshelf } from '../types';
 import type { Ask } from './ask';
 
@@ -7,6 +7,8 @@ export const PIECE = 1_000_000;
 
 /** Reaches the owner's books on Heft's server (see `worker/`). */
 export function createBookshelf(ask: Ask): Bookshelf {
+  const load = (token: string, id: string, signal?: AbortSignal) => (number: number) =>
+    ask<ArrayBuffer>(`/books/${id}/${number}`, { token, as: 'arrayBuffer', signal });
   return {
     list: ({ token }, places, signal) => ask('/books', { token, post: { places }, signal }),
     async upload({ token }, book, contents, { signal, onProgress } = {}) {
@@ -21,14 +23,9 @@ export function createBookshelf(ask: Ask): Bookshelf {
       }
       return { ...book, size };
     },
-    download({ token }, { id, size }, { signal, onProgress } = {}) {
-      const count = Math.ceil(size / PIECE);
-      return unpack(size, PIECE, async (number) => {
-        const piece = await ask<ArrayBuffer>(`/books/${id}/${number}`, { token, as: 'arrayBuffer', signal });
-        onProgress?.((number + 1) / count);
-        return piece;
-      });
-    },
+    download: ({ token }, { id, size }, { signal, onProgress } = {}) =>
+      unpack(size, PIECE, load(token, id, signal), onProgress),
+    original: ({ token }, { id, size }, signal) => originalIn(size, PIECE, load(token, id, signal)),
     delete: ({ token }, id) => ask(`/books/${id}/delete`, { token, post: {} }),
     forms: ({ token }, signal) => ask('/forms', { token, signal }),
   };

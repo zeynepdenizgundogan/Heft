@@ -5,9 +5,11 @@ import { BOOK_RIGHTS } from './bookRights';
 type OpenStore = (name: 'books' | 'files') => IDBObjectStore;
 
 function open(name: string): Promise<IDBDatabase> {
-  const request = indexedDB.open(name, 1);
-  request.onupgradeneeded = () => {
-    request.result.createObjectStore('books', { keyPath: 'id' });
+  const request = indexedDB.open(name, 2);
+  request.onupgradeneeded = ({ oldVersion }) => {
+    if (oldVersion === 0) request.result.createObjectStore('books', { keyPath: 'id' });
+    // The first version kept PDFs. The server still has them, so they are downloaded again.
+    else request.result.deleteObjectStore('files');
     request.result.createObjectStore('files');
   };
   return result(request);

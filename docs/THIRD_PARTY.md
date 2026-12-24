@@ -48,5 +48,7 @@ Installed on the server, not copied into this repo.
 | What | License |
 | --- | --- |
 | [pdf.js](https://github.com/mozilla/pdf.js) 6.5.438, on the site only. Its folder `pdfjs/` has the licenses of its fonts and picture formats. | Apache-2.0 |
+| [tesseract.js](https://github.com/naptha/tesseract.js) 7.0.0 and its core, on the site only, in `tesseract/` | Apache-2.0 |
+| What Tesseract knows about German: `deu.traineddata` (`best_int`) from [tessdata](https://github.com/naptha/tessdata), package `@tesseract.js-data/deu` 1.0.0 | Package: MIT. Data: Apache-2.0 |
 | Literata, Atkinson Hyperlegible Next (fonts) | SIL Open Font License 1.1 |
 | Feather (icons) | MIT |

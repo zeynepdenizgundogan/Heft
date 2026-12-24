@@ -114,10 +114,14 @@ export interface Synced {
   positions: Record<string, number>;
 }
 
+/** Page by page, or all below each other. */
+export type BookView = 'pages' | 'scroll';
+
 export interface Preferences {
   lastReadTextId: string | null;
   lastEpisodeId: string | null;
   readerFontSize: number;
+  bookView: BookView;
   /** Only kept when the user chose to stay signed in. */
   session: Session | null;
   synced: Synced | null;
@@ -127,6 +131,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   lastReadTextId: null,
   lastEpisodeId: null,
   readerFontSize: 19,
+  bookView: 'pages',
   session: null,
   synced: null,
 };
