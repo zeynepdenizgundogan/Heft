@@ -14,7 +14,7 @@ export const strings = {
   reading: 'Reading the book…',
   name: 'Title',
   save: 'Add book',
-  sending: (percent: number) => `Sending the book… ${percent} %. Keep Heft open.`,
+  sending: (percent: number) => `Sending the book… ${percent} %. Keep this open until it is done.`,
   noText: 'The pages of this book are pictures, so Heft can’t read its words. Pick a PDF whose text you can select.',
   unreadable: 'Heft can’t open this file. It is damaged, has a password or is not a PDF.',
   full: 'There is no room for this book. Delete one of these first:',

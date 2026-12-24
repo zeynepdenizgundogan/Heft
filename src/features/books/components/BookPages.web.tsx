@@ -43,25 +43,7 @@ export function BookPages(props: BookPagesProps) {
   );
   usePinch(area, zoom, zoomAround);
 
-  // Keeps the same place of the page on the screen after a zoom, or after the device was turned.
-  useLayoutEffect(() => {
-    const element = area.current;
-    if (!element || !opened || !width) return;
-    const before = shownWidth.current;
-    shownWidth.current = width;
-    if (before === null) {
-      element.scrollTop = (opened.layout.pages[firstPage]?.top ?? 0) * width;
-      return;
-    }
-    const { x, y } = around.current ?? { x: element.clientWidth / 2, y: element.clientHeight / 2 };
-    around.current = null;
-    const margin = (column: number) => Math.max(0, (element.clientWidth - column) / 2);
-    const grown = width / before;
-    element.scrollTop = (element.scrollTop + y) * grown - y;
-    element.scrollLeft = (element.scrollLeft + x - margin(before)) * grown + margin(width) - x;
-  }, [opened, width, firstPage]);
-
-  const look = () => {
+  const look = useCallback(() => {
     const element = area.current;
     if (!element || !opened || !width) return;
     const top = element.scrollTop / width;
@@ -72,7 +54,27 @@ export function BookPages(props: BookPagesProps) {
     if (page === currentPage.current) return;
     currentPage.current = page;
     onTurn(page);
-  };
+  }, [opened, width, onTurn]);
+
+  // Keeps the same place of the page on the screen after a zoom, or after the device was turned.
+  useLayoutEffect(() => {
+    const element = area.current;
+    if (!element || !opened || !width) return;
+    const before = shownWidth.current;
+    shownWidth.current = width;
+    if (before === null) {
+      element.scrollTop = (opened.layout.pages[firstPage]?.top ?? 0) * width;
+      return look();
+    }
+    const { x, y } = around.current ?? { x: element.clientWidth / 2, y: element.clientHeight / 2 };
+    around.current = null;
+    const margin = (column: number) => Math.max(0, (element.clientWidth - column) / 2);
+    const grown = width / before;
+    element.scrollTop = (element.scrollTop + y) * grown - y;
+    element.scrollLeft = (element.scrollLeft + x - margin(before)) * grown + margin(width) - x;
+    // At the top nothing scrolls, but another number of pages may fit now.
+    look();
+  }, [opened, width, firstPage, look]);
 
   return (
     <div ref={area} role="region" aria-label={title} tabIndex={0} style={styles.area} onScroll={look}>

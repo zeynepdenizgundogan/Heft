@@ -28,7 +28,7 @@ type Picked =
 /** Picks a PDF, checks that its words can be read, and sends it to Heft's server. */
 export function useAddBook(onAdded: () => void) {
   const { books, bookshelf } = useData();
-  const { state, run } = useServerCall<void>();
+  const { state, run, cancel } = useServerCall<void>();
   const [picked, setPicked] = useState<Picked>({ status: 'none' });
   const [part, setPart] = useState(0);
   const sending = state.status === 'busy';
@@ -65,7 +65,11 @@ export function useAddBook(onAdded: () => void) {
   return {
     picked,
     pick,
-    cancel: () => setPicked({ status: 'none' }),
+    /** Also stops a book that is on its way. */
+    close: () => {
+      cancel();
+      setPicked({ status: 'none' });
+    },
     rename: (draft: Draft, title: string) => setPicked({ status: 'ready', draft: { ...draft, title } }),
     add,
     progress: sending ? Math.round(part * 100) : null,

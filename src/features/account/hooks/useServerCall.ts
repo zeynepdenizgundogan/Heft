@@ -41,5 +41,10 @@ export function useServerCall<T>() {
     [session, expire, stop],
   );
 
-  return { state, run };
+  const cancel = useCallback(() => {
+    stop();
+    setState({ status: 'idle' });
+  }, [stop]);
+
+  return { state, run, cancel };
 }

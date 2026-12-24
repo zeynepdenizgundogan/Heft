@@ -58,6 +58,13 @@
 - **Opening Heft asks the server for changes, but never waits for it.** Without internet it tries again every minute.
 - **Heft's own server passes on only the four calls** the app needs, not every address of the helper.
 - **A branch is tried on Cloudflare, not on GitHub Pages.** Pages has one address, and a second app on it would share the real app's storage on the device. A test link has its own address, account and notebook, and is free.
+- **`pdfjs-dist`** draws the pages of a book and knows where each word is. It runs only on the site, because Expo Go has nothing that shows a PDF. The owner agreed. It is loaded when a book is opened, and its older build is used, for older iPads. Its scripts for forms in a PDF are left out.
+- **Books use at most 4.5 GB of the 5 GB** that are free on Cloudflare, so words and transcripts always have room.
+- **Books are not part of the sync of words and episodes.** They have their own code and their own database on the device. The server's list is the only truth: a book that is gone there is deleted here at the next look. Adding and deleting a book needs internet.
+- **A book is sent in pieces of 1 MB**, because Cloudflare keeps at most 2 MB in one place. A book whose sending was stopped is cleared when the next one is added.
+- **The glossary of a book is made on the device when it is added**, from one file with all German word forms. So its words have a short meaning offline too, and the server, which may only compute for a moment, has nothing to do.
+- **A book whose pages have fewer than 20 letters on average is refused**, because its pages are most likely pictures.
+- **The place in a book is a page**, not a line, and the latest reading on any device wins.
 - **The dictionary is on Heft's server, not in the app**, because it is 11 MB and the owner did not want it in the app. It is 1024 small files, so looking up a word reads only a few. Cloudflare serves files for free.
 - **The dictionary says only what Wiktionary says.** No facts are added by hand, because they could be wrong. For about a quarter of the 1000 most common verbs it has no cases or prepositions. The owner can write them in the notes.
 - **PONS is only a link.** Its data is not free to use.

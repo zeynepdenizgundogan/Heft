@@ -42,6 +42,8 @@ test('a book is added, read and gone from every device when it is deleted', asyn
 
   await page.getByRole('button', { name: /^Der Bahnhof/ }).tap();
   await expect(page.getByLabel('Page 1 of 3')).toBeVisible();
+  // The next page is on the screen too, before anything is scrolled.
+  await expect(page.getByText('Die zweite Seite.')).toBeVisible();
   // The rest of a word that is divided at the end of the line above.
   await tapLine(page, 'hof. Dort wartet er.', 0.05);
   await expect(page.getByLabel('Word', { exact: true })).toHaveValue('der Bahnhof');

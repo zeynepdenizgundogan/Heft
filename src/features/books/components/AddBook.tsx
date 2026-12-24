@@ -15,7 +15,7 @@ interface AddBookProps {
 
 export function AddBook({ books, onAdded }: AddBookProps) {
   const reducedMotion = useReducedMotion();
-  const { picked, pick, cancel, rename, add, progress, full, problem } = useAddBook(onAdded);
+  const { picked, pick, close, rename, add, progress, full, problem } = useAddBook(onAdded);
   const draft = picked.status === 'ready' ? picked.draft : null;
   const refused = picked.status === 'refused' ? picked.reason : problem;
   useAnnouncement(refused);
@@ -23,8 +23,7 @@ export function AddBook({ books, onAdded }: AddBookProps) {
     <>
       <Button kind="quiet" label={strings.add} onPress={() => void pick()} />
       {picked.status !== 'none' && (
-        // While the book is on its way the sheet stays, because closing Heft would stop it.
-        <BottomSheet onClose={() => progress === null && cancel()} animated={!reducedMotion}>
+        <BottomSheet onClose={close} animated={!reducedMotion}>
           {picked.status === 'reading' && <AppText accessibilityLiveRegion="polite">{strings.reading}</AppText>}
           {draft && (
             <>

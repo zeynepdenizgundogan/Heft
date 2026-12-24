@@ -6,9 +6,10 @@ When something is wrong, find the feature here, open its folder, and run its tes
 | --- | --- | --- | --- |
 | Account | Log in, log out, stay signed in | `src/features/account/` | |
 | Today | The first page: go on reading or listening, recent words | `src/features/today/` | Podcasts, Words, Account, Sync |
-| Library | The list of texts and episodes | `src/features/library/` | Podcasts, Sync |
+| Library | The list of texts, books and episodes | `src/features/library/` | Books, Podcasts, Sync |
 | Reader | A text, and the sheet that opens when a word is tapped | `src/features/reader/` | Words |
 | Podcasts | Find, prepare, play and download episodes | `src/features/podcasts/` | Reader, Account |
+| Books | The owner's own PDFs: add, download, read, delete | `src/features/books/`, `src/data/books/` | Reader, Account |
 | Words | The notebook, looking a word up, notes | `src/features/words/` | Account |
 | Sync | Keeps this device and the server the same | `src/features/sync/`, `src/data/sync/` | Account |
 

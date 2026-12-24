@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
-import { ServerError, type Book } from '@/data';
+import { ServerError, type Book, type Bookshelf } from '@/data';
 import { strings as shared } from '@/shared/strings';
 import { memoryData, OWNER, renderApp } from '@/testing';
 
@@ -77,6 +77,26 @@ describe('adding a book', () => {
     mockPages = new Error('InvalidPDFException');
     await press(strings.add);
     expect(await screen.findByText(strings.unreadable)).toBeTruthy();
+  });
+
+  it('stops when the user closes the sheet', async () => {
+    let signal: AbortSignal | undefined;
+    const upload: Bookshelf['upload'] = (_session, _book, _contents, options) => {
+      signal = options?.signal;
+      return new Promise(() => {});
+    };
+    const data = memoryData({ books: [], bookshelf: { upload } });
+    await renderApp(data, '/library');
+    await press(strings.add);
+    await press(strings.save);
+    expect(await screen.findByText(strings.sending(0))).toBeTruthy();
+    await press(shared.common.close);
+    expect(signal?.aborted).toBe(true);
+    expect(screen.queryByText(strings.sending(0))).toBeNull();
+    // The next one starts from the beginning.
+    await press(strings.add);
+    expect((await screen.findByRole('button', { name: strings.save })).props.accessibilityState?.disabled).toBeFalsy();
+    expect(await data.books!.list()).toEqual([]);
   });
 
   it('shows what could be deleted when there is no room, the largest first', async () => {
