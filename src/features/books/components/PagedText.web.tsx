@@ -74,7 +74,7 @@ export function PagedText(props: TextProps) {
     } else tell();
   };
   useImperativeHandle(ref, () => ({ step }));
-  const swipe = useTurning(step, selected === null);
+  const swipe = useTurning(step);
 
   // Something else moved the text, for example the focus went to a word on another screen.
   const align = () => {

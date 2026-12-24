@@ -6,7 +6,7 @@ The owner does not write code. Talk to them in Turkish, briefly and in plain wor
 
 ## Rules that never change
 
-1. **The app works without the network.** The one exception is Heft's own server, for five things: logging in and out, finding and preparing a podcast episode, looking up a tapped word, adding, downloading and deleting a book, and keeping words and episodes the same on every device. Without internet a tapped word shows the short meaning from the glossary. Whoever is signed in can open Heft and read, listen and save offline. Listening to an episode that is not downloaded needs Heft's server. Everywhere else `fetch`, `XMLHttpRequest` and `WebSocket` are banned in `src/` by lint. No analytics, no remote fonts.
+1. **The app works without the network.** The one exception is Heft's own server, for five things: logging in and out, finding and preparing a podcast episode, looking up a tapped word, adding, downloading and deleting a book and looking at its original pages, and keeping words and episodes the same on every device. Without internet a tapped word shows the short meaning from the glossary. Whoever is signed in can open Heft and read, listen and save offline. Listening to an episode that is not downloaded needs Heft's server. Everywhere else `fetch`, `XMLHttpRequest` and `WebSocket` are banned in `src/` by lint. No analytics, no remote fonts.
 2. **Personal files never enter the repo.** The repo is public. PDF, EPUB, audio and zip files are in `.gitignore`, and CI fails if one is committed.
 3. Every content item has `source`, `license` and `visibility`. `visibility` defaults to `personal`, and only `distributable` content may go into a store build.
 4. The app works fine with an empty library.

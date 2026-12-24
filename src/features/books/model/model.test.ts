@@ -1,7 +1,7 @@
 import type { WordForms } from '@/data';
 
 import { formatSize } from './formatSize';
-import { hasText } from './hasText';
+import { hasText, ownTexts } from './hasText';
 import { makeGlossary } from './makeGlossary';
 
 describe('the glossary of a book', () => {
@@ -32,4 +32,10 @@ it('writes sizes for people', () => {
   expect([0, 400_000, 12_340_000, 1_234_000_000, 4_500_000_000].map(formatSize)).toEqual([
     '0 MB', '0.4 MB', '12 MB', '1.2 GB', '4.5 GB',
   ]);
+});
+
+it('does not count what a library prints on every page as text of the book', () => {
+  const stamp = (page: number) => `Digitalisiert durch die Bibliothek ${page}`;
+  expect(ownTexts([stamp(1), stamp(2), stamp(3), 'Der Zug'])).toEqual(['', '', '', 'Der Zug']);
+  expect(ownTexts(['Ja.', 'Ja.'])).toEqual(['Ja.', 'Ja.']);
 });

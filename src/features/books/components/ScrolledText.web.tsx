@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { spacing } from '@/shared/theme';
 
 import { useSize } from '../hooks/useSize.web';
-import { sectionAt } from '../model/sections';
+import { sectionAt, type Section } from '../model/sections';
 import { SectionText } from './SectionText.web';
 import { areaStyle, REST_MS, type TextProps } from './textProps.web';
 import { findPlace, firstPlace } from './textOnScreen.web';
@@ -16,17 +16,33 @@ const style: CSSProperties = {
   overflowAnchor: 'none',
 };
 
-/** The whole book below each other. Only the section on the screen and those next to it are there. */
+const around = (section: number, sections: Section[]) => ({
+  section,
+  first: Math.max(0, section - 1),
+  last: Math.min(sections.length - 1, section + 1),
+});
+
+/** The whole book below each other. Only the section on the screen and some next to it are there. */
 export function ScrolledText(props: TextProps) {
   const { title, parts, sections, pictures, fontSize, selected, onSelect, place, onPlace } = props;
   const area = useRef<HTMLDivElement>(null);
   const size = useSize(area);
-  const [middle, setMiddle] = useState(() => sectionAt(sections, place().part));
+  const [shown, setShown] = useState(() => around(sectionAt(sections, place().part), sections));
   /** How far below the top the place is. */
   const below = useRef(0);
   const placedAt = useRef(0);
   const rest = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(rest.current), []);
+
+  /** Short chapters need more of them, so that there is always something to scroll to. */
+  const fill = () => {
+    const { scrollTop, scrollHeight, clientHeight } = area.current!;
+    if (shown.last < sections.length - 1 && scrollHeight - scrollTop < 2 * clientHeight) {
+      setShown({ ...shown, last: shown.last + 1 });
+    } else if (shown.first > 0 && scrollTop < clientHeight) {
+      setShown({ ...shown, first: shown.first - 1 });
+    }
+  };
 
   // Other sections, a larger text or a turned device must not move what the user reads.
   useLayoutEffect(() => {
@@ -34,9 +50,10 @@ export function ScrolledText(props: TextProps) {
     const now = findPlace(element, place());
     if (now) element.scrollTop += now.top - below.current;
     placedAt.current = element.scrollTop;
-    // `place` is new each time, but does not move the text.
+    if (size) fill();
+    // The others are new each time, but do not move the text.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [middle, fontSize, size]);
+  }, [shown, fontSize, size]);
 
   const look = () => {
     const element = area.current;
@@ -48,11 +65,11 @@ export function ScrolledText(props: TextProps) {
     // Below the last line there is only a gap.
     const isBottom = element.scrollTop + element.clientHeight >= element.scrollHeight - spacing.xxl;
     below.current = findPlace(element, now)!.top;
-    onPlace(now, isBottom && middle + 1 >= sections.length - 1);
-    setMiddle(section);
+    onPlace(now, isBottom && shown.last === sections.length - 1);
+    if (section === shown.section) fill();
+    else setShown(around(section, sections));
   };
 
-  const first = Math.max(0, middle - 1);
   return (
     <div
       ref={area}
@@ -66,7 +83,7 @@ export function ScrolledText(props: TextProps) {
       }}>
       {size &&
         sections
-          .slice(first, middle + 2)
+          .slice(shown.first, shown.last + 1)
           .map((section) => (
             <SectionText
               key={section.start}

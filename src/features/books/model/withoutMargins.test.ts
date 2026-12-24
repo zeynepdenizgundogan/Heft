@@ -53,3 +53,10 @@ it('leaves out a misread page number when the other pages have one', () => {
   const pages = [7, 8, 9, 70, 11, 12].map((number, index) => page(NAMES[index]!, ...STORY, '', String(number)));
   expect(texts(pages)).toEqual(NAMES.map((text) => [text, ...STORY]));
 });
+
+it('keeps the number of a chapter above the text when page numbers are below it', () => {
+  const pages = NAMES.map((text, index) =>
+    index === 3 ? page('2', '', text, ...STORY, '', '10') : page(text, ...STORY, '', '', '', `${index + 7}`),
+  );
+  expect(texts(pages)[3]).toEqual(['2', 'Vier.', ...STORY]);
+});

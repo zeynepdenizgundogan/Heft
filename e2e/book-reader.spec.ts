@@ -30,13 +30,14 @@ async function settled(page: Page) {
   }).toPass({ intervals: [200] });
 }
 
-test.beforeEach(async ({ page }) => {
+async function open(page: Page, pages: Parameters<typeof makePdf>[0]) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openLibrary(page, createStorage());
-  await addAndOpen(page, makePdf(PAGES));
-});
+  await addAndOpen(page, makePdf(pages));
+}
 
 test('page by page, every word is on exactly one screen', async ({ page }) => {
+  await open(page, PAGES);
   const seen: string[] = [];
   for (let turns = 0; seen.length < WORDS.length && turns < 80; turns++) {
     const words = await wordsOnScreen(page);
@@ -51,6 +52,7 @@ test('page by page, every word is on exactly one screen', async ({ page }) => {
 });
 
 test('a swipe and the arrow keys turn the page too', async ({ page, browserName }) => {
+  await open(page, PAGES);
   const swipe = (from: number, to: number) =>
     page.getByRole('region', { name: 'Der Zug' }).evaluate(
       (area, [start, end]) => {
@@ -69,6 +71,10 @@ test('a swipe and the arrow keys turn the page too', async ({ page, browserName 
   expect(second).toBeGreaterThan(start);
   await page.keyboard.press('ArrowLeft');
   expect(await firstWord(page)).toBe(start);
+  await page.getByRole('button', { name: /^Delete/ }).tap();
+  await page.keyboard.press('ArrowRight');
+  await page.getByRole('button', { name: 'Close' }).tap({ position: { x: 20, y: 20 } });
+  expect(await firstWord(page)).toBe(start);
   // Only Safari on a real device can make such touches by itself.
   if (browserName === 'webkit') return;
   await swipe(300, 100);
@@ -78,6 +84,7 @@ test('a swipe and the arrow keys turn the page too', async ({ page, browserName 
 });
 
 test('the place stays after a change of the size or the view, and after the original page', async ({ page }) => {
+  await open(page, PAGES);
   for (let turns = 0; turns < 12; turns++) await next(page).tap();
   const [here, onPage] = [await firstWord(page), await place(page)];
   const isHere = async () => {
@@ -106,6 +113,7 @@ test('the place stays after a change of the size or the view, and after the orig
 });
 
 test('by scrolling, the whole book goes by without a jump, and back again', async ({ page }) => {
+  await open(page, PAGES);
   await page.getByRole('button', { name: 'Read by scrolling' }).tap();
   await settled(page);
   const scroll = async (by: number) => {
@@ -133,6 +141,7 @@ test('by scrolling, the whole book goes by without a jump, and back again', asyn
 });
 
 test('opening a book does not change the page', async ({ page }) => {
+  await open(page, PAGES);
   await page.getByRole('button', { name: 'Read by scrolling' }).tap();
   for (let turns = 0; (await place(page)) < 19 && turns < 80; turns++) {
     await page.getByRole('region', { name: 'Der Zug' }).evaluate((area) => area.scrollBy(0, 300));
@@ -149,4 +158,24 @@ test('opening a book does not change the page', async ({ page }) => {
     await page.getByRole('button', { name: view }).tap();
     await settled(page);
   }
+});
+
+test('scrolling goes on through chapters that are shorter than the screen', async ({ page }) => {
+  const chapters = Array.from({ length: 20 }, (_, index) => ({
+    lines: [`#Kapitel ${index + 1}`, 'Der Mann wartet am Bahnhof auf den Zug.'],
+  }));
+  await open(page, chapters);
+  await page.getByRole('button', { name: 'Read by scrolling' }).tap();
+  const area = page.getByRole('region', { name: 'Der Zug' });
+  for (let turns = 0; turns < 12; turns++) {
+    await area.evaluate((element) => element.scrollBy(0, 400));
+    await page.waitForTimeout(200);
+  }
+  await expect(page.getByRole('heading', { name: 'Kapitel 20' })).toBeInViewport();
+  await expect(page.getByLabel('Page 20 of 20')).toBeVisible();
+  for (let turns = 0; turns < 12; turns++) {
+    await area.evaluate((element) => element.scrollBy(0, -400));
+    await page.waitForTimeout(200);
+  }
+  await expect(page.getByRole('heading', { name: 'Kapitel 1', exact: true })).toBeInViewport();
 });

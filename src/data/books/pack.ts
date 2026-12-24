@@ -47,13 +47,18 @@ export function piecesOf({ parts, pictures, glossary, file }: PackedBook, length
   };
 }
 
-/** Reads any place of the file, and loads each piece once. */
+/** So many are kept, because many small places are read from the same piece. */
+const KEPT = 3;
+
+/** Reads any place of the file. */
 function reader(length: number, load: Load) {
   const pieces = new Map<number, Promise<ArrayBuffer>>();
   const pieceAt = (number: number) => {
     const piece = pieces.get(number) ?? load(number);
+    pieces.delete(number);
     pieces.set(number, piece);
-    piece.catch(() => pieces.delete(number));
+    if (pieces.size > KEPT) pieces.delete(pieces.keys().next().value!);
+    piece.catch(() => pieces.get(number) === piece && pieces.delete(number));
     return piece;
   };
   return async (start: number, end: number, onLoaded?: (until: number) => void) => {

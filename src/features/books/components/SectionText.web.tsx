@@ -38,7 +38,6 @@ interface SectionTextProps {
   fontSize: number;
   /** Pictures are not larger than this. */
   room: Size;
-  /** Null unless the word is in this section. */
   selected: TappedWord | null;
   onSelect: (word: TappedWord) => void;
 }

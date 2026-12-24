@@ -1,9 +1,9 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 
-import { hasText } from '../model/hasText';
+import { hasText, ownTexts } from '../model/hasText';
 import type { Line } from '../model/lines';
 import { makeParts, type ReadPage } from '../model/makeParts';
-import { darkBoxes, pictureBoxes } from '../model/pictureBoxes';
+import { darkBoxes, isOnPaper, pictureBoxes } from '../model/pictureBoxes';
 import { withoutMargins } from '../model/withoutMargins';
 import { cut, empty, grayOf, pictureOf } from './canvas.web';
 import { openPdf } from './openPdf.web';
@@ -35,7 +35,8 @@ export async function readBook(file: ArrayBuffer, { signal, onProgress }: ReadOp
   try {
     const { numPages } = pdf;
     const texts = await linesOfPages(pdf, signal);
-    const scanned = !hasText(texts.map(wordsOf), numPages);
+    const own = ownTexts(texts.map(wordsOf));
+    const scanned = !hasText(own, numPages);
     if (scanned) {
       onProgress?.({ page: 1, pages: numPages, scanned });
       scanner = await startScanner();
@@ -46,13 +47,13 @@ export async function readBook(file: ArrayBuffer, { signal, onProgress }: ReadOp
       signal?.throwIfAborted();
       onProgress?.({ page: index + 1, pages: numPages, scanned });
       const page = await pdf.getPage(index + 1);
-      const isPicture = scanner !== null && !hasText([wordsOf(text)], 1);
+      const isPicture = scanner !== null && !hasText([own[index]!], 1);
       const width = isPicture ? scanWidth(page.getViewport({ scale: 1 }).width) : WIDTH;
       const { canvas, boxes } = await pictureOf(page, width, !isPicture);
       const lines = isPicture ? await scanner!.read(canvas) : text;
-      const found = isPicture
-        ? darkBoxes(grayOf(canvas), lines)
-        : pictureBoxes(boxes, lines, canvas.height / canvas.width);
+      const high = canvas.height / canvas.width;
+      const found =
+        isPicture || isOnPaper(boxes, lines, high) ? darkBoxes(grayOf(canvas), lines) : pictureBoxes(boxes, high);
       const read: ReadPage = { lines, pictures: [] };
       for (const box of found) {
         const picture = await cut(canvas, box);

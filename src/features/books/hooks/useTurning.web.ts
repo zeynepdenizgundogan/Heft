@@ -3,10 +3,10 @@ import { useEffect, useEffectEvent, useRef, type TouchEvent } from 'react';
 const FAR = 50;
 
 /** Turns the page with a swipe or the arrow keys, unless something else is open. */
-export function useTurning(step: (direction: 1 | -1) => void, active: boolean) {
+export function useTurning(step: (direction: 1 | -1) => void) {
   const start = useRef<{ x: number; y: number } | null>(null);
   const press = useEffectEvent(({ key, target }: KeyboardEvent) => {
-    if (!active || target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return;
+    if (target instanceof HTMLInputElement || document.querySelector('[role=dialog]')) return;
     if (key === 'ArrowRight') step(1);
     if (key === 'ArrowLeft') step(-1);
   });

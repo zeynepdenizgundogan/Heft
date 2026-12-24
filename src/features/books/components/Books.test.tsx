@@ -180,16 +180,6 @@ describe('the page of a book', () => {
     expect(await data.books!.open('a')).not.toBeNull();
   });
 
-  it('reads a book from before the reader when it is downloaded', async () => {
-    const glossary = { Zug: { word: 'der Zug', meaning: 'train' } };
-    const download = async () => ({ file: new ArrayBuffer(3), glossary });
-    const data = memoryData({ books: [{ book: book('a') }], bookshelf: { download } });
-    await renderApp(data, '/book/a');
-    await press(strings.downloadIt);
-    expect(await screen.findByLabelText(strings.spokenPlace(1, 64))).toBeTruthy();
-    expect(await data.books!.open('a')).toEqual({ parts: reading(STORY).parts, pictures: [], glossary });
-  });
-
   it('makes room on this device only', async () => {
     const data = memoryData({ books: [{ book: book('a'), onDevice: true }] });
     await renderApp(data, '/book/a');

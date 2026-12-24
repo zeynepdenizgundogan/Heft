@@ -18,14 +18,12 @@ export function OriginalPicture({ original, page, onFail }: OriginalPictureProps
 
   useEffect(() => {
     let left = false;
-    let close = () => {};
     const fail = (error: unknown) => {
       if (!left) onFail(error);
     };
-    openOriginal(original, fail).then((opened) => {
-      close = () => void opened.loadingTask.destroy();
-      if (left) close();
-      else setPdf(opened);
+    const { opened, close } = openOriginal(original, fail);
+    opened.then((found) => {
+      if (found && !left) setPdf(found);
     }, fail);
     return () => {
       left = true;

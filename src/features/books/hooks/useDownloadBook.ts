@@ -1,15 +1,19 @@
 import { useState } from 'react';
 
-import { useData, type Book, type BookContents, type UnreadBook } from '@/data';
+import { ServerError, useData, type Book, type BookContents, type UnreadBook } from '@/data';
 import { useServerCall } from '@/features/account';
 
-import { explain } from '../model/explain';
+import { explain, UnreadableError } from '../model/explain';
 import { readBook } from '../pdf/readBook';
 
 /** For a book that was added before Heft had a reader. */
 async function readNow({ file, glossary }: UnreadBook, signal?: AbortSignal): Promise<BookContents> {
-  const { parts, pictures } = await readBook(file, { signal });
-  return { parts, pictures, glossary };
+  try {
+    const { parts, pictures } = await readBook(file, { signal });
+    return { parts, pictures, glossary };
+  } catch (error) {
+    throw error instanceof ServerError ? error : new UnreadableError();
+  }
 }
 
 /** Brings a book to this device. `progress` is in percent, or null when nothing is on its way. */

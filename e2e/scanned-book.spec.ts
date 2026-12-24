@@ -70,6 +70,15 @@ test('the pictures of a book with text are between its paragraphs, and are not r
   expect(read).toEqual([]);
 });
 
+test('a drawing behind the text of a page is shown too', async ({ page }) => {
+  await openLibrary(page, createStorage());
+  const jpeg = await photo(page, `<div style="height: 200px"></div>${DRAWING}`);
+  const ratio = await page.evaluate(() => devicePixelRatio);
+  const lines = ['Der Mann fährt zum Bahnhof und wartet dort.', 'Dann kommt der Zug. Er ist rot und sehr alt.'];
+  await addAndOpen(page, makePdf([{ ...asPage(jpeg, [620 * ratio, 878 * ratio]), lines }]));
+  await expect(page.getByRole('region', { name: 'Der Zug' }).getByRole('img')).toHaveCount(1);
+});
+
 test('a book of empty pages is refused', async ({ page }) => {
   test.setTimeout(60_000);
   await openLibrary(page, createStorage());

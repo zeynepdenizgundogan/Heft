@@ -32,17 +32,21 @@ const touches = (a: Box, b: Box) =>
   a.top < b.top + b.height + TOUCHING &&
   b.top < a.top + a.height + TOUCHING;
 
-/** The pictures to show from those that a PDF has on a page of this height. */
-export function pictureBoxes(boxes: Box[], lines: Line[], pageHeight: number): Box[] {
+/** Whether the text of a page is on one large picture: a drawing, or the paper from a scanner. */
+export function isOnPaper(boxes: Box[], lines: Line[], pageHeight: number): boolean {
   const letters = lines.reduce((sum, { text }) => sum + (text.match(/\p{L}/gu)?.length ?? 0), 0);
+  return letters >= COVER_LETTERS && boxes.some((box) => box.width * box.height > WHOLE_PAGE * pageHeight);
+}
+
+/** The pictures to show from those that a PDF has on a page of this height. */
+export function pictureBoxes(boxes: Box[], pageHeight: number): Box[] {
   let found: Box[] = [];
   for (const box of boxes) {
     const left = Math.max(0, box.left);
     const top = Math.max(0, box.top);
     const width = Math.min(1, box.left + box.width) - left;
     const height = Math.min(pageHeight, box.top + box.height) - top;
-    const isPaper = width * height > WHOLE_PAGE * pageHeight && letters >= COVER_LETTERS;
-    if (width <= 0 || height <= 0 || isPaper) continue;
+    if (width <= 0 || height <= 0) continue;
     let joined: Box = { left, top, width, height };
     // The joined one may touch others that its parts did not touch.
     for (let next; (next = found.filter((other) => touches(other, joined))).length > 0; ) {
@@ -56,7 +60,7 @@ export function pictureBoxes(boxes: Box[], lines: Line[], pageHeight: number): B
 }
 
 /** The brightness of every pixel, row by row. */
-export interface GrayPage {
+interface GrayPage {
   gray: Uint8Array;
   width: number;
 }
@@ -69,7 +73,7 @@ const DARKER = 30;
 const BUSY = 0.04;
 const BAND_GAP = 0.02;
 
-/** Where a scanned page has something that is not text. */
+/** Where a page that is one picture has something that is not text. */
 export function darkBoxes({ gray, width }: GrayPage, lines: Line[]): Box[] {
   const height = gray.length / width;
   const paper = gray.toSorted()[gray.length >> 1]!;
