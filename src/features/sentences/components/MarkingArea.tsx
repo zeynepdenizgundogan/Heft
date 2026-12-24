@@ -25,7 +25,7 @@ interface MarkingAreaProps {
   from: string;
   /** The words of each part, in the order of the page. Each part has `markablePart(index)`. */
   parts: string[];
-  /** The room the phone needs below, when there is nothing else at the bottom. */
+  /** The room the phone needs below, when there is no footer. */
   bottomInset?: number;
   /** What is below the text. The button takes its place, so that the text does not move. */
   footer?: ReactNode;

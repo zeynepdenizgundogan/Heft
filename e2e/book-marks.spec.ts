@@ -1,11 +1,11 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 import { HOME } from './address';
 import { addAndOpen, closeSheet, openLibrary, wordsOnScreen } from './library';
+import { GREEN, mark } from './marking';
 import { makePdf } from './pdf';
 import { createStorage, fakeServer, logIn, test } from './server';
 
-const GREEN = 'rgb(189, 235, 196)';
 const letters = (number: number) => String(number).replace(/\d/g, (digit) => 'abcdefghij'[Number(digit)]!);
 /** Every word is there once. */
 const PAGES = Array.from({ length: 6 }, (_, page) => ({
@@ -15,18 +15,6 @@ const PAGES = Array.from({ length: 6 }, (_, page) => ({
 }));
 
 const word = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
-/** Playwright's own `boundingBox` is wrong for text in columns that were scrolled. */
-const middle = (locator: Locator) =>
-  locator.evaluate((element) => {
-    const { x, y, width, height } = element.getBoundingClientRect();
-    return [x + width / 2, y + height / 2] as const;
-  });
-async function mark(page: Page, from: string, to: string) {
-  await page.mouse.move(...(await middle(word(page, from))));
-  await page.mouse.down();
-  await page.mouse.move(...(await middle(word(page, to))), { steps: 8 });
-  await page.mouse.up();
-}
 const add = (page: Page) => page.getByRole('button', { name: 'Add to notebook' });
 
 test('a marked part of a book is kept, and has its color in both views and on the other device', async ({
@@ -43,7 +31,7 @@ test('a marked part of a book is kept, and has its color in both views and on th
 
   const before = await wordsOnScreen(page);
   const [first, second, last, after] = [before[2]!, before[3]!, before[12]!, before[13]!];
-  await mark(page, first, last);
+  await mark(page, word(page, first), word(page, last));
   await expect(add(page)).toBeVisible();
   // The button does not move the text, and the arrow keys belong to what is marked.
   expect(await wordsOnScreen(page)).toEqual(before);
@@ -64,7 +52,7 @@ test('a marked part of a book is kept, and has its color in both views and on th
   await page.getByRole('button', { name: 'Read by scrolling' }).tap();
   await isGreen();
   const shown = await wordsOnScreen(page);
-  await mark(page, shown[20]!, shown[30]!);
+  await mark(page, word(page, shown[20]!), word(page, shown[30]!));
   await expect(add(page)).toBeVisible();
   expect(await wordsOnScreen(page)).toEqual(shown);
 
