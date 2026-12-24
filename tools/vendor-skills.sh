@@ -42,4 +42,10 @@ vendor vercel-labs/agent-skills 18e8440f8e9eebe072fe1617bf19af957e942a97 skills 
   skills/web-design-guidelines
 vendor anthropics/skills 719bc4d770751e89b8937629f83a2f87bcdef070 skills \
   skills/canvas-design
+vendor OthmanAdi/planning-with-files 82adfce16fc17cafae3b4c1d6999208fe8645a7c skills \
+  skills/planning-with-files
+vendor nidhinjs/prompt-master b9f82f6173b93bc6a2663c131262aa49150ca045 skills/prompt-master \
+  SKILL.md references
+vendor heydamir/unslop 7b01aa91a3f0074dadc00d6d4b3d098ab12dcbfd skills \
+  skills/unslop
 rm -rf "$root/.claude/skills/ui-ux-pro-max/scripts/tests"

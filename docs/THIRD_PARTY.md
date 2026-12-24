@@ -18,6 +18,9 @@ License texts are in `.claude/licenses/`.
 | [github/awesome-copilot](https://github.com/github/awesome-copilot) | `72b50b3a8e3730d0d4f715cb8202740894414f74` | MIT | anti-ui-slop |
 | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) | `18e8440f8e9eebe072fe1617bf19af957e942a97` | MIT, stated only in the README. The repo has no license file. | web-design-guidelines |
 | [anthropics/skills](https://github.com/anthropics/skills) | `719bc4d770751e89b8937629f83a2f87bcdef070` | Apache-2.0, in the skill's own folder. Its fonts use the SIL Open Font License. | canvas-design |
+| [OthmanAdi/planning-with-files](https://github.com/OthmanAdi/planning-with-files) | `82adfce16fc17cafae3b4c1d6999208fe8645a7c` | MIT | planning-with-files |
+| [nidhinjs/prompt-master](https://github.com/nidhinjs/prompt-master) | `b9f82f6173b93bc6a2663c131262aa49150ca045` | MIT | prompt-master |
+| [heydamir/unslop](https://github.com/heydamir/unslop) | `7b01aa91a3f0074dadc00d6d4b3d098ab12dcbfd` | CC-BY-4.0, by Damir Sokolovsky | unslop |
 
 ## In the podcast helper
 
