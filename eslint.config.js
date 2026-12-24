@@ -30,7 +30,7 @@ const restrictImports = (...patterns) => ({
 });
 
 module.exports = defineConfig([
-  globalIgnores(['.claude/**', 'dist/**', '.expo/**', 'expo-env.d.ts']),
+  globalIgnores(['.claude/**', 'dist/**', 'worker/dictionary/**', '.expo/**', 'expo-env.d.ts']),
   expoConfig,
   { files: ['tools/service-worker.js'], languageOptions: { globals: { caches: 'readonly', self: 'readonly' } } },
   {

@@ -57,6 +57,7 @@
 - **A device notes what it is about to send.** When the answer gets lost, it still knows that the server may have it, so a word that is deleted after that stays deleted.
 - **Opening Heft asks the server for changes, but never waits for it.** Without internet it tries again every minute.
 - **Heft's own server passes on only the four calls** the app needs, not every address of the helper.
+- **A branch is tried on Cloudflare, not on GitHub Pages.** Pages has one address, and a second app on it would share the real app's storage on the device. A test link has its own address, account and notebook, and is free.
 - **The dictionary is on Heft's server, not in the app**, because it is 11 MB and the owner did not want it in the app. It is 1024 small files, so looking up a word reads only a few. Cloudflare serves files for free.
 - **The dictionary says only what Wiktionary says.** No facts are added by hand, because they could be wrong. For about a quarter of the 1000 most common verbs it has no cases or prepositions. The owner can write them in the notes.
 - **PONS is only a link.** Its data is not free to use.

@@ -6,6 +6,7 @@ import type { Env } from './env';
 import { handleSync, handleTranscript } from './library';
 import { askPodcastHelper } from './podcastHelper';
 import { refuse } from './refuse';
+import { handleSite, isForSite } from './site';
 
 export { Account } from './account';
 export { EpisodeFiles } from './episodeFiles';
@@ -30,6 +31,7 @@ export default {
 } satisfies ExportedHandler<Env>;
 
 async function handle(request: Request, env: Env): Promise<Response> {
+  if (isForSite(request, env)) return handleSite(request, env);
   if (!env.OWNER_EMAIL || !env.HF_TOKEN) return refuse(503, 'notSetUp');
   const account = env.ACCOUNT.get(env.ACCOUNT.idFromName('owner'));
   const url = new URL(request.url);

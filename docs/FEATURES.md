@@ -1,0 +1,32 @@
+# Where everything is
+
+When something is wrong, find the feature here, open its folder, and run its tests. Each feature is a folder in `src/features/`. A feature can only use what another one offers in its `index.ts`, and lint stops everything else, so a change inside one folder can't break the inside of another.
+
+| Feature | What it does | Folder | Uses |
+| --- | --- | --- | --- |
+| Account | Log in, log out, stay signed in | `src/features/account/` | |
+| Today | The first page: go on reading or listening, recent words | `src/features/today/` | Podcasts, Words, Account, Sync |
+| Library | The list of texts and episodes | `src/features/library/` | Podcasts, Sync |
+| Reader | A text, and the sheet that opens when a word is tapped | `src/features/reader/` | Words |
+| Podcasts | Find, prepare, play and download episodes | `src/features/podcasts/` | Reader, Account |
+| Words | The notebook, looking a word up, notes | `src/features/words/` | Account |
+| Sync | Keeps this device and the server the same | `src/features/sync/`, `src/data/sync/` | Account |
+
+Inside a feature: `components/` is what is on the screen, `hooks/` gets and saves data, `model/` has the rules. A test is next to the file it tests and ends in `.test.ts` or `.test.tsx`.
+
+| To test | Run |
+| --- | --- |
+| One feature | `npx jest src/features/words` |
+| The whole app in a browser | `npm run export:web`, then `npm run test:e2e -- --project chrome` |
+| Heft's server (`worker/`) | `npm run test:worker` |
+| The podcast helper (`server/`) | `python3 -m unittest discover server` |
+| The dictionary's tool | `python3 -m unittest discover tools/dictionary` |
+
+## What features share
+
+Two branches can only get in each other's way in these files, so a branch changes as little of them as possible:
+
+- `src/data/`: what is stored, and how
+- `src/shared/`: colors, buttons and other parts that every screen uses
+- `src/app/`: which address shows which screen
+- `worker/src/index.ts`: which request goes where

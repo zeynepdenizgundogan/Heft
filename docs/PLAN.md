@@ -3,7 +3,7 @@
 A phase starts only after the owner has approved the one before it. The app is for the owner's own use for now. It must cost nothing: no paid service, no API key, no Apple membership.
 
 1. **Skeleton, design, live preview**: done and approved
-2. **Podcasts**: in progress
+2. **Podcasts**: done and approved
    - Type a podcast's name, pick an episode, get a transcript made by free speech recognition
    - Preparing shows its steps, and an error gives the reason and a way to try again
    - An episode plays from the internet. A download button in the Library keeps its audio on the device, for listening offline. Without it, the episode can still be read offline, and words can be saved.
@@ -22,20 +22,30 @@ A phase starts only after the owner has approved the one before it. The app is f
      - The owner decides on that page whether to stay signed in. Without it, Heft asks again after it was closed.
      - Logging in needs internet. When signed in, everything works offline as before.
      - Log out is behind an account button on Today. It deletes nothing.
-   - **The same on every device** (in progress): saved words, episodes and the place in an episode go through Heft's own server
+   - **The same on every device** (done): saved words, episodes and the place in an episode go through Heft's own server
      - It happens by itself, when Heft opens and after a change. What is done without internet is sent later.
      - An episode is prepared once. Its transcript goes to every device by itself. Its audio is never kept on the server.
      - Deleting asks: "Remove download" removes only the audio from this device, "Delete everywhere" removes the episode. Without a download there is only the second.
-3. **PDFs**: approved, being discussed
-   - Add a PDF, remember the page, typed notes on a page, one list of all notes
-   - Backup of words and notes in one file
+3. **Books and sentences**: approved, in progress. Each part is a branch of its own.
+   - `feature/test-links`: every branch has an address where the owner can try it before it is merged
+   - `feature/notebook`: the Words tab becomes "Notebook", with the sections "Words" and "Sentences"
+     - Holding a finger on a text marks as much of it as the owner wants. "Add to notebook" keeps it, with a note if they like and where it is from. A short tap opens the word, as before.
+     - What was kept stays marked in the text. A sentence starts yellow. A word has no color until the owner picks one. Colors are the same on every device.
+     - Deleting an episode or a book never deletes words or sentences. Only the owner does, in the notebook.
+   - `feature/books`: the owner's own PDFs
+     - Added in Heft and kept on Heft's server, at most 5 GB together. Library shows how much is used. Deleting one in Heft deletes it everywhere.
+     - A book comes to a device only when the owner downloads it, and "Remove download" makes the room free again
+     - The pages look as in the book. Tapping a word works as in a transcript. The page is remembered on every device.
+     - Only books whose text can be selected. Reading scanned pages comes later, if it is needed.
+   - `feature/book-highlights`: marking in books, after the two before it are merged
+   - Later, to be discussed: explaining the grammar of kept sentences, perhaps with the free part of Gemini
 4. **Exercises**: B1 level, explained in English, on the topics of the owner's books and on past mistakes. Must work without a paid key.
 5. **Google Drive sync**: replaced by Heft's own server, which keeps words and episodes the same on every device
 6. **iPad pencil**: a lined notebook, and drawing on PDF pages. Starts with a small test of how smooth the pencil feels.
 
 Phases 4 to 6 are approved as an outline. They are discussed again after phases 2 and 3.
 
-Later: tapping words in PDFs (the owner's PDFs are probably scans and need a text layer first), a version to sell.
+Later: a version to sell.
 
 Also later, a known risk that is accepted for now: podcasts that change their ads may shift the sentence times. The site puts ads at any place in some copies of an episode and not in others. Heft asks for several copies and plays one that is as long as the podcast says, so this happens only when none of them is.
 

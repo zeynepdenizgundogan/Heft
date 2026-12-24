@@ -20,8 +20,8 @@ async function dictionary(request) {
 
 export const ORIGIN = 'https://app.example';
 
-/** `persist` is a folder that keeps the storage. `script` runs instead of the real server. */
-export function startServer({ secrets, outside, persist, script = outputFiles[0].text }) {
+/** `persist` is a folder that keeps the storage, `files` answers for the files next to the server. `script` runs instead of the real server. */
+export function startServer({ secrets, outside, persist, files = dictionary, script = outputFiles[0].text }) {
   const server = new Miniflare(convertV4MiniflareOptions({
     modules: true,
     script,
@@ -33,7 +33,7 @@ export function startServer({ secrets, outside, persist, script = outputFiles[0]
       EPISODE_FILES: { className: 'EpisodeFiles', useSQLite: true },
     },
     bindings: { ORIGINS: ORIGIN, ...secrets },
-    serviceBindings: { DICTIONARY: dictionary },
+    serviceBindings: { DICTIONARY: files },
     outboundService: outside,
   }));
   async function send(method, path, { token, body, ip = '1.1.1.1', headers: more } = {}) {
