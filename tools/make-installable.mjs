@@ -4,12 +4,14 @@ import { copyFile, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 
 const DIST = 'dist';
+// A test link has another name, so it is not mistaken for the real app on the home screen.
+const NAME = process.env.HEFT_NAME ?? 'Heft';
 const index = await readFile(join(DIST, 'index.html'), 'utf8');
 const base = /src="([^"]*)\/_expo\//.exec(index)?.[1] ?? '';
 
 const manifest = {
-  name: 'Heft',
-  short_name: 'Heft',
+  name: NAME,
+  short_name: NAME,
   start_url: `${base}/`,
   scope: `${base}/`,
   display: 'standalone',
@@ -20,7 +22,7 @@ const manifest = {
 const head = `
     <link rel="manifest" href="${base}/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="${base}/icon.png" />
-    <meta name="apple-mobile-web-app-title" content="Heft" />
+    <meta name="apple-mobile-web-app-title" content="${NAME}" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="theme-color" content="#F3F6F8" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#10151F" media="(prefers-color-scheme: dark)" />

@@ -7,6 +7,9 @@ node_modules/
 .expo/
 dist/
 web-build/
+
+# The app on a test link (tools/build-test-site.sh)
+worker/dictionary/site/
 expo-env.d.ts
 
 # Native

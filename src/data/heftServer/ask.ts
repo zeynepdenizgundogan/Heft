@@ -1,6 +1,8 @@
 import { SERVER_PROBLEMS, ServerError, type ServerProblem } from '../types';
 
-export const SERVER = 'https://heft.zeynepdenizgundogan.workers.dev';
+/** On a test link the server is where the app came from (see `tools/build-test-site.sh`). */
+export const SERVER =
+  process.env.EXPO_PUBLIC_HEFT_SERVER === 'same' ? '' : 'https://heft.zeynepdenizgundogan.workers.dev';
 
 interface Question {
   token?: string;

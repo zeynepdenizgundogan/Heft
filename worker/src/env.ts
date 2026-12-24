@@ -6,9 +6,11 @@ export interface Env {
   ACCOUNT: DurableObjectNamespace<Account>;
   NOTEBOOK: DurableObjectNamespace<Notebook>;
   EPISODE_FILES: DurableObjectNamespace<EpisodeFiles>;
-  /** The files in `worker/dictionary/`. */
+  /** The files in `worker/dictionary/`. On a test link the app is in its `site/`. */
   DICTIONARY: Fetcher;
   ORIGINS: string;
+  /** Only a test link has it. */
+  TEST_LINK?: string;
   /** Secrets. Missing until they are typed into Cloudflare's dashboard. */
   OWNER_EMAIL?: string;
   HF_TOKEN?: string;

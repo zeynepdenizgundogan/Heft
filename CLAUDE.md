@@ -37,6 +37,7 @@ Expo's docs may be blocked in cloud sessions. The same pages are at `https://raw
 
 ## Structure
 
+- `docs/FEATURES.md` says where each feature is, what it uses and how to test it. Keep it up to date.
 - `src/app/` routes only. `src/features/<name>/` has `components/`, `hooks/`, `model/` and `index.ts`.
 - A feature reaches another feature only through its `index.ts`. `data/` and `shared/` never import features. Lint enforces both.
 - `src/data/` holds the repository interfaces. Phones use `sqlite/`, the web uses `indexeddb/`, and one test suite (`repositories.test.ts`) covers both. Never use `expo-sqlite` on the web.
@@ -51,11 +52,17 @@ Expo's docs may be blocked in cloud sessions. The same pages are at `https://raw
 - `worker/dictionary/` is made by `tools/dictionary/build.py`. Never change it by hand, and never add facts that the dictionary does not have.
 - `content/` is what ships in the app. All of it must be `distributable`.
 
+## Branches
+
+- Each feature gets its own branch, `feature/<name>`, with its own tests and pull request. The owner tries it on its test link, then merges it.
+- Every pushed branch has a test link with its own empty account and notebook (`tools/build-test-site.sh`, `worker/README.md`).
+- After one is merged, merge `main` into the other open branches and run their tests again.
+
 ## Code
 
 - Screens don't fetch data, hooks do. Business logic is pure functions in `model/`, tested first.
 - Files stay under about 200 lines. No unused code, no "might need it later".
-- Colors, type and spacing come from `src/shared/theme/`. Interface text comes from `src/shared/strings.ts`.
+- Colors, type and spacing come from `src/shared/theme/`. Interface text comes from `src/shared/strings.ts`. A new feature keeps its text in its own `strings.ts`.
 - Touch targets are at least 44 pt. Color never carries meaning alone. Icon buttons need a label.
 - Virtualize long lists. Tapping a word must not re-render the whole text (there is a test).
 - Every new package must work in Expo Go and gets a one-line reason in `docs/DECISIONS.md`. Ask the owner if that is impossible.
