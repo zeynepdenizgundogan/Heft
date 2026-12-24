@@ -116,7 +116,7 @@ test('by scrolling, what is marked keeps its beginning', async ({ page }) => {
   await page.mouse.down();
   await page.mouse.move(...(await placeOf(word(page, 'wbc'))), { steps: 5 });
   for (let turns = 0; turns < 3; turns++) {
-    await page.mouse.wheel(0, 500);
+    await page.getByRole('region', { name: 'Der Zug' }).evaluate((area) => area.scrollBy(0, 500));
     await page.waitForTimeout(400);
   }
   const last = (await wordsOnScreen(page)).filter((name) => /^w[a-z]{2}$/.test(name)).at(-1)!;
