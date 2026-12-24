@@ -16,9 +16,18 @@ interface WordSheetProps {
   part: number;
   paragraph: Paragraph;
   tokenIndex: number;
+  /** Whether the text can show a color. The pages of a book can't yet. */
+  canColor?: boolean;
 }
 
-export function WordSheet({ textId, glossary, part, paragraph, tokenIndex }: WordSheetProps) {
+export function WordSheet({
+  textId,
+  glossary,
+  part,
+  paragraph,
+  tokenIndex,
+  canColor = true,
+}: WordSheetProps) {
   const tapped = paragraph[tokenIndex]?.text ?? '';
   const short = lookUp(tapped, glossary);
   const sentence = sentenceAt(paragraph, tokenIndex);
@@ -76,7 +85,7 @@ export function WordSheet({ textId, glossary, part, paragraph, tokenIndex }: Wor
         </AppText>
       )}
       <PonsLink word={explained?.word ?? form.word} />
-      <ColorChoice options={WITH_NONE} color={form.color} onPick={form.setColor} />
+      {canColor && <ColorChoice options={WITH_NONE} color={form.color} onPick={form.setColor} />}
       <NotesField notes={form.notes} onChange={form.setNotes} />
       {form.failed && (
         <AppText color="error" accessibilityLiveRegion="assertive">

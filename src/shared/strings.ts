@@ -61,11 +61,9 @@ export const strings = {
     full: 'Heft’s server is full. What is new stays on this device only. Delete an episode everywhere to make room.',
   },
   library: {
-    addFile: 'Add file',
-    addFileLater: 'Adding your own files arrives in phase 3.',
     texts: 'Texts',
     empty: 'No texts yet',
-    emptyHint: 'Your books and texts will be listed here.',
+    emptyHint: 'Your texts will be listed here.',
     podcasts: 'Podcasts',
     noPodcasts: 'No episodes yet',
     noPodcastsHint: 'Find a podcast and pick an episode. It appears here with its transcript.',

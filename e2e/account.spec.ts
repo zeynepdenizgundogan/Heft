@@ -26,6 +26,20 @@ test('without the box, a reload keeps the login and closing Heft ends it', async
   await expect(reopened.getByText(intro)).toBeVisible();
 });
 
+test('a new version leaves the files of the last one for a Heft that is still open', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'see server.ts');
+  // A picture, so the app and its service worker do not start yet.
+  await page.goto(`${HOME}/icon.png`);
+  await page.evaluate(async (old) => {
+    for (const name of ['heft-1', 'heft-2']) await (await caches.open(name)).put(old, new Response(name));
+  }, `${HOME}/old.js`);
+  await page.goto(`${HOME}/`);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect.poll(() => page.evaluate(() => caches.keys())).toHaveLength(2);
+  const answer = await page.evaluate(async (old) => (await fetch(old)).text(), `${HOME}/old.js`);
+  expect(answer).toBe('heft-2');
+});
+
 test('with the box, Heft opens without logging in, also offline, until the user logs out', async ({
   page,
   context,

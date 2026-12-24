@@ -13,7 +13,7 @@ const VERSION = 4;
 type StoreName = 'words' | 'sentences' | 'preferences' | 'episodes' | 'transcripts' | 'audio';
 type OpenStore = (name: StoreName) => IDBObjectStore;
 
-function result<T>(request: IDBRequest<T>): Promise<T> {
+export function result<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
@@ -43,7 +43,7 @@ function open(name: string): Promise<IDBDatabase> {
 }
 
 /** Resolves once the change is stored, not merely requested. */
-function committed(transaction: IDBTransaction): Promise<void> {
+export function committed(transaction: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
     transaction.oncomplete = () => resolve();
     transaction.onabort = () => reject(transaction.error);
