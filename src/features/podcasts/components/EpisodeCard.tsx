@@ -11,7 +11,7 @@ import { describeEpisode } from '../model/format';
 
 interface EpisodeCardProps {
   episode: ListedEpisode;
-  /** Stands above the title. */
+  /** Stands above the title. Without it, the card is in a list below the podcast's name. */
   heading?: string;
 }
 
@@ -31,9 +31,11 @@ export function EpisodeCard({ episode, heading }: EpisodeCardProps) {
       <AppText variant="heading" accessibilityLanguage="de">
         {episode.title}
       </AppText>
-      <AppText color="textSecondary" numberOfLines={1}>
-        {episode.podcast}
-      </AppText>
+      {heading && (
+        <AppText color="textSecondary" numberOfLines={1}>
+          {episode.podcast}
+        </AppText>
+      )}
       <AppText variant="caption" color="textSecondary">
         {describeEpisode(episode)}
       </AppText>

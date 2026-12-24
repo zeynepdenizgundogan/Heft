@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { SectionList, StyleSheet, View } from 'react-native';
 
-import { DownloadableEpisode, useEpisodes } from '@/features/podcasts';
+import { DownloadableEpisode, groupByPodcast, useEpisodes } from '@/features/podcasts';
 import { ServerFull } from '@/features/sync';
 import { strings } from '@/shared/strings';
 import { spacing } from '@/shared/theme';
@@ -18,10 +18,16 @@ export function LibraryScreen() {
   const [noticeVisible, setNoticeVisible] = useState(false);
   return (
     <Screen title={strings.tabs.library}>
-      <FlatList
-        data={episodes ?? []}
+      <SectionList
+        sections={groupByPodcast(episodes ?? [])}
         keyExtractor={({ id }) => id}
         contentContainerStyle={styles.list}
+        stickySectionHeadersEnabled={false}
+        renderSectionHeader={({ section }) => (
+          <AppText variant="button" accessibilityRole="header" style={styles.podcast}>
+            {section.podcast}
+          </AppText>
+        )}
         renderItem={({ item }) => <DownloadableEpisode episode={item} />}
         ListHeaderComponent={
           <View style={styles.header}>
@@ -72,4 +78,5 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: spacing.l, paddingBottom: spacing.xl, gap: spacing.m },
   header: { gap: spacing.m },
   podcasts: { paddingTop: spacing.xl },
+  podcast: { paddingTop: spacing.m },
 });
