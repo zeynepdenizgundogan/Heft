@@ -73,7 +73,7 @@ export const strings = {
     source: (source: string) => `Source: ${source}`,
   },
   reader: {
-    hint: 'Tap a word to see what it means. Hold a finger on the text to mark a part of it.',
+    hint: 'Tap a word to see what it means. To mark a part of the text, hold a finger on it, or drag over it with the mouse.',
     smaller: 'Smaller text',
     larger: 'Larger text',
     missing: 'This text is not in your library',
