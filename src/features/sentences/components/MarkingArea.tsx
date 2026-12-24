@@ -1,4 +1,12 @@
-import { useEffect, useEffectEvent, useRef, useState, type ComponentRef, type PropsWithChildren } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ComponentRef,
+  type PropsWithChildren,
+  type ReactNode,
+} from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useReducedMotion } from '@/shared/lib/useReducedMotion';
@@ -19,13 +27,15 @@ interface MarkingAreaProps {
   parts: string[];
   /** The room the phone needs below, when there is nothing else at the bottom. */
   bottomInset?: number;
+  /** What is below the text. The button takes its place, so that the text does not move. */
+  footer?: ReactNode;
   /** Tells whether the user is marking something now, but not when they leave the page. */
   onMarking?: (marking: boolean) => void;
 }
 
 /** Around a text: what the user marks in it can be added to the notebook. */
 export function MarkingArea(props: PropsWithChildren<MarkingAreaProps>) {
-  const { textId, from, parts, bottomInset = 0, onMarking, children } = props;
+  const { textId, from, parts, bottomInset = 0, footer, onMarking, children } = props;
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
   const area = useRef<ComponentRef<typeof View>>(null);
@@ -47,18 +57,17 @@ export function MarkingArea(props: PropsWithChildren<MarkingAreaProps>) {
       <View ref={area} style={styles.area}>
         {children}
       </View>
-      {marked && !draft && (
+      {marked && !draft ? (
         <View
           style={[
             styles.bar,
-            {
-              backgroundColor: theme.surface,
-              borderTopColor: theme.rule,
-              paddingBottom: spacing.m + bottomInset,
-            },
+            { backgroundColor: theme.surface, borderTopColor: theme.rule },
+            !footer && { paddingVertical: spacing.m, paddingBottom: spacing.m + bottomInset, borderTopWidth: 1 },
           ]}>
           <Button label={strings.add} onPress={open} />
         </View>
+      ) : (
+        footer
       )}
       {draft && (
         <BottomSheet onClose={() => setDraft(null)} animated={!reducedMotion}>
@@ -71,5 +80,5 @@ export function MarkingArea(props: PropsWithChildren<MarkingAreaProps>) {
 
 const styles = StyleSheet.create({
   area: { flex: 1 },
-  bar: { padding: spacing.m, borderTopWidth: 1 },
+  bar: { paddingHorizontal: spacing.m },
 });

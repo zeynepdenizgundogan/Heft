@@ -1,7 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import type { Book, Shelf } from '@/data';
-import { strings as shared } from '@/shared/strings';
 import { memoryData, renderApp } from '@/testing';
 
 import { strings } from '../strings';
@@ -10,11 +9,8 @@ import type { BookTextProps } from './BookText';
 jest.mock('./BookText', () => {
   const { Text } = jest.requireActual('react-native');
   return {
-    BookText: ({ firstPage, onTurn, onSelect }: BookTextProps) => (
-      <>
-        <Text onPress={() => onTurn(10)}>{`opened at ${firstPage}`}</Text>
-        <Text onPress={() => onSelect({ part: 0, tokens: [{ text: 'Zug', isWord: true, sentence: 0 }], token: 0 })}>Zug</Text>
-      </>
+    BookText: ({ firstPage, onTurn }: BookTextProps) => (
+      <Text onPress={() => onTurn(10)}>{`opened at ${firstPage}`}</Text>
     ),
   };
 });
@@ -62,14 +58,4 @@ it('keeps the turned page without internet', async () => {
   await renderApp(data, '/book/a');
   await fireEvent.press(await screen.findByText('opened at 9'));
   await waitFor(async () => expect(await data.books!.list()).toMatchObject([{ page: 10 }]), { timeout: 3000 });
-});
-
-it('keeps a word, and offers no color as long as a book can’t show it', async () => {
-  const data = memoryData({ books: [{ book, onDevice: true }] });
-  await renderApp(data, '/book/a');
-  await fireEvent.press(await screen.findByText('Zug'));
-  const save = await screen.findByRole('button', { name: shared.reader.save });
-  expect(screen.queryAllByRole('radio')).toEqual([]);
-  await fireEvent.press(save);
-  await waitFor(async () => expect(await data.words.list()).toMatchObject([{ word: 'Zug', textId: 'a' }]));
 });

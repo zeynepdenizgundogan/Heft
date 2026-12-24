@@ -82,6 +82,8 @@
 - **The example sentences are chosen by rules**: short, with common words, and with the meaning in their translation. A meaning without such a sentence has none.
 - **The browser marks the text, and Heft only reads what was marked.** So the handles work as everywhere on the device, and no gesture library is needed. Phones have no way to ask what is marked in a text, so marking works on the site only for now.
 - **A color belongs to a place in one text**, not to every same word. The place is kept with the word or the sentence, so deleting that takes the color away too. When an episode is deleted and prepared again it is a new text, and has no colors. The sentences stay.
+- **Colors in a book need the same text on every device.** The text is made once, when the book is added, so it is. Only a scanned book from before the reader is read on each device, and its colors could be a few letters off there. Adding it again solves that.
+- **In a book, "Add to notebook" takes the place of the page numbers.** If it made the text smaller, the words would move away from under the finger.
 - **A few rare cases of marking are accepted.** A device with an older Heft that changes a word removes its color. When two devices prepared the same episode before they knew of each other, the colors of one of them are lost, not its sentences. A mark over more than about 150 lines loses its beginning, because lines far off the screen are not on the page.
 - **The app tells the server what it can keep.** A device with an older Heft does not get sentences, and gets all of them after it is updated.
 - **Words with different notes are different words to the server**, so the notes of two devices are never lost.

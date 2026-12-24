@@ -24,7 +24,7 @@ const around = (section: number, sections: Section[]) => ({
 
 /** The whole book below each other. Only the section on the screen and some next to it are there. */
 export function ScrolledText(props: TextProps) {
-  const { title, parts, sections, pictures, fontSize, selected, onSelect, place, onPlace } = props;
+  const { title, parts, sections, pictures, fontSize, selected, marks, onSelect, place, onPlace } = props;
   const area = useRef<HTMLDivElement>(null);
   const size = useSize(area);
   const [shown, setShown] = useState(() => around(sectionAt(sections, place().part), sections));
@@ -93,6 +93,7 @@ export function ScrolledText(props: TextProps) {
               fontSize={fontSize}
               room={size}
               selected={selected}
+              marks={marks}
               onSelect={onSelect}
             />
           ))}

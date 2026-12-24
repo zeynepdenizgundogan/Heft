@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, type CSSProperties } fro
 
 import type { BookPart } from '@/data';
 import { ParagraphView, parseText, type Paragraph } from '@/features/reader';
+import type { PartMark } from '@/features/sentences';
 import { spacing } from '@/shared/theme';
 
 import type { Size } from '../hooks/useSize.web';
@@ -39,12 +40,13 @@ interface SectionTextProps {
   /** Pictures are not larger than this. */
   room: Size;
   selected: TappedWord | null;
+  marks: Map<number, PartMark[]>;
   onSelect: (word: TappedWord) => void;
 }
 
 /** Some paragraphs and pictures of a book. */
 export const SectionText = memo(function SectionText(props: SectionTextProps) {
-  const { section, parts, pictures, fontSize, room, selected, onSelect } = props;
+  const { section, parts, pictures, fontSize, room, selected, marks, onSelect } = props;
   const paragraphs = useMemo(
     () =>
       parts
@@ -80,6 +82,7 @@ export const SectionText = memo(function SectionText(props: SectionTextProps) {
           index={index}
           fontSize={isHeading ? fontSize * HEADING_SIZE : fontSize}
           selectedToken={selected?.part === index ? selected.token : null}
+          marks={marks.get(index)}
           onSelect={select}
         />
       </div>

@@ -1,6 +1,7 @@
 import type { Ref, RefObject } from 'react';
 
 import type { BookContents, BookView } from '@/data';
+import type { PartMark } from '@/features/sentences';
 
 import type { TappedWord } from '../model/tappedWord';
 import type { TextPlace } from '../model/textPlace';
@@ -23,6 +24,8 @@ export interface BookTextProps {
   onTurn: (page: number) => void;
   /** The word whose sheet is open. */
   selected: TappedWord | null;
+  /** The colored pieces, by part. */
+  marks: Map<number, PartMark[]>;
   onSelect: (word: TappedWord) => void;
 }
 

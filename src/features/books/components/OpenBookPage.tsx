@@ -1,7 +1,8 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 
 import type { BookContents, ListedBook } from '@/data';
 import { ReaderHeader, useFontSize, WordSheet } from '@/features/reader';
+import { MarkingArea, useMarks } from '@/features/sentences';
 import { useReducedMotion } from '@/shared/lib/useReducedMotion';
 import { BottomSheet, IconButton } from '@/shared/ui';
 
@@ -43,6 +44,11 @@ function BookReader({ book, contents, onBack, deleteButton, firstPage, page, onT
   const text = useRef<BookTextHandle>(null);
   const hereRef = useRef<TextPlace | null>(null);
   const byPage = view === 'pages';
+  const marks = useMarks(book.id);
+  const parts = useMemo(
+    () => contents.parts.map((part) => (part.kind === 'picture' ? '' : part.text)),
+    [contents],
+  );
 
   if (showsOriginal) return <OriginalPage book={book} firstPage={page} onClose={() => setShowsOriginal(false)} />;
   return (
@@ -57,24 +63,32 @@ function BookReader({ book, contents, onBack, deleteButton, firstPage, page, onT
         {deleteButton}
       </ReaderHeader>
       {fontSize !== null && view !== null && (
-        <BookText
-          ref={text}
-          title={book.title}
-          contents={contents}
-          view={view}
-          fontSize={fontSize}
-          firstPage={firstPage}
-          hereRef={hereRef}
-          onTurn={onTurn}
-          selected={selected}
-          onSelect={setSelected}
-        />
+        <MarkingArea
+          textId={book.id}
+          from={book.title}
+          parts={parts}
+          footer={
+            <TurnBar
+              page={page}
+              pages={book.pages}
+              onStep={byPage ? (direction) => text.current?.step(direction) : undefined}
+            />
+          }>
+          <BookText
+            ref={text}
+            title={book.title}
+            contents={contents}
+            view={view}
+            fontSize={fontSize}
+            firstPage={firstPage}
+            hereRef={hereRef}
+            onTurn={onTurn}
+            selected={selected}
+            marks={marks}
+            onSelect={setSelected}
+          />
+        </MarkingArea>
       )}
-      <TurnBar
-        page={page}
-        pages={book.pages}
-        onStep={byPage ? (direction) => text.current?.step(direction) : undefined}
-      />
       {selected && (
         <BottomSheet onClose={() => setSelected(null)} animated={!reducedMotion}>
           <WordSheet
@@ -83,7 +97,6 @@ function BookReader({ book, contents, onBack, deleteButton, firstPage, page, onT
             part={selected.part}
             paragraph={selected.tokens}
             tokenIndex={selected.token}
-            canColor={false}
           />
         </BottomSheet>
       )}

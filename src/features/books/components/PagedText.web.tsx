@@ -20,7 +20,7 @@ const style: CSSProperties = { ...areaStyle, overflow: 'hidden', touchAction: 'p
  * is as large as the screen.
  */
 export function PagedText(props: TextProps) {
-  const { ref, title, parts, sections, pictures, fontSize, selected, onSelect, place, onPlace } = props;
+  const { ref, title, parts, sections, pictures, fontSize, selected, marks, onSelect, place, onPlace } = props;
   const reducedMotion = useReducedMotion();
   const area = useRef<HTMLDivElement>(null);
   const size = useSize(area);
@@ -108,6 +108,7 @@ export function PagedText(props: TextProps) {
             fontSize={fontSize}
             room={size}
             selected={selected}
+            marks={marks}
             onSelect={onSelect}
           />
         </div>
