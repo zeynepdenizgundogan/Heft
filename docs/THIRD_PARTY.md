@@ -35,16 +35,18 @@ Installed on the server, not copied into this repo.
 
 ## In the dictionary on Heft's server
 
-`worker/dictionary/`, made by `tools/dictionary/build.py` on 2026-12-24. The app names both sources below every word.
+`worker/dictionary/`, made by `tools/dictionary/build.py` on 2026-12-24. The word forms in `forms/` are made by `tools/dictionary/forms.py`. The app names both sources below every word.
 
 | What | License |
 | --- | --- |
 | Meanings, cases and prepositions: English Wiktionary, prepared by [Wiktextract](https://github.com/tatuylonen/wiktextract). Shortened and sorted. | CC BY-SA 4.0, and so are these files |
+| Word forms with their base form and short meaning, in `forms/`: Wiktionary, prepared by the Langle project (see above) | CC BY-SA 4.0, and so is this file |
 | Example sentences and their English: [Tatoeba](https://tatoeba.org) | CC BY 2.0 |
 
 ## In the app
 
 | What | License |
 | --- | --- |
+| [pdf.js](https://github.com/mozilla/pdf.js) 6.5.438, on the site only. Its folder `pdfjs/` has the licenses of its fonts and picture formats. | Apache-2.0 |
 | Literata, Atkinson Hyperlegible Next (fonts) | SIL Open Font License 1.1 |
 | Feather (icons) | MIT |

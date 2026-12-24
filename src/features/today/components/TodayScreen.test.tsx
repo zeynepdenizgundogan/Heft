@@ -18,9 +18,3 @@ it('works with an empty library', async () => {
   expect(screen).toHavePathname('/library');
   expect(screen.getByText(strings.library.empty)).toBeTruthy();
 });
-
-it('says that adding files comes later', async () => {
-  await renderApp(memoryData(), '/library');
-  await fireEvent.press(await screen.findByRole('button', { name: strings.library.addFile }));
-  expect(screen.getByText(strings.library.addFileLater)).toBeTruthy();
-});

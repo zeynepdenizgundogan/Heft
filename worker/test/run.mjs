@@ -31,6 +31,7 @@ export function startServer({ secrets, outside, persist, files = dictionary, scr
       ACCOUNT: { className: 'Account', useSQLite: true },
       NOTEBOOK: { className: 'Notebook', useSQLite: true },
       EPISODE_FILES: { className: 'EpisodeFiles', useSQLite: true },
+      BOOKSHELF: { className: 'Bookshelf', useSQLite: true },
     },
     bindings: { ORIGINS: ORIGIN, ...secrets },
     serviceBindings: { DICTIONARY: files },

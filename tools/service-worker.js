@@ -15,9 +15,10 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
+  // The last version stays: a Heft that was open before may still need one of its files.
   const removeOld = caches
     .keys()
-    .then((names) => names.filter((name) => name.startsWith('heft-') && name !== CACHE))
+    .then((names) => names.filter((name) => name.startsWith('heft-') && name !== CACHE).slice(0, -1))
     .then((old) => Promise.all(old.map((name) => caches.delete(name))));
   event.waitUntil(removeOld.then(() => self.clients.claim()));
 });
@@ -31,6 +32,7 @@ self.addEventListener('fetch', (event) => {
     caches
       .open(CACHE)
       .then((cache) => cache.match(wanted))
+      .then((kept) => kept ?? caches.match(request))
       .then((kept) => kept ?? fetch(request)),
   );
 });

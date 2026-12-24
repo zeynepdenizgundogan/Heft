@@ -9,6 +9,7 @@ import {
   ServerError,
   type Account,
   type AppData,
+  type Bookshelf,
   type Dictionary,
   type Episode,
   type PodcastAudio,
@@ -20,12 +21,14 @@ import {
   type SharedNotebook,
   type Transcript,
 } from '@/data';
+import { booksForTests, type BookForTests } from '@/data/books/booksForTests';
 import { announceChanges, createAnnouncer } from '@/data/sync/announce';
 import type { Sync } from '@/data/sync/sync';
 
 import { AccountGate } from '@/features/account';
 import { SyncProvider } from '@/features/sync';
 
+import BookRoute from './app/book/[bookId]';
 import LibraryRoute from './app/(tabs)/library';
 import TodayRoute from './app/(tabs)/index';
 import WordsRoute from './app/(tabs)/words';
@@ -39,6 +42,9 @@ interface InitialData {
   library?: AppData['library'];
   /** Without a transcript, only Heft's server has it. `onDevice` is about the audio. */
   episodes?: { episode: Episode; transcript: Transcript | null; onDevice?: boolean }[];
+  /** Without them it is a phone, where Heft has no books. */
+  books?: BookForTests[];
+  bookshelf?: Partial<Bookshelf>;
   preferences?: Partial<Preferences>;
   podcastHelper?: Partial<PodcastHelper>;
   podcastAudio?: Partial<PodcastAudio>;
@@ -117,11 +123,14 @@ export function memoryData(initial: InitialData = {}) {
       },
     },
   };
+  const { books, bookshelf } = booksForTests(initial.books ?? [], initial.bookshelf);
   const announcer = createAnnouncer();
   const data: AppData = {
     ...announceChanges(repositories, announcer),
     announcer,
     library: initial.library ?? bundledContent,
+    books: initial.books ? books : null,
+    bookshelf,
     sync: initial.sync ?? (async () => ({ full: false })),
     notebook: {
       sync: unexpected,
@@ -177,6 +186,7 @@ export function renderApp(data: AppData, initialUrl: string) {
       index: TodayRoute,
       library: LibraryRoute,
       words: WordsRoute,
+      'book/[bookId]': BookRoute,
       'reader/[textId]': ReaderRoute,
       'podcasts/index': PodcastsRoute,
       'podcasts/episodes': EpisodesRoute,

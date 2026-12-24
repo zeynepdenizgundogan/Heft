@@ -2,6 +2,7 @@ import { expect, test as base, type Page, type Route } from '@playwright/test';
 
 import { SERVER } from '../src/data/heftServer/ask';
 import { fakeServer as fakeNotebook } from '../src/data/sync/fakeServer';
+import { answerBooks, type Books } from './bookshelf';
 
 const EMAIL = 'owner@example.com';
 const PASSWORD = 'grüner Zug im Mai';
@@ -21,6 +22,7 @@ const AUDIO_LINK = '/audio/1/signed?from=x';
 export const createStorage = () => ({
   notebook: fakeNotebook().notebook,
   files: new Map<string, Buffer>(),
+  books: new Map() as Books,
 });
 
 /**
@@ -30,7 +32,7 @@ export const createStorage = () => ({
 export async function fakeServer(
   page: Page,
   podcast: (path: string) => { json?: unknown; body?: Buffer | string } = () => ({}),
-  { notebook, files } = createStorage(),
+  { notebook, files, books } = createStorage(),
   sound: Buffer = Buffer.alloc(0),
 ) {
   const origin = { 'access-control-allow-origin': '*' };
@@ -54,6 +56,8 @@ export async function fakeServer(
       return route.fulfill({ headers, json: await notebook.sync(session, request.postDataJSON()) });
     }
     if (path === '/words') return route.fulfill({ headers, json: {} });
+    const book = answerBooks(books, request, path);
+    if (book) return route.fulfill({ headers, ...book });
     if (path === '/audio') return route.fulfill({ headers, json: { path: AUDIO_LINK } });
     if (path.startsWith('/episodes/')) {
       if (request.method() === 'GET') return route.fulfill({ headers, body: files.get(path) });

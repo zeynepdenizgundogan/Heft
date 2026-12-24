@@ -177,4 +177,5 @@ export interface Repositories {
   preferences: PreferencesRepository;
 }
 
+export * from './bookTypes';
 export * from './serverTypes';
