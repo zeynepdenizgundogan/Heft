@@ -7,8 +7,12 @@ export const word = (page: Page, name: string) => page.getByRole('link', { name,
 export const isOnLetters = (page: Page, name: string) =>
   word(page, name).evaluate((element) => {
     const image = element.closest('[data-place]')!.querySelector('img')!;
-    const [box, all] = [element.getBoundingClientRect(), image.getBoundingClientRect()];
-    const scale = image.naturalWidth / all.width;
+    // Safari gives a wrong box for an enlarged picture in columns, but the right one for its window.
+    let area: Element = image;
+    while (getComputedStyle(area).overflowX === 'visible') area = area.parentElement!;
+    const [box, { left, top }] = [element.getBoundingClientRect(), area.getBoundingClientRect()];
+    const all = { left: left - area.scrollLeft, top: top - area.scrollTop };
+    const scale = image.naturalWidth / image.offsetWidth;
     const canvas = document.createElement('canvas');
     [canvas.width, canvas.height] = [Math.round(box.width * scale), Math.round(box.height * scale)];
     const context = canvas.getContext('2d')!;
