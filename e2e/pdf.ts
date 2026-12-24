@@ -1,5 +1,5 @@
 /** Makes a small PDF with these lines on its pages. No PDF file may be in the repo. */
-export function makePdf(pages: string[][]): Buffer {
+export function makePdf(pages: string[][], height = 842): Buffer {
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${4 + i * 2} 0 R`).join(' ')}] >>`,
@@ -7,9 +7,9 @@ export function makePdf(pages: string[][]): Buffer {
   ];
   for (const [index, lines] of pages.entries()) {
     const text = lines.map((line) => `(${line.replace(/[()\\]/g, '\\$&')}) Tj T*`).join(' ');
-    const stream = `BT /F1 24 Tf 36 TL 60 700 Td ${text} ET`;
+    const stream = `BT /F1 24 Tf 36 TL 60 ${height - 142} Td ${text} ET`;
     objects.push(
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents ${5 + index * 2} 0 R /Resources << /Font << /F1 3 0 R >> >> >>`,
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 ${height}] /Contents ${5 + index * 2} 0 R /Resources << /Font << /F1 3 0 R >> >> >>`,
       `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
     );
   }

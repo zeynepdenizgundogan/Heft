@@ -1,13 +1,11 @@
 import { useEffect, useRef, type RefObject } from 'react';
 
-import { MOST_ZOOM } from '../model/zoom';
+import { limitZoom, wheelZoom } from '../model/zoom';
 
 export interface Point {
   x: number;
   y: number;
 }
-
-const limit = (zoom: number) => Math.min(MOST_ZOOM, Math.max(1, zoom));
 
 /** Zooms with two fingers, or with the wheel and Ctrl, which is also what a trackpad sends. */
 export function usePinch(
@@ -36,12 +34,12 @@ export function usePinch(
       const two = fingers(event);
       if (!two) return;
       if (event.cancelable) event.preventDefault();
-      onZoom(limit((start.current.zoom * two.distance) / start.current.distance), two.middle);
+      onZoom(limitZoom((start.current.zoom * two.distance) / start.current.distance), two.middle);
     };
     const wheel = (event: WheelEvent) => {
       if (!event.ctrlKey) return;
       event.preventDefault();
-      onZoom(limit(zoom * Math.exp(-event.deltaY / 100)), inside(event.clientX, event.clientY));
+      onZoom(wheelZoom(zoom, event.deltaY), inside(event.clientX, event.clientY));
     };
     element.addEventListener('touchstart', begin, { passive: true });
     element.addEventListener('touchmove', move, { passive: false });

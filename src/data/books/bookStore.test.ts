@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 
 import type { Book } from '../types';
+import { BOOK_RIGHTS } from './bookRights';
 import { openBookStore } from './indexedDbBookStore';
 import { refreshBooks } from './refreshBooks';
 
@@ -17,8 +18,8 @@ it('keeps a book on this device until its download is removed', async () => {
   await books.add(book('a'), contents);
   await books.update([book('a'), book('b', { addedAt: 2 })], ['a']);
   expect(await books.list()).toEqual([
-    { ...book('b', { addedAt: 2 }), onDevice: false },
-    { ...book('a'), onDevice: true },
+    { ...book('b', { addedAt: 2 }), ...BOOK_RIGHTS, onDevice: false },
+    { ...book('a'), ...BOOK_RIGHTS, onDevice: true },
   ]);
   const open = await books.open('a');
   expect([...new Uint8Array(open!.file)]).toEqual([1, 2, 3]);
@@ -47,6 +48,14 @@ it('remembers the page that was read last, here or elsewhere', async () => {
   expect(await books.list()).toMatchObject([{ id: 'a', page: 4, pageAt: 200 }]);
   await books.update([book('a', { page: 7, pageAt: 300 })], ['a']);
   expect(await books.list()).toMatchObject([{ id: 'a', page: 7, pageAt: 300 }]);
+});
+
+it('keeps a newer page when the download of a book ends', async () => {
+  const books = store();
+  await books.update([book('a')], []);
+  await books.setPage('a', 4, 200);
+  await books.add(book('a'), contents);
+  expect(await books.list()).toMatchObject([{ page: 4, pageAt: 200, onDevice: true, visibility: 'personal' }]);
 });
 
 it('tells the server where the user stopped, and takes over its books', async () => {

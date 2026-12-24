@@ -1,5 +1,6 @@
 import { committed, result } from '../indexeddb/repositories';
 import type { Book, BookContents, BookStore } from '../types';
+import { BOOK_RIGHTS } from './bookRights';
 
 type OpenStore = (name: 'books' | 'files') => IDBObjectStore;
 
@@ -27,6 +28,12 @@ export function openBookStore(name: string): BookStore {
       db.close();
     }
   }
+  /** Puts a book into the list. Its page is the one that was read last, here or elsewhere. */
+  async function putBook(store: OpenStore, book: Book) {
+    const here = await result<Book | undefined>(store('books').get(book.id));
+    const { page, pageAt } = here && here.pageAt > book.pageAt ? here : book;
+    store('books').put({ ...book, page, pageAt });
+  }
   const allBooks = (store: OpenStore) => result<Book[]>(store('books').getAll());
 
   return {
@@ -35,21 +42,17 @@ export function openBookStore(name: string): BookStore {
         Promise.all([allBooks(store), result(store('files').getAllKeys())]),
       );
       return books
-        .map((book) => ({ ...book, onDevice: files.includes(book.id) }))
+        .map((book) => ({ ...book, ...BOOK_RIGHTS, onDevice: files.includes(book.id) }))
         .sort((a, b) => b.addedAt - a.addedAt);
     },
     add: (book, contents) =>
       run('readwrite', async (store) => {
-        store('books').put(book);
+        await putBook(store, book);
         store('files').put(contents, book.id);
       }),
     update: (books, known) =>
       run('readwrite', async (store) => {
-        const here = new Map((await allBooks(store)).map((book) => [book.id, book]));
-        for (const book of books) {
-          const { page, pageAt } = here.get(book.id) ?? book;
-          store('books').put(pageAt > book.pageAt ? { ...book, page, pageAt } : book);
-        }
+        for (const book of books) await putBook(store, book);
         const kept = new Set(books.map(({ id }) => id));
         for (const id of known.filter((id) => !kept.has(id))) {
           store('books').delete(id);

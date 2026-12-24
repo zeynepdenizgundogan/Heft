@@ -24,7 +24,15 @@ export function drawPage(
     canvas.height = Math.floor(viewport.height);
     canvas.style.cssText = 'display: block; width: 100%; height: 100%';
     task = page.render({ canvas, viewport });
-    await task.promise;
+    try {
+      await task.promise;
+    } catch (error) {
+      empty(canvas);
+      throw error;
+    } finally {
+      // Otherwise pdf.js keeps the pictures of every page that was ever on the screen.
+      page.cleanup();
+    }
     if (stopped) return empty(canvas);
     clearPage(holder);
     holder.append(canvas);

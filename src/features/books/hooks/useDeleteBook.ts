@@ -16,11 +16,11 @@ export function useDeleteBook(bookId: string) {
         onDone();
       }),
     deleteEverywhere: (onDone: () => void) =>
-      void run(async (session) => {
+      void run(async (session, { signal }) => {
         await bookshelf.delete(session, bookId);
-        const rest = (await books?.list())?.filter(({ id }) => id !== bookId) ?? [];
-        await books?.update(rest, [bookId]);
-        onDone();
+        await books?.update([], [bookId]);
+        // The user may have left the book meanwhile.
+        if (!signal?.aborted) onDone();
       }),
   };
 }

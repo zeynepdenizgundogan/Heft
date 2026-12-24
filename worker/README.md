@@ -1,6 +1,6 @@
 # Heft's server
 
-Runs on Cloudflare's free plan. It keeps the owner's account, words and transcripts, and has a dictionary. It passes podcast requests on to the private helper in `server/`, and the audio of an episode from the podcast's own site, without keeping it. Its settings are in `wrangler.jsonc`, at the top of the repo.
+Runs on Cloudflare's free plan. It keeps the owner's account, words, transcripts and books, and has a dictionary. It passes podcast requests on to the private helper in `server/`, and the audio of an episode from the podcast's own site, without keeping it. Its settings are in `wrangler.jsonc`, at the top of the repo.
 
 ## Setting it up
 
@@ -28,8 +28,8 @@ Every branch that is pushed gets its own address, `https://<branch>-heft.<accoun
 | `POST /words` with `{words}` | Answers the dictionary's entries of at most 40 base forms, without the ones it does not have |
 | `/episodes/<id>/transcript` | `POST` keeps and `GET` returns the transcript of an episode, at most 2 MB |
 | `POST /books` with `{places}` | Takes the page where the owner stopped in each book, and answers the books and how much room they use |
-| `POST /books/<id>` with the title, size and glossary | Announces a book. Its pieces of 1 MB follow with `POST /books/<id>/<number>`, and it is listed when all are there |
-| `GET /books/<id>/<number>`, `GET /books/<id>/glossary` | A piece of the book, and its words with their base form and short meaning |
+| `POST /books/<id>` with the title, number of pages, size and date | Announces a book. Its pieces of 1 MB follow with `POST /books/<id>/<number>`, and it is listed when all are there |
+| `GET /books/<id>/<number>` | A piece of the book. The words with their base form and short meaning are in the pieces too, see `src/data/books/pack.ts` |
 | `POST /books/<id>/delete` | Deletes the book and everything about it |
 | `GET /forms` | Every form of the German words, from which the app makes the glossary of a new book |
 | `POST /audio` with `{feed, feedId}` | Answers `{path}`, a signed link to the audio of an episode, without inserted ads when the site has such a copy |

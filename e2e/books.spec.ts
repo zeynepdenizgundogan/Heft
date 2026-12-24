@@ -95,6 +95,24 @@ test('a downloaded book opens without internet', async ({ page, browserName }) =
   await expect(page.getByLabel('Meaning', { exact: true })).toHaveValue('to go');
 });
 
+test('opening a book does not change the page, also where that page can’t be at the top', async ({ page }) => {
+  const storage = createStorage();
+  await openLibrary(page, storage);
+  const wide = Array.from({ length: 20 }, (_, index) => [`Das ist die Seite Nummer ${index + 1}.`]);
+  await choose(page, 'Bilder.pdf', makePdf(wide, 300));
+  await page.getByRole('button', { name: 'Add book' }).tap();
+  await expect(page.getByText('On this device')).toBeVisible();
+  const [kept] = storage.books.values();
+  kept!.book = { ...kept!.book, page: 17, pageAt: Date.now() };
+  await page.reload();
+  await expect(page.getByText(/Page 18$/)).toBeVisible();
+  await page.getByRole('button', { name: /^Bilder/ }).tap();
+  await expect(page.getByText('Das ist die Seite Nummer 18.')).toBeVisible();
+  await page.getByRole('button', { name: 'Back' }).tap();
+  await expect(page.getByText(/Page 18$/)).toBeVisible();
+  expect(kept!.book.page).toBe(17);
+});
+
 test('what is not a book with text is refused', async ({ page }) => {
   await openLibrary(page, createStorage());
   await choose(page, 'Scan.pdf', makePdf([[], []]));

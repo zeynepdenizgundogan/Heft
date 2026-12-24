@@ -4,10 +4,11 @@ import { AppText } from '@/shared/ui';
 
 import { usePdf } from '../hooks/usePdf.web';
 import { usePinch, type Point } from '../hooks/usePinch.web';
-import { useScreenSize } from '../hooks/useScreenSize.web';
+import { useScreenWidth } from '../hooks/useScreenWidth.web';
 import { useSettled } from '../hooks/useSettled';
 import { pageAt, pagesNear } from '../model/layout';
-import { TEXT_LAYER_CSS } from '../pdf/textLayerCss';
+import { scrollAfterZoom } from '../model/zoom';
+import { TEXT_LAYER_CSS } from '../pdf/textLayerCss.web';
 import { strings } from '../strings';
 import type { BookPagesProps } from './BookPages';
 import { PdfPage } from './PdfPage.web';
@@ -26,13 +27,13 @@ export function BookPages(props: BookPagesProps) {
   const { title, contents, firstPage, zoom, onZoom, onTurn, selected, onSelect } = props;
   const area = useRef<HTMLDivElement>(null);
   const opened = usePdf(contents.file);
-  const screen = useScreenSize(area);
+  const screen = useScreenWidth(area);
   const [[first, last], setNear] = useState([firstPage, firstPage]);
-  const width = screen && Math.min(screen.width, WIDEST_PAGE) * zoom;
+  const width = screen && Math.min(screen, WIDEST_PAGE) * zoom;
   const sharpWidth = useSettled(width) ?? width;
   const around = useRef<Point | null>(null);
   const shownWidth = useRef<number | null>(null);
-  const currentPage = useRef(firstPage);
+  const currentPage = useRef<number | null>(null);
 
   const zoomAround = useCallback(
     (next: number, point: Point) => {
@@ -51,9 +52,9 @@ export function BookPages(props: BookPagesProps) {
     const [from, to] = pagesNear(opened.layout, top - height, height * 3);
     setNear((near) => (near[0] === from && near[1] === to ? near : [from, to]));
     const page = pageAt(opened.layout, top, height);
-    if (page === currentPage.current) return;
+    // Opening a book is not turning a page, even where the place can't be at the top.
+    if (currentPage.current !== null && currentPage.current !== page) onTurn(page);
     currentPage.current = page;
-    onTurn(page);
   }, [opened, width, onTurn]);
 
   // Keeps the same place of the page on the screen after a zoom, or after the device was turned.
@@ -64,14 +65,18 @@ export function BookPages(props: BookPagesProps) {
     shownWidth.current = width;
     if (before === null) {
       element.scrollTop = (opened.layout.pages[firstPage]?.top ?? 0) * width;
-      return look();
+    } else if (before !== width) {
+      const { clientWidth, clientHeight, scrollLeft, scrollTop } = element;
+      const { left, top } = scrollAfterZoom({
+        scroll: { left: scrollLeft, top: scrollTop },
+        around: around.current ?? { x: clientWidth / 2, y: clientHeight / 2 },
+        screen: clientWidth,
+        before,
+        after: width,
+      });
+      element.scrollTo({ left, top, behavior: 'instant' });
     }
-    const { x, y } = around.current ?? { x: element.clientWidth / 2, y: element.clientHeight / 2 };
     around.current = null;
-    const margin = (column: number) => Math.max(0, (element.clientWidth - column) / 2);
-    const grown = width / before;
-    element.scrollTop = (element.scrollTop + y) * grown - y;
-    element.scrollLeft = (element.scrollLeft + x - margin(before)) * grown + margin(width) - x;
     // At the top nothing scrolls, but another number of pages may fit now.
     look();
   }, [opened, width, firstPage, look]);

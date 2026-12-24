@@ -1,5 +1,4 @@
 import type { ListedBook } from '@/data';
-import { useAnnouncement } from '@/shared/lib/useAnnouncement';
 import { useReducedMotion } from '@/shared/lib/useReducedMotion';
 import { AppText, BottomSheet, Button, TextField } from '@/shared/ui';
 
@@ -18,7 +17,6 @@ export function AddBook({ books, onAdded }: AddBookProps) {
   const { picked, pick, close, rename, add, progress, full, problem } = useAddBook(onAdded);
   const draft = picked.status === 'ready' ? picked.draft : null;
   const refused = picked.status === 'refused' ? picked.reason : problem;
-  useAnnouncement(refused);
   return (
     <>
       <Button kind="quiet" label={strings.add} onPress={() => void pick()} />
@@ -29,7 +27,7 @@ export function AddBook({ books, onAdded }: AddBookProps) {
             <>
               <TextField
                 label={strings.name}
-                value={draft.title}
+                value={draft.book.title}
                 onChangeText={(title) => rename(draft, title)}
                 editable={progress === null}
                 accessibilityLanguage="de"
@@ -49,7 +47,7 @@ export function AddBook({ books, onAdded }: AddBookProps) {
           {draft && (
             <Button
               label={problem || full ? strings.retry : strings.save}
-              disabled={progress !== null || draft.title.trim() === ''}
+              disabled={progress !== null || draft.book.title.trim() === ''}
               onPress={() => add(draft)}
             />
           )}

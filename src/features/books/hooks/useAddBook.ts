@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
-import { ServerError, useData } from '@/data';
+import { ServerError, useData, type Book } from '@/data';
 import { useServerCall } from '@/features/account';
 
+import { createBook } from '../model/createBook';
 import { explain } from '../model/explain';
 import { hasText } from '../model/hasText';
 import { makeGlossary } from '../model/makeGlossary';
@@ -12,7 +13,8 @@ import { readPages } from '../pdf/readPages';
 import { strings } from '../strings';
 
 interface Draft {
-  title: string;
+  /** The same one at every try, so that no try adds it twice. */
+  book: Book;
   file: ArrayBuffer;
   /** The text of each page. */
   pages: string[];
@@ -31,32 +33,38 @@ export function useAddBook(onAdded: () => void) {
   const { state, run, cancel } = useServerCall<void>();
   const [picked, setPicked] = useState<Picked>({ status: 'none' });
   const [part, setPart] = useState(0);
+  /** Counts what was picked, so that a slow file does not come back after it was closed. */
+  const latest = useRef(0);
   const sending = state.status === 'busy';
   const failure = picked.status === 'ready' && state.status === 'failed' ? state.error : null;
   const full = failure instanceof ServerError && failure.problem === 'full';
 
   const pick = async () => {
-    const chosen = await pickPdf().catch(() => null);
-    if (!chosen) return;
-    setPicked({ status: 'reading' });
+    const turn = ++latest.current;
+    const show = (next: Picked) => {
+      if (turn === latest.current) setPicked(next);
+    };
     try {
+      const chosen = await pickPdf();
+      if (!chosen) return;
+      show({ status: 'reading' });
       const pages = await readPages(chosen.file);
-      if (!hasText(pages)) return setPicked({ status: 'refused', reason: strings.noText });
-      setPicked({ status: 'ready', draft: { title: titleOf(chosen.name), file: chosen.file, pages } });
+      if (!hasText(pages)) return show({ status: 'refused', reason: strings.noText });
+      const book = createBook(titleOf(chosen.name), pages.length, Date.now());
+      show({ status: 'ready', draft: { book, file: chosen.file, pages } });
     } catch {
-      setPicked({ status: 'refused', reason: strings.unreadable });
+      show({ status: 'refused', reason: strings.unreadable });
     }
   };
 
-  const add = ({ title, file, pages }: Draft) => {
+  const add = ({ book, file, pages }: Draft) => {
     setPart(0);
     void run(async (session, { signal }) => {
       const contents = { file, glossary: makeGlossary(pages, await bookshelf.forms(session, signal)) };
-      const now = Date.now();
-      const id = `${now}-${Math.random().toString(36).slice(2, 10)}`;
-      const book = { id, title: title.trim(), pages: pages.length, size: file.byteLength, addedAt: now, page: 0, pageAt: 0 };
-      await bookshelf.upload(session, book, contents, { signal, onProgress: setPart });
-      await books?.add(book, contents);
+      const named = { ...book, title: book.title.trim() };
+      const added = await bookshelf.upload(session, named, contents, { signal, onProgress: setPart });
+      await books?.add(added, contents);
+      if (signal?.aborted) return;
       setPicked({ status: 'none' });
       onAdded();
     });
@@ -67,10 +75,11 @@ export function useAddBook(onAdded: () => void) {
     pick,
     /** Also stops a book that is on its way. */
     close: () => {
+      latest.current++;
       cancel();
       setPicked({ status: 'none' });
     },
-    rename: (draft: Draft, title: string) => setPicked({ status: 'ready', draft: { ...draft, title } }),
+    rename: (draft: Draft, title: string) => setPicked({ status: 'ready', draft: { ...draft, book: { ...draft.book, title } } }),
     add,
     progress: sending ? Math.round(part * 100) : null,
     full,

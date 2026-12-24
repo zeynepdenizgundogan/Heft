@@ -11,17 +11,16 @@ import { BookCard } from './BookCard';
 
 /** The owner's books in the library. */
 export function BookSection() {
-  const { supported, books, room, refresh } = useBooks();
-  const used = books?.reduce((sum, { size }) => sum + size, 0) ?? 0;
+  const { supported, books, shelf, refresh } = useBooks();
   return (
     <View style={styles.section}>
       <AppText variant="heading" accessibilityRole="header">
         {strings.title}
       </AppText>
       {!supported && <AppText color="textSecondary">{strings.onlyOnSite}</AppText>}
-      {supported && room !== null && (
+      {shelf && (
         <AppText variant="caption" color="textSecondary">
-          {strings.used(formatSize(used), formatSize(room))}
+          {strings.used(formatSize(shelf.used), formatSize(shelf.room))}
         </AppText>
       )}
       {books?.length === 0 && <EmptyState title={strings.empty} hint={strings.emptyHint} />}

@@ -23,7 +23,7 @@ interface OpenBookPageProps {
 /** The pages of a book as they were printed. Tapping a word works as in a text. */
 export function OpenBookPage({ book, contents, onBack, deleteButton }: OpenBookPageProps) {
   const reducedMotion = useReducedMotion();
-  const { page, turn } = usePlace(book);
+  const { start, page, turn } = usePlace(book);
   const [zoom, setZoom] = useState(1);
   const [selected, setSelected] = useState<TappedWord | null>(null);
   return (
@@ -35,9 +35,11 @@ export function OpenBookPage({ book, contents, onBack, deleteButton }: OpenBookP
         {deleteButton}
       </ReaderHeader>
       <BookPages
+        // A new one, so that it opens where the user stopped on another device.
+        key={start.at}
         title={book.title}
         contents={contents}
-        firstPage={book.page}
+        firstPage={start.page}
         zoom={zoom}
         onZoom={setZoom}
         onTurn={turn}

@@ -21,7 +21,8 @@ export interface PageText {
   items: { start: number; end: number }[];
 }
 
-const DIVIDED = /\p{L}[-\u00AD]$/u;
+/** The hyphen may be one of three signs, and may have a space after it. */
+const DIVIDED = /(?<=\p{L})[-\u00AD\u2010]\s*$/u;
 /** "Vor- und Nachteile" is not a divided word. */
 const NOT_THE_REST = /^(und|oder|bis|bzw|sowie)(?!\p{L})/u;
 
@@ -43,7 +44,7 @@ export function readPage(lines: PageItem[]): PageText {
       const rest = /^\p{Ll}/u.test(next);
       joined = !rest || !NOT_THE_REST.test(next);
       if (rest && joined) {
-        text = text.slice(0, -1);
+        text = text.replace(DIVIDED, '');
         for (const item of items) item.end = Math.min(item.end, text.length);
       }
     }

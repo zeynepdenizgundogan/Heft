@@ -7,7 +7,7 @@ import { memoryData, OWNER, renderApp } from '@/testing';
 import { strings } from '../strings';
 
 const STORY = 'Es war einmal ein Mann. Er fuhr mit vielen Zügen durch das ganze Land.';
-let mockPages: string[] | Error = [STORY];
+let mockPages: string[] | Promise<string[]> | Error = [STORY];
 jest.mock('../pdf/pickPdf', () => ({
   pickPdf: async () => ({ name: 'Der_Mann im Zug.pdf', file: new ArrayBuffer(2_500_000) }),
 }));
@@ -65,6 +65,34 @@ describe('adding a book', () => {
     expect(added).toMatchObject({ title: 'Der Mann', pages: 1, size: 2_500_000 });
     const { glossary } = (await data.books!.open(added!.id))!;
     expect(glossary).toEqual({ Zügen: { word: 'der Zug', meaning: 'train' } });
+  });
+
+  it('does not add a book twice when the first try arrived without an answer', async () => {
+    const data = memoryData({ books: [] });
+    const { upload } = data.bookshelf;
+    let tries = 0;
+    data.bookshelf.upload = async (...args) => {
+      const added = await upload(...args);
+      if (tries++ === 0) throw new ServerError('offline');
+      return added;
+    };
+    await renderApp(data, '/library');
+    await press(strings.add);
+    await press(strings.save);
+    await press(strings.retry);
+    expect(await screen.findByText(strings.onDevice)).toBeTruthy();
+    expect((await data.bookshelf.list(OWNER, [])).books).toHaveLength(1);
+  });
+
+  it('stays closed when the user closes it while the book is read', async () => {
+    let finish: (pages: string[]) => void = () => {};
+    mockPages = new Promise((resolve) => (finish = resolve));
+    await renderApp(memoryData({ books: [] }), '/library');
+    await press(strings.add);
+    expect(await screen.findByText(strings.reading)).toBeTruthy();
+    await press(shared.common.close);
+    await act(async () => finish([STORY]));
+    expect(screen.queryByLabelText(strings.name)).toBeNull();
   });
 
   it('refuses pictures of pages, and what it can’t open', async () => {

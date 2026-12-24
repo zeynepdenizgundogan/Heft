@@ -3,7 +3,6 @@ import { useRouter } from 'expo-router';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import type { ListedBook } from '@/data';
-import { useAnnouncement } from '@/shared/lib/useAnnouncement';
 import { spacing, TOUCH_TARGET, useTheme } from '@/shared/theme';
 import { AppText, Card, IconButton } from '@/shared/ui';
 
@@ -21,7 +20,6 @@ export function BookCard({ book, onChange }: BookCardProps) {
   const router = useRouter();
   const theme = useTheme();
   const { download, progress, problem } = useDownloadBook(book, onChange);
-  useAnnouncement(problem);
   const details = [strings.details(book.pages, formatSize(book.size)), book.pageAt > 0 && strings.onPage(book.page + 1)];
   return (
     <View style={styles.book}>

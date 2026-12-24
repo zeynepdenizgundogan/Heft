@@ -2,7 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { refreshBooks, ServerError, useData, type ListedBook } from '@/data';
+import { refreshBooks, ServerError, useData, type ListedBook, type Shelf } from '@/data';
 import { useSession } from '@/features/account';
 import { useAsyncError } from '@/shared/lib/useAsyncError';
 
@@ -12,7 +12,7 @@ export function useBooks() {
   const { session, expire } = useSession();
   const [books, setBooks] = useState<ListedBook[]>();
   /** Null until the server has told. */
-  const [room, setRoom] = useState<number | null>(null);
+  const [shelf, setShelf] = useState<Shelf | null>(null);
   const fail = useAsyncError();
 
   const refresh = useCallback(async () => {
@@ -20,7 +20,7 @@ export function useBooks() {
     const show = async () => setBooks(await store.list());
     await show();
     try {
-      setRoom((await refreshBooks(store, bookshelf, session)).room);
+      setShelf(await refreshBooks(store, bookshelf, session));
       await show();
     } catch (error) {
       // Without internet the list from last time is good enough.
@@ -36,5 +36,5 @@ export function useBooks() {
     return () => appState.remove();
   }, [start]);
 
-  return { supported: store !== null, books, room, refresh: start };
+  return { supported: store !== null, books, shelf, refresh: start };
 }

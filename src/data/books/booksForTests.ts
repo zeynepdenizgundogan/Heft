@@ -1,5 +1,6 @@
 /** Books in memory, on this device and on Heft's server. */
 import { ServerError, type Book, type BookContents, type Bookshelf, type BookStore } from '../types';
+import { BOOK_RIGHTS } from './bookRights';
 
 export interface BookForTests {
   book: Book;
@@ -9,16 +10,21 @@ export interface BookForTests {
 const EMPTY: BookContents = { file: new ArrayBuffer(3), glossary: {} };
 
 export function booksForTests(initial: BookForTests[], server: Partial<Bookshelf> = {}) {
-  let here = new Map(initial.map(({ book, onDevice = false }) => [book.id, { book, contents: onDevice ? EMPTY : null }]));
+  const here = new Map(initial.map(({ book, onDevice = false }) => [book.id, { book, contents: onDevice ? EMPTY : null }]));
   const there = new Map(initial.map(({ book }) => [book.id, { book, contents: EMPTY }]));
   const books: BookStore = {
     list: async () =>
       [...here.values()]
-        .map(({ book, contents }) => ({ ...book, onDevice: contents !== null }))
+        .map(({ book, contents }) => ({ ...book, ...BOOK_RIGHTS, onDevice: contents !== null }))
         .sort((a, b) => b.addedAt - a.addedAt),
     add: async (book, contents) => void here.set(book.id, { book, contents }),
-    update: async (list) => {
-      here = new Map(list.map((book) => [book.id, { book, contents: here.get(book.id)?.contents ?? null }]));
+    update: async (list, known) => {
+      for (const book of list) {
+        const old = here.get(book.id);
+        const { page, pageAt } = old && old.book.pageAt > book.pageAt ? old.book : book;
+        here.set(book.id, { book: { ...book, page, pageAt }, contents: old?.contents ?? null });
+      }
+      for (const id of known) if (!list.some((book) => book.id === id)) here.delete(id);
     },
     open: async (id) => here.get(id)?.contents ?? null,
     setPage: async (id, page, pageAt) => {
@@ -39,7 +45,11 @@ export function booksForTests(initial: BookForTests[], server: Partial<Bookshelf
       const list = [...there.values()].map(({ book }) => book);
       return { books: list, used: list.reduce((sum, { size }) => sum + size, 0), room: 4_500_000_000 };
     },
-    upload: async (_session, book, contents) => void there.set(book.id, { book, contents }),
+    upload: async (_session, book, contents) => {
+      const added = { ...book, size: contents.file.byteLength };
+      there.set(book.id, { book: added, contents });
+      return added;
+    },
     download: async (_session, { id }) => {
       const entry = there.get(id);
       if (!entry) throw new ServerError('gone');

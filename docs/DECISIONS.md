@@ -46,6 +46,7 @@
 - **The account is one Durable Object** with its own small database. Hashing a password takes longer than a free Worker may compute for one request, and a Durable Object may.
 - **Only the owner's email can sign up, and only once.** Without that, anybody who finds the site could use up the free GPU time. A new value in the secret `SIGN_UP_AGAIN` opens it once more, for a forgotten password.
 - **Stay signed in is the owner's choice at every log-in**, and off by default. On, the session is kept in the preferences. Off, it is in the browser's `sessionStorage`, which survives a reload but not closing Heft. A browser that reopens a closed tab brings it back, so on a shared computer log out. The server ends such a session after 7 days.
+- **The files of the last version stay on the device** until the next one, because a Heft that is still open loads some of them late.
 - **A session is checked only by the server**, so Heft opens offline. When the server refuses an old session, Heft shows the log-in page.
 - **Logging in guards the pages, not the files on the device.** Whoever can open the browser's storage can still read them.
 - **The server keeps a list of changes, and devices compare ids.** An item's content never changes, and a removed id never comes back. A corrected word gets a new id. So no clock has to be right, and sending something twice is harmless. Only the place in an episode is different: the latest listening wins.
@@ -61,10 +62,11 @@
 - **`pdfjs-dist`** draws the pages of a book and knows where each word is. It runs only on the site, because Expo Go has nothing that shows a PDF. The owner agreed. It is loaded when a book is opened, and its older build is used, for older iPads. Its scripts for forms in a PDF are left out.
 - **Books use at most 4.5 GB of the 5 GB** that are free on Cloudflare, so words and transcripts always have room.
 - **Books are not part of the sync of words and episodes.** They have their own code and their own database on the device. The server's list is the only truth: a book that is gone there is deleted here at the next look. Adding and deleting a book needs internet.
-- **A book is sent in pieces of 1 MB**, because Cloudflare keeps at most 2 MB in one place. A book whose sending was stopped is cleared when the next one is added.
+- **A book is sent in pieces of 1 MB**, because Cloudflare keeps at most 2 MB in one place. Its glossary is in the same pieces, because the free server may not compute long enough to read a long one. A book whose sending was stopped is cleared when the next one is added, so two devices can't add books at the same moment.
 - **The glossary of a book is made on the device when it is added**, from one file with all German word forms. So its words have a short meaning offline too, and the server, which may only compute for a moment, has nothing to do.
 - **A book whose pages have fewer than 20 letters on average is refused**, because its pages are most likely pictures.
-- **The place in a book is a page**, not a line, and the latest reading on any device wins.
+- **The place in a book is a page**, not a line, and the latest reading on any device wins. An open book moves there when Heft is opened again.
+- **Words in a book are opened by touch or mouse only.** A screen reader reads the page by lines. Making thousands of words into buttons would make the pages slow.
 - **The dictionary is on Heft's server, not in the app**, because it is 11 MB and the owner did not want it in the app. It is 1024 small files, so looking up a word reads only a few. Cloudflare serves files for free.
 - **The dictionary says only what Wiktionary says.** No facts are added by hand, because they could be wrong. For about a quarter of the 1000 most common verbs it has no cases or prepositions. The owner can write them in the notes.
 - **PONS is only a link.** Its data is not free to use.

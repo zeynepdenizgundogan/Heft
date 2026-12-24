@@ -1,7 +1,6 @@
 import { useState } from 'react';
 
 import type { ListedBook } from '@/data';
-import { useAnnouncement } from '@/shared/lib/useAnnouncement';
 import { useReducedMotion } from '@/shared/lib/useReducedMotion';
 import { AppText, BottomSheet, Button, IconButton } from '@/shared/ui';
 
@@ -19,7 +18,6 @@ export function DeleteBookButton({ book, onRemovedDownload, onDeleted }: DeleteB
   const reducedMotion = useReducedMotion();
   const [asking, setAsking] = useState(false);
   const { deleting, problem, removeDownload, deleteEverywhere } = useDeleteBook(book.id);
-  useAnnouncement(problem);
   return (
     <>
       <IconButton icon="trash-2" label={strings.delete} color="textSecondary" onPress={() => setAsking(true)} />

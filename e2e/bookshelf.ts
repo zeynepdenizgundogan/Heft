@@ -1,10 +1,9 @@
 import type { Request } from '@playwright/test';
 
-import type { Book, Glossary } from '../src/data';
+import type { Book } from '../src/data';
 
 interface Kept {
   book: Book;
-  glossary: Glossary;
   pieces: Buffer[];
 }
 
@@ -29,16 +28,14 @@ export function answerBooks(books: Books, request: Request, path: string): { jso
   const [, id, part] = /^\/books\/([^/]+)(?:\/(\w+))?$/.exec(path) ?? [];
   if (id === undefined) return null;
   if (part === undefined) {
-    const { glossary, ...book } = request.postDataJSON();
-    books.set(id, { book: { ...book, page: 0, pageAt: 0 }, glossary, pieces: [] });
-    return { json: {} };
+    books.set(id, { book: { id, ...request.postDataJSON(), page: 0, pageAt: 0 }, pieces: [] });
+    return { json: { complete: false } };
   }
   if (part === 'delete') {
     books.delete(id);
     return { json: {} };
   }
   const kept = books.get(id)!;
-  if (part === 'glossary') return { json: kept.glossary };
   if (request.method() === 'GET') return { body: kept.pieces[Number(part)]! };
   kept.pieces[Number(part)] = request.postDataBuffer()!;
   return { json: {} };

@@ -17,6 +17,14 @@ describe('the text of a page', () => {
     expect(text).toBe('Der Zug fährt vom Bahnhof ab. Vor- und Nachteile hat die S-Bahn auch.');
   });
 
+  it('knows the other ways to divide a word', () => {
+    for (const end of ['Bahn- ', 'Bahn\u2010', 'Bahn\u00AD']) {
+      const page = readPage([line(end), line('hof ist')]);
+      expect(page.text).toBe('Bahnhof ist');
+      expect(page.tokens[wordAt(page, 1, 1)!]!.text).toBe('Bahnhof');
+    }
+  });
+
   it('finds the word at a place of a line, also in the middle of a divided one', () => {
     const page = readPage([line(' Er wartet am Bahn-'), line('hof.'), piece(''), line('Dann')]);
     const tapped = (item: number, offset: number) => {

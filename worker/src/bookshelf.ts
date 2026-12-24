@@ -7,14 +7,12 @@ export const PIECE = 1_000_000;
 /** Cloudflare gives 5 GB in total. The rest is for words, sentences and transcripts. */
 export const ROOM = 4_500_000_000;
 
-/** `glossary` has the words of the book with their base form and short meaning. */
+/** What the pieces hold is the app's own business, see `src/data/books/pack.ts`. */
 export interface NewBook {
-  id: string;
   title: string;
   pages: number;
   size: number;
   addedAt: number;
-  glossary: object;
 }
 
 /** Where the owner stopped reading, and when that was. */
@@ -24,7 +22,7 @@ export interface Place {
   at: number;
 }
 
-type Listed = Omit<NewBook, 'glossary'> & { page: number; pageAt: number };
+type Listed = NewBook & { id: string; page: number; pageAt: number };
 
 /** The owner's books. A deleted one leaves nothing behind. */
 export class Bookshelf extends DurableObject<Env> {
@@ -34,7 +32,7 @@ export class Bookshelf extends DurableObject<Env> {
     super(state, env);
     this.sql.exec(`
       CREATE TABLE IF NOT EXISTS books (
-        id TEXT PRIMARY KEY, title TEXT, pages INTEGER, size INTEGER, addedAt INTEGER, glossary TEXT,
+        id TEXT PRIMARY KEY, title TEXT, pages INTEGER, size INTEGER, addedAt INTEGER,
         page INTEGER DEFAULT 0, pageAt INTEGER DEFAULT 0, complete INTEGER DEFAULT 0
       );
       CREATE TABLE IF NOT EXISTS pieces (book TEXT, number INTEGER, data BLOB, PRIMARY KEY (book, number));
@@ -51,22 +49,23 @@ export class Bookshelf extends DurableObject<Env> {
     return { books: books.toArray(), used: this.used(), room: ROOM };
   }
 
-  /** Makes room for a book whose pieces come next. Resolves to false when there is none. */
-  async start({ id, title, pages, size, addedAt, glossary }: NewBook): Promise<boolean> {
+  /** Makes room for a book whose pieces come next, unless they are all here already. */
+  async start(id: string, { title, pages, size, addedAt }: NewBook): Promise<'started' | 'complete' | 'full'> {
+    const complete = this.sql.exec('SELECT id FROM books WHERE id = ? AND complete', id).toArray();
+    if (complete.length > 0) return 'complete';
     // The owner adds one book at a time, so an unfinished one was given up.
     const unfinished = this.sql.exec<{ id: string }>('SELECT id FROM books WHERE NOT complete').toArray();
     await Promise.all(unfinished.map((book) => this.delete(book.id)));
-    if (this.used() + size > ROOM) return false;
+    if (this.used() + size > ROOM) return 'full';
     this.sql.exec(
-      'INSERT OR IGNORE INTO books (id, title, pages, size, addedAt, glossary) VALUES (?, ?, ?, ?, ?, ?)',
+      'INSERT INTO books (id, title, pages, size, addedAt) VALUES (?, ?, ?, ?, ?)',
       id,
       title,
       pages,
       size,
       addedAt,
-      JSON.stringify(glossary),
     );
-    return true;
+    return 'started';
   }
 
   async put(id: string, number: number, data: ArrayBuffer): Promise<'kept' | 'gone' | 'wrong'> {
@@ -89,11 +88,6 @@ export class Bookshelf extends DurableObject<Env> {
       number,
     );
     return row?.data ?? null;
-  }
-
-  async glossary(id: string): Promise<string | null> {
-    const [row] = this.sql.exec<{ glossary: string }>('SELECT glossary FROM books WHERE id = ?', id);
-    return row?.glossary ?? null;
   }
 
   async delete(id: string): Promise<void> {

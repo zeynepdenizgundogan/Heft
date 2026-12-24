@@ -3,7 +3,7 @@ import { PIECE, type NewBook, type Place } from './bookshelf';
 import { bookshelfOf, type Env } from './env';
 import { isFull, refuse } from './refuse';
 
-const BOOK = /^\/books\/([\w-]{1,64})(?:\/(\d{1,5}|glossary|delete))?$/;
+const BOOK = /^\/books\/([\w-]{1,64})(?:\/(\d{1,5}|delete))?$/;
 const REFUSALS = { gone: 404, wrong: 400 };
 
 export async function handleBooks(path: string, request: Request, env: Env): Promise<Response> {
@@ -30,14 +30,11 @@ async function answer(path: string, request: Request, env: Env): Promise<Respons
     await shelf.delete(id);
     return Response.json({});
   }
-  if (part === 'glossary' && !post) {
-    const glossary = await shelf.glossary(id);
-    return glossary ? new Response(glossary, { headers: { 'Content-Type': 'application/json' } }) : refuse(404, 'gone');
-  }
   if (part === undefined && post) {
     const book = await request.json().catch(() => null);
-    if (!isNewBook(book) || book.id !== id) return refuse(400, 'unknown');
-    return (await shelf.start(book)) ? Response.json({}) : refuse(507, 'full');
+    if (!isNewBook(book)) return refuse(400, 'unknown');
+    const started = await shelf.start(id, book);
+    return started === 'full' ? refuse(507, 'full') : Response.json({ complete: started === 'complete' });
   }
   if (!/^\d+$/.test(part ?? '')) return refuse(404, 'unknown');
   if (post) {
@@ -59,16 +56,13 @@ export async function handleForms(env: Env): Promise<Response> {
 const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) >= 0;
 
 function isNewBook(value: unknown): value is NewBook {
-  const { id, title, pages, size, addedAt, glossary } = (value ?? {}) as Partial<NewBook>;
+  const { title, pages, size, addedAt } = (value ?? {}) as Partial<NewBook>;
   return (
-    typeof id === 'string' &&
     typeof title === 'string' &&
     isCount(pages) &&
     isCount(size) &&
     size > 0 &&
-    isCount(addedAt) &&
-    typeof glossary === 'object' &&
-    glossary !== null
+    isCount(addedAt)
   );
 }
 

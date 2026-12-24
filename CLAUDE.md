@@ -44,13 +44,13 @@ Expo's docs may be blocked in cloud sessions. The same pages are at `https://raw
 - Web-only code stays in `*.web.ts` files and `public/index.html`.
 - `src/data/sync/` makes this device and the server the same. A stored word or episode never changes its content: a corrected one gets a new id.
 - Read stored lists with `useStored`, so a change from another device shows up.
-- `src/data/books/` keeps the books on a device, apart from everything else. Books are only on the site: `books` is null on phones.
+- `src/data/books/` keeps the books on a device, apart from everything else. Their lists are read with `useBooks`. Books are only on the site: `books` is null on phones.
 - `src/data/heftServer/ask.ts` is the only file that may use `fetch`. Lint enforces it.
 - Every screen is below the `AccountGate` in `src/app/_layout.tsx`, which shows the log-in page to anybody who is not logged in.
 - `tools/make-installable.mjs` and `tools/service-worker.js` make the exported site open offline from the home screen.
 - `server/` is the Python podcast helper, a private Hugging Face Space. It is not part of the app.
 - `worker/` is Heft's own server on Cloudflare: the owner's account, their words, transcripts and books, the dictionary, and the way to the podcast helper and to the audio of an episode. It never keeps audio. Cloudflare publishes it from `main`. Its secrets are only in Cloudflare's dashboard.
-- `worker/dictionary/` is made by `tools/dictionary/build.py`. Never change it by hand, and never add facts that the dictionary does not have.
+- `worker/dictionary/` is made by `tools/dictionary/build.py`, and `forms/` in it by `forms.py`. Never change it by hand, and never add facts that the dictionary does not have.
 - `content/` is what ships in the app. All of it must be `distributable`.
 
 ## Branches
