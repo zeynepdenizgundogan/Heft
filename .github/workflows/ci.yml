@@ -25,6 +25,7 @@ jobs:
       - name: No personal files in the repo
         run: bash tools/check-personal-files.sh
       - run: python3 -m unittest discover server
+      - run: python3 -m unittest discover tools/dictionary
       - uses: actions/setup-node@v7
         with:
           node-version: 22

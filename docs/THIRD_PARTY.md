@@ -33,6 +33,15 @@ Installed on the server, not copied into this repo.
 | Gradio, Transformers | Apache-2.0 |
 | PyTorch | BSD-3-Clause |
 
+## In the dictionary on Heft's server
+
+`worker/dictionary/`, made by `tools/dictionary/build.py` on 2026-12-24. The app names both sources below every word.
+
+| What | License |
+| --- | --- |
+| Meanings, cases and prepositions: English Wiktionary, prepared by [Wiktextract](https://github.com/tatuylonen/wiktextract). Shortened and sorted. | CC BY-SA 4.0, and so are these files |
+| Example sentences and their English: [Tatoeba](https://tatoeba.org) | CC BY 2.0 |
+
 ## In the app
 
 | What | License |

@@ -7,6 +7,13 @@
   "send_metrics": false,
   "workers_dev": true,
   "preview_urls": false,
+  // Every request goes to the server first, so only the owner can look up words.
+  "assets": {
+    "directory": "worker/dictionary",
+    "binding": "DICTIONARY",
+    "html_handling": "none",
+    "run_worker_first": true
+  },
   // Addresses that may use the server from a web page.
   "vars": { "ORIGINS": "https://zeynepdenizgundogan.github.io http://localhost:4173 http://localhost:8081" },
   // OWNER_EMAIL and HF_TOKEN are secrets. They are typed into Cloudflare's dashboard, never in here.
