@@ -8,7 +8,8 @@
   "workers_dev": true,
   // Every branch gets a test link of its own.
   "preview_urls": true,
-  "build": { "command": "bash tools/build-test-site.sh" },
+  // Cloudflare may start in worker/, so this goes to the top of the repo first.
+  "build": { "command": "cd \"$(git rev-parse --show-toplevel)\" && bash tools/build-test-site.sh" },
   // Every request goes to the server first, so only the owner can look up words.
   "assets": {
     "directory": "worker/dictionary",
