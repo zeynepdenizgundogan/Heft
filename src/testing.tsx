@@ -15,6 +15,7 @@ import {
   type PodcastHelper,
   type Preferences,
   type Repositories,
+  type SavedSentence,
   type SavedWord,
   type Session,
   type SharedNotebook,
@@ -36,6 +37,7 @@ import ReaderRoute from './app/reader/[textId]';
 
 interface InitialData {
   words?: SavedWord[];
+  sentences?: SavedSentence[];
   library?: AppData['library'];
   /** Without a transcript, only Heft's server has it. `onDevice` is about the audio. */
   episodes?: { episode: Episode; transcript: Transcript | null; onDevice?: boolean }[];
@@ -57,6 +59,7 @@ const unexpected = () => Promise.reject(new Error('This test did not expect to u
 
 export function memoryData(initial: InitialData = {}) {
   let words = initial.words ?? [];
+  let sentences = initial.sentences ?? [];
   let episodes = initial.episodes ?? [];
   const change = (id: string, part: Partial<(typeof episodes)[number]>) => {
     episodes = episodes.map((entry) => (entry.episode.id === id ? { ...entry, ...part } : entry));
@@ -72,6 +75,15 @@ export function memoryData(initial: InitialData = {}) {
       },
       remove: async (id) => {
         words = words.filter((word) => word.id !== id);
+      },
+    },
+    sentences: {
+      list: async () => [...sentences].sort((a, b) => b.createdAt - a.createdAt),
+      put: async (sentence) => {
+        sentences = [...sentences.filter(({ id }) => id !== sentence.id), sentence];
+      },
+      remove: async (id) => {
+        sentences = sentences.filter((sentence) => sentence.id !== id);
       },
     },
     episodes: {

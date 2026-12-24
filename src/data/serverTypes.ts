@@ -1,4 +1,5 @@
 /** What the app knows about Heft's server and the podcast helper behind it. */
+import type { SavedSentence } from './notebookTypes';
 import type { Dictionary, Episode, SavedWord, Session, Transcript } from './types';
 
 export interface Podcast {
@@ -45,6 +46,7 @@ export interface PodcastHelper {
 
 export type SharedItem =
   | { kind: 'word'; id: string; value: SavedWord }
+  | { kind: 'sentence'; id: string; value: SavedSentence }
   | { kind: 'episode'; id: string; value: Episode };
 
 /** Two items of one kind with an equal `same` are the same thing, saved on two devices. */
@@ -58,6 +60,8 @@ export interface SharedPosition {
 
 export interface Changes {
   since: number;
+  /** What this version of Heft can keep. The server sends nothing else. */
+  kinds: SharedItem['kind'][];
   added: NewItem[];
   removed: string[];
   positions: SharedPosition[];

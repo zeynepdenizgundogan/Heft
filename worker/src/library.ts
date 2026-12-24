@@ -1,6 +1,6 @@
-/** The requests that keep the words and episodes the same on every device. */
+/** The requests that keep the words, sentences and episodes the same on every device. */
 import { filesOf, notebookOf, type Env } from './env';
-import type { Changes, Item, Position } from './notebook';
+import { KINDS, type Changes, type Item, type Position } from './notebook';
 import { isFull, refuse } from './refuse';
 
 const ID = /^[\w-]{1,64}$/;
@@ -57,9 +57,10 @@ export async function handleTranscript(path: string, request: Request, env: Env)
 }
 
 function isChanges(value: unknown): value is Changes {
-  const { since, added, removed, positions } = (value ?? {}) as Partial<Changes>;
+  const { since, kinds = [], added, removed, positions } = (value ?? {}) as Partial<Changes>;
   return (
     Number.isInteger(since) &&
+    Array.isArray(kinds) &&
     Array.isArray(added) &&
     added.every(isItem) &&
     Array.isArray(removed) &&
@@ -73,8 +74,8 @@ const isId = (value: unknown): value is string => typeof value === 'string' && I
 
 const isItem = (item: Partial<Item> | null): boolean =>
   isId(item?.id) &&
-  (item?.kind === 'word' || item?.kind === 'episode') &&
-  typeof item.same === 'string' &&
+  KINDS.some((kind) => kind === item?.kind) &&
+  typeof item?.same === 'string' &&
   typeof item.value === 'object' &&
   item.value !== null;
 

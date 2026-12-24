@@ -2,7 +2,7 @@
 import 'fake-indexeddb/auto';
 
 import { openIndexedDbRepositories } from '../indexeddb/repositories';
-import type { Episode, Repositories, SavedWord, SharedNotebook, Transcript } from '../types';
+import type { Episode, Repositories, SavedSentence, SavedWord, SharedNotebook, Transcript } from '../types';
 import { ServerError } from '../types';
 import { fakeServer } from './fakeServer';
 import { createSync, type Sync } from './sync';
@@ -11,6 +11,10 @@ const SESSION = { email: 'owner@example.com', token: 'secret' };
 
 const word = (id: string, text = id): SavedWord => ({
   id, word: text, meaning: 'train', sentence: 'Der Zug war voll.', textId: 't', createdAt: 1,
+});
+const sentence = (id: string): SavedSentence => ({
+  id, text: 'Der Zug war voll.', from: 'Das rote Heft', createdAt: 1,
+  mark: { textId: 't', color: 'yellow', start: { part: 0, offset: 0 }, end: { part: 0, offset: 17 } },
 });
 const episode = (id: string, addedAt = 1): Episode => ({
   id, addedAt, title: id, podcast: 'Easy German', date: null, seconds: 60, feed: 'https://feed.example',
@@ -60,6 +64,31 @@ it('brings the words of both devices together, and removes a deleted one from bo
   phone.onNews.mockClear();
   await phone.sync();
   expect(phone.onNews).not.toHaveBeenCalled();
+});
+
+it('brings a sentence to the other device, and removes it from both', async () => {
+  await phone.sentences.put(sentence('a'));
+  await phone.sync();
+  await tablet.sync();
+  expect(await tablet.sentences.list()).toEqual([sentence('a')]);
+  await tablet.sentences.remove('a');
+  await tablet.sync();
+  await phone.sync();
+  expect(await phone.sentences.list()).toEqual([]);
+});
+
+it('gets the sentences that came while this device still had a Heft without them', async () => {
+  await phone.words.put(word('w'));
+  await phone.sync();
+  await tablet.sync();
+  await phone.sentences.put(sentence('a'));
+  await phone.sync();
+  // What an older Heft did: it took notice of the newest revision, without the sentence.
+  const { kinds: _, ...synced } = (await tablet.preferences.load()).synced!;
+  await tablet.preferences.set('synced', { ...synced, revision: server.state.revision });
+  await tablet.sync();
+  expect(await tablet.sentences.list()).toEqual([sentence('a')]);
+  expect(await wordIds(tablet)).toEqual(['w']);
 });
 
 it('keeps a word once when both devices saved it before they knew each other', async () => {

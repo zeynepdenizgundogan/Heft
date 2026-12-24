@@ -40,7 +40,9 @@ export function fakeServer() {
           positions.set(position.id, { ...position, revision });
         }
       }
-      const news = [...items.values()].filter((entry) => entry.revision > changes.since);
+      const news = [...items.values()].filter(
+        ({ item, revision }) => revision > changes.since && changes.kinds.includes(item.kind),
+      );
       return {
         revision,
         added: news.filter(({ gone }) => !gone).map(({ item }) => item),

@@ -5,12 +5,18 @@ import {
   DEFAULT_PREFERENCES,
   type Episode,
   type Repositories,
+  type SavedSentence,
   type SavedWord,
   type Transcript,
 } from './types';
 
 const word = (id: string, createdAt: number): SavedWord => ({
   id, createdAt, word: `die Übung ${id}`, meaning: 'alıştırma, ığşİ', sentence: "It's „ß“; --", textId: 'text',
+});
+
+const sentence = (id: string, createdAt: number): SavedSentence => ({
+  id, createdAt, text: 'Es geht um „Anschluss“.', from: 'Easy German · 720',
+  mark: { textId: 'a', color: 'yellow', start: { part: 1, offset: 0 }, end: { part: 2, offset: 9 } },
 });
 
 const episode = (id: string, addedAt: number): Episode => ({
@@ -45,7 +51,7 @@ describe.each(implementations)('%s repositories', (_name, createDatabase) => {
 
   it('keeps what the dictionary says, and the notes of the user', async () => {
     const senses = [{ meaning: 'to think', grammar: ['an + accusative'], example: { german: 'Er denkt.', english: 'He thinks.' } }];
-    const full = { ...word('a', 1), details: { kind: 'verb', senses }, notes: 'nach + dative' };
+    const full = { ...word('a', 1), details: { kind: 'verb', senses }, notes: 'nach + dative', marks: [sentence('s', 1).mark] };
     await repositories.words.put(full);
     expect(await repositories.words.list()).toStrictEqual([full]);
   });
@@ -73,6 +79,16 @@ describe.each(implementations)('%s repositories', (_name, createDatabase) => {
     expect((await repositories.words.list()).map((w) => w.id)).toEqual(['c', 'a']);
     await repositories.words.put(b);
     expect((await repositories.words.list()).map((w) => w.id)).toEqual(['c', 'b', 'a']);
+  });
+
+  it('keeps sentences exactly as they were saved, the newest first', async () => {
+    const { sentences } = repositories;
+    const noted = { ...sentence('b', 2), notes: 'um + accusative' };
+    for (const one of [sentence('a', 1), noted, sentence('c', 2)]) await sentences.put(one);
+    expect(await sentences.list()).toStrictEqual([sentence('c', 2), noted, sentence('a', 1)]);
+    await sentences.remove('b');
+    await sentences.remove('nope');
+    expect((await sentences.list()).map(({ id }) => id)).toEqual(['c', 'a']);
   });
 
   it('ignores deleting a word that is not there', async () => {
@@ -153,15 +169,17 @@ describe.each(implementations)('%s repositories', (_name, createDatabase) => {
     expect(await episodes.audio('a')).toBeNull();
   });
 
-  it('removes an episode with its transcript and audio, but not the words saved from it', async () => {
+  it('removes an episode with its transcript and audio, but not the words and sentences saved from it', async () => {
     await repositories.episodes.add(episode('a', 1), transcript);
     await repositories.episodes.addAudio('a', audio);
     await repositories.words.put({ ...word('w', 1), textId: 'a' });
+    await repositories.sentences.put(sentence('s', 1));
     await repositories.episodes.remove('a');
     expect(await repositories.episodes.list()).toEqual([]);
     expect(await repositories.episodes.transcript('a')).toBeNull();
     expect(await repositories.episodes.openAudio('a')).toBeNull();
     expect(await repositories.words.list()).toHaveLength(1);
+    expect(await repositories.sentences.list()).toHaveLength(1);
   });
 
   it('still has everything after closing and reopening the app', async () => {
@@ -193,4 +211,5 @@ it('IndexedDB keeps the words of an old database, but not its Hugging Face token
     lastReadTextId: 'text',
   });
   expect(await repositories.episodes.list()).toEqual([]);
+  expect(await repositories.sentences.list()).toEqual([]);
 });
