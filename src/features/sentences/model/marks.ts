@@ -64,7 +64,7 @@ export function marksByPart(marks: Mark[]): Map<number, PartMark[]> {
   return new Map([...parts].sort(([a], [b]) => a - b));
 }
 
-/** The color from `start` to `end`. A word inside a colored sentence has its own. */
+/** The color from `start` to `end`: that of the shortest mark, and of the first one when they are equal. */
 export function colorOf(marks: PartMark[] = [], start: number, end: number): MarkColor | undefined {
   const covering = marks.filter((mark) => mark.start < end && start < mark.end);
   return covering.sort((a, b) => a.end - a.start - (b.end - b.start))[0]?.color;
@@ -77,7 +77,7 @@ export const markAt = (marks: Mark[] = [], place: Place): Mark | undefined => ma
 
 /** The marks of a word after the user picked a color at this place, or none. */
 export function withMark(marks: Mark[] = [], place: Place, color: MarkColor | null): Mark[] | undefined {
-  const others = marks.filter((mark) => !isAt(place)(mark));
-  const all = color ? [...others, { ...place, color }] : others;
+  const all = marks.flatMap((mark) => (!isAt(place)(mark) ? [mark] : color ? [{ ...place, color }] : []));
+  if (color && !markAt(marks, place)) all.push({ ...place, color });
   return all.length > 0 ? all : undefined;
 }

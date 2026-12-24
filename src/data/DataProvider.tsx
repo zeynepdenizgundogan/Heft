@@ -21,7 +21,7 @@ export interface AppData extends Repositories {
   podcastAudio: PodcastAudio;
   dictionary: OnlineDictionary;
   notebook: SharedNotebook;
-  /** Tells when words or episodes change. */
+  /** Tells when words, sentences or episodes change. */
   announcer: Announcer;
   sync: Sync;
 }

@@ -54,21 +54,21 @@ export const positionOf = ({ id, position, listenedAt }: Episode): SharedPositio
 });
 
 /**
- * What happened on this device since the last sync. `notebook` are its words and sentences. `uploads` are new
+ * What happened on this device since the last sync. `kept` are its words and sentences. `uploads` are new
  * episodes with a transcript.
  */
 export function findChanges(
   synced: Synced,
-  notebook: NewItem[],
+  kept: NewItem[],
   episodes: ListedEpisode[],
 ): { changes: Changes; uploads: ListedEpisode[] } {
   const shared = new Set(synced.items);
-  const here = new Set([...notebook, ...episodes].map(({ id }) => id));
+  const here = new Set([...kept, ...episodes].map(({ id }) => id));
   return {
     changes: {
       since: knowsAllKinds(synced) ? synced.revision : 0,
       kinds: KINDS,
-      added: notebook.filter(({ id }) => !shared.has(id)),
+      added: kept.filter(({ id }) => !shared.has(id)),
       removed: [...new Set([...synced.items, ...synced.sending])].filter((id) => !here.has(id)),
       positions: episodes
         .filter(({ id, listenedAt }) => shared.has(id) && listenedAt > (synced.positions[id] ?? 0))

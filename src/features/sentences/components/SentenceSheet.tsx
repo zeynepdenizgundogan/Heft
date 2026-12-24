@@ -7,6 +7,9 @@ import type { SentenceDraft } from '../model/savedSentence';
 import { strings } from '../strings';
 import { ColorChoice } from './ColorChoice';
 
+/** A long part must not push the note and the button off the screen. */
+const PREVIEW_LINES = 6;
+
 interface SentenceSheetProps {
   sentence: SentenceDraft;
   /** The one in the notebook that is changed here. */
@@ -23,7 +26,7 @@ export function SentenceSheet({ sentence, old, onSaved }: SentenceSheetProps) {
   };
   return (
     <>
-      <AppText variant="word" accessibilityLanguage="de">
+      <AppText variant="word" accessibilityLanguage="de" numberOfLines={old ? undefined : PREVIEW_LINES}>
         {sentence.text}
       </AppText>
       <AppText variant="caption" color="textSecondary">

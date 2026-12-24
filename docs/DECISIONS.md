@@ -50,7 +50,7 @@
 - **Logging in guards the pages, not the files on the device.** Whoever can open the browser's storage can still read them.
 - **The server keeps a list of changes, and devices compare ids.** An item's content never changes, and a removed id never comes back. A corrected word gets a new id. So no clock has to be right, and sending something twice is harmless. Only the place in an episode is different: the latest listening wins.
 - **A device finds its own changes** by comparing what it has with what it last had in common with the server. Nothing has to be written down when a word is saved or deleted.
-- **The same word saved on two devices is kept once**, when its meaning and notes are the same too. The same goes for an episode.
+- **The same word saved on two devices is kept once**, when its meaning, notes and colors are the same too. The same goes for an episode.
 - **Each episode has a small database of its own on the server**, which holds its transcript.
 - **A transcript that no device has listed as an episode is deleted after a day.**
 - **Deleting an episode clears its files before it is written down.** A full Cloudflare database refuses everything new, and this way there is room again. An upload that does not fit is cleared at once.
@@ -68,6 +68,7 @@
 - **The example sentences are chosen by rules**: short, with common words, and with the meaning in their translation. A meaning without such a sentence has none.
 - **The browser marks the text, and Heft only reads what was marked.** So the handles work as everywhere on the device, and no gesture library is needed. Phones have no way to ask what is marked in a text, so marking works on the site only for now.
 - **A color belongs to a place in one text**, not to every same word. The place is kept with the word or the sentence, so deleting that takes the color away too. When an episode is deleted and prepared again it is a new text, and has no colors. The sentences stay.
+- **A few rare cases of marking are accepted.** A device with an older Heft that changes a word removes its color. When two devices prepared the same episode before they knew of each other, the colors of one of them are lost, not its sentences. A mark over more than about 150 lines loses its beginning, because lines far off the screen are not on the page.
 - **The app tells the server what it can keep.** A device with an older Heft does not get sentences, and gets all of them after it is updated.
 - **Words with different notes are different words to the server**, so the notes of two devices are never lost.
 - **The server cuts the audio at quiet moments itself.** Whisper's own overlapping windows lost up to 77 seconds of speech in a row.

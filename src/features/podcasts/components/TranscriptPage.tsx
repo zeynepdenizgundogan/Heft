@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import type { ListedEpisode, Transcript } from '@/data';
@@ -42,13 +42,20 @@ export function TranscriptPage(props: TranscriptPageProps) {
   const [selection, setSelection] = useState<{ sentence: number; token: number } | null>(null);
   /** The sound stops while a word is open, and while the user marks something. */
   const wasPlaying = useRef(false);
+  const pause = useCallback(() => {
+    wasPlaying.current = interrupt() || wasPlaying.current;
+  }, [interrupt]);
+  // From then on the user decides again.
+  useEffect(() => {
+    if (playback.playing) wasPlaying.current = false;
+  }, [playback.playing]);
 
   const select = useCallback(
     (sentence: number, token: number) => {
-      wasPlaying.current = interrupt();
+      pause();
       setSelection({ sentence, token });
     },
-    [interrupt],
+    [pause],
   );
   const closeWord = () => {
     setSelection(null);
@@ -57,8 +64,8 @@ export function TranscriptPage(props: TranscriptPageProps) {
   const marks = useMarks(episode.id);
   const parts = useMemo(() => transcript.sentences.map(({ text }) => text), [transcript]);
   const pauseWhileMarking = (marking: boolean) => {
-    if (marking) wasPlaying.current = interrupt();
-    else if (wasPlaying.current) play();
+    if (marking) pause();
+    else if (wasPlaying.current && !selection) play();
   };
   const playSentence = useCallback(
     (seconds: number) => {

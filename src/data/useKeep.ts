@@ -9,9 +9,6 @@ export interface Store<T> {
   remove(id: string): Promise<void>;
 }
 
-/** A removed id never comes back, because other devices are told to remove it. */
-export const newId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-
 /**
  * Keeps words or sentences. A stored one never changes, so a corrected one takes the place of the
  * `old` one. Resolves to null when it could not be kept.

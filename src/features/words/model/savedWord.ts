@@ -1,5 +1,6 @@
-import { newId, type SavedWord } from '@/data';
+import type { SavedWord } from '@/data';
 import { clean, cleanNotes } from '@/shared/lib/clean';
+import { newId } from '@/shared/lib/newId';
 
 export type WordDraft = Omit<SavedWord, 'id' | 'createdAt'>;
 type Meant = Pick<WordDraft, 'word' | 'meaning'>;

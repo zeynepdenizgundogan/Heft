@@ -6,7 +6,7 @@ The owner does not write code. Talk to them in Turkish, briefly and in plain wor
 
 ## Rules that never change
 
-1. **The app works without the network.** The one exception is Heft's own server, for four things: logging in and out, finding and preparing a podcast episode, looking up a tapped word, and keeping words and episodes the same on every device. Without internet a tapped word shows the short meaning from the glossary. Whoever is signed in can open Heft and read, listen and save offline. Listening to an episode that is not downloaded needs Heft's server. Everywhere else `fetch`, `XMLHttpRequest` and `WebSocket` are banned in `src/` by lint. No analytics, no remote fonts.
+1. **The app works without the network.** The one exception is Heft's own server, for four things: logging in and out, finding and preparing a podcast episode, looking up a tapped word, and keeping words, sentences and episodes the same on every device. Without internet a tapped word shows the short meaning from the glossary. Whoever is signed in can open Heft and read, listen and save offline. Listening to an episode that is not downloaded needs Heft's server. Everywhere else `fetch`, `XMLHttpRequest` and `WebSocket` are banned in `src/` by lint. No analytics, no remote fonts.
 2. **Personal files never enter the repo.** The repo is public. PDF, EPUB, audio and zip files are in `.gitignore`, and CI fails if one is committed.
 3. Every content item has `source`, `license` and `visibility`. `visibility` defaults to `personal`, and only `distributable` content may go into a store build.
 4. The app works fine with an empty library.
@@ -42,13 +42,13 @@ Expo's docs may be blocked in cloud sessions. The same pages are at `https://raw
 - A feature reaches another feature only through its `index.ts`. `data/` and `shared/` never import features. Lint enforces both.
 - `src/data/` holds the repository interfaces. Phones use `sqlite/`, the web uses `indexeddb/`, and one test suite (`repositories.test.ts`) covers both. Never use `expo-sqlite` on the web.
 - Web-only code stays in `*.web.ts` files and `public/index.html`.
-- `src/data/sync/` makes this device and the server the same. A stored word or episode never changes its content: a corrected one gets a new id.
+- `src/data/sync/` makes this device and the server the same. A stored word, sentence or episode never changes its content: a corrected one gets a new id.
 - Read stored lists with `useStored`, so a change from another device shows up.
 - `src/data/heftServer/ask.ts` is the only file that may use `fetch`. Lint enforces it.
 - Every screen is below the `AccountGate` in `src/app/_layout.tsx`, which shows the log-in page to anybody who is not logged in.
 - `tools/make-installable.mjs` and `tools/service-worker.js` make the exported site open offline from the home screen.
 - `server/` is the Python podcast helper, a private Hugging Face Space. It is not part of the app.
-- `worker/` is Heft's own server on Cloudflare: the owner's account, their words and transcripts, the dictionary, and the way to the podcast helper and to the audio of an episode. It never keeps audio. Cloudflare publishes it from `main`. Its secrets are only in Cloudflare's dashboard.
+- `worker/` is Heft's own server on Cloudflare: the owner's account, their words, sentences and transcripts, the dictionary, and the way to the podcast helper and to the audio of an episode. It never keeps audio. Cloudflare publishes it from `main`. Its secrets are only in Cloudflare's dashboard.
 - `worker/dictionary/` is made by `tools/dictionary/build.py`. Never change it by hand, and never add facts that the dictionary does not have.
 - `content/` is what ships in the app. All of it must be `distributable`.
 

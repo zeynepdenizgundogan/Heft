@@ -75,7 +75,7 @@ export interface News {
   positions: SharedPosition[];
 }
 
-/** The words and episodes on Heft's server. Its calls throw a `ServerError`. */
+/** The words, sentences and episodes on Heft's server. Its calls throw a `ServerError`. */
 export interface SharedNotebook {
   sync(session: Session, changes: Changes, signal?: AbortSignal): Promise<News>;
   upload(session: Session, id: string, transcript: Transcript, signal?: AbortSignal): Promise<void>;

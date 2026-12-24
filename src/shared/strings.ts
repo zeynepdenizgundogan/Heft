@@ -27,7 +27,7 @@ export const strings = {
     stayHint: 'Leave this off on a shared computer.',
     logOut: 'Log out',
     logOutHint:
-      'Your words and episodes stay on this device. You need internet to log in again.',
+      'Your words, sentences and episodes stay on this device. You need internet to log in again.',
     problems: {
       noEmail: 'Enter your email.',
       noPassword: 'Enter your password.',
@@ -168,13 +168,13 @@ export const strings = {
     removeDownloadHint: 'The audio is removed from this device. You can still listen with internet.',
     deleteEverywhere: 'Delete everywhere',
     deleteEverywhereHint:
-      'The episode is deleted from all your devices and from Heft’s server. Your saved words stay.',
+      'The episode is deleted from all your devices and from Heft’s server. Your saved words and sentences stay.',
   },
   words: {
     title: 'Words',
     german: 'German',
     meaning: 'Meaning',
-    empty: 'Your notebook is empty',
+    empty: 'No words yet',
     emptyHint: 'Open a text, tap a word and save it. It will appear on this page.',
     readText: 'Find a text',
     delete: (word: string) => `Delete ${word}`,
@@ -184,7 +184,7 @@ export const strings = {
   },
   error: {
     title: 'Something went wrong',
-    hint: 'Your saved words are still on this device.',
+    hint: 'Your saved words and sentences are still on this device.',
     retry: 'Try again',
   },
 };

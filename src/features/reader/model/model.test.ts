@@ -1,4 +1,4 @@
-import { lookUp, parseText, sentenceAt, stepFontSize } from './index';
+import { lookUp, parseText, plainText, sentenceAt, startsOf, stepFontSize } from './index';
 
 const words = (body: string) =>
   parseText(body).flat().filter((token) => token.isWord).map((token) => token.text);
@@ -29,6 +29,16 @@ describe('parseText', () => {
   it('returns nothing for an empty text', () => {
     expect(parseText('  \n\n ')).toEqual([]);
   });
+});
+
+it('knows where each word starts in its paragraph', () => {
+  const [paragraph] = parseText('Der Zug, „ja“.');
+  const text = plainText(paragraph!);
+  expect(text).toBe('Der Zug, „ja“.');
+  startsOf(paragraph!).forEach((start, index) => {
+    expect(text.startsWith(paragraph![index]!.text, start)).toBe(true);
+  });
+  expect(startsOf(paragraph!).slice(0, 3)).toEqual([0, 3, 4]);
 });
 
 describe('sentenceAt', () => {

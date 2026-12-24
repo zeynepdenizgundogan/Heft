@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react';
 
+import { newId } from '@/shared/lib/newId';
 import { useAsyncError } from '@/shared/lib/useAsyncError';
 
-import { newId, type Store } from './useKeep';
+import type { Store } from './useKeep';
 
 /** Deletes words or sentences, and takes the last deletion back. */
 export function useDeletion<T extends { id: string }>(repository: Store<T>) {

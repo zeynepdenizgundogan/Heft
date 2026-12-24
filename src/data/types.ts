@@ -110,7 +110,7 @@ export interface Session {
 /** What this device had in common with Heft's server when it last asked. */
 export interface Synced {
   revision: number;
-  /** The ids of words and episodes. */
+  /** The ids of words, sentences and episodes. */
   items: string[];
   /** Ids we sent without getting an answer. The server may have them or not. */
   sending: string[];

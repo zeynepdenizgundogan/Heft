@@ -64,6 +64,9 @@ it('gives a place one color, changes it and takes it away', () => {
   expect(withMark(both, { textId: 't', ...here }, 'green')).toEqual([mark(there), mark(here, 'green')]);
   expect(withMark([mark(here)], { textId: 't', ...here }, null)).toBeUndefined();
   expect(withMark(undefined, { textId: 't', ...here }, null)).toBeUndefined();
+  // The order stays, so changing nothing is noticed as nothing.
+  const two = [mark(here, 'blue'), mark(there, 'red')];
+  expect(withMark(two, { textId: 't', ...here }, 'blue')).toEqual(two);
   // The same place in another text is another place.
   expect(withMark([mark(here)], { textId: 'u', ...here }, null)).toEqual([mark(here)]);
 });

@@ -66,5 +66,17 @@ test('a marked part of a text is kept, stays colored, and reaches the other devi
   await expect(tablet.getByText('the verb is second')).toBeVisible();
   await tablet.goto(`${HOME}/reader/das-rote-heft`);
   await expect(word('Montag', tablet)).toHaveCSS('background-color', GREEN);
+
+  // "All words" on Today shows the words, also when sentences were open before.
+  await page.goto(`${HOME}/reader/das-rote-heft`);
+  await word('Bahnhof').tap();
+  await page.getByRole('button', { name: 'Save', exact: true }).tap();
+  await page.goto(`${HOME}/notebook`);
+  await page.getByRole('tab', { name: 'Sentences' }).tap();
+  await expect(page.getByText('the verb is second')).toBeVisible();
+  await page.getByRole('tab', { name: 'Today' }).tap();
+  await page.getByRole('button', { name: 'All words' }).tap();
+  await expect(page.getByRole('tab', { name: 'Words' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByText('the verb is second')).toBeHidden();
   await other.close();
 });

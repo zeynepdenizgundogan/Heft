@@ -17,12 +17,15 @@ interface MarkingAreaProps {
   from: string;
   /** The words of each part, in the order of the page. Each part has `markablePart(index)`. */
   parts: string[];
+  /** The room the phone needs below, when there is nothing else at the bottom. */
+  bottomInset?: number;
   /** Tells whether the user is marking something now, but not when they leave the page. */
   onMarking?: (marking: boolean) => void;
 }
 
 /** Around a text: what the user marks in it can be added to the notebook. */
-export function MarkingArea({ textId, from, parts, onMarking, children }: PropsWithChildren<MarkingAreaProps>) {
+export function MarkingArea(props: PropsWithChildren<MarkingAreaProps>) {
+  const { textId, from, parts, bottomInset = 0, onMarking, children } = props;
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
   const area = useRef<ComponentRef<typeof View>>(null);
@@ -45,7 +48,15 @@ export function MarkingArea({ textId, from, parts, onMarking, children }: PropsW
         {children}
       </View>
       {marked && !draft && (
-        <View style={[styles.bar, { backgroundColor: theme.surface, borderTopColor: theme.rule }]}>
+        <View
+          style={[
+            styles.bar,
+            {
+              backgroundColor: theme.surface,
+              borderTopColor: theme.rule,
+              paddingBottom: spacing.m + bottomInset,
+            },
+          ]}>
           <Button label={strings.add} onPress={open} />
         </View>
       )}

@@ -7,21 +7,22 @@ import { AppText, IconButton } from '@/shared/ui';
 
 import { strings } from '../strings';
 
-interface SentenceRowProps {
+interface SavedSentenceRowProps {
   sentence: SavedSentence;
   onOpen: (sentence: SavedSentence) => void;
   onDelete: (sentence: SavedSentence) => void;
 }
 
 /** What was kept, on a line of the notebook, with its color at the edge. */
-export const SentenceRow = memo(function SentenceRow({ sentence, onOpen, onDelete }: SentenceRowProps) {
+export const SavedSentenceRow = memo(function SavedSentenceRow({ sentence, onOpen, onDelete }: SavedSentenceRowProps) {
   const theme = useTheme();
+  const color = strings.colors[sentence.mark.color];
   return (
     <View style={[styles.row, { borderBottomColor: theme.rule }]}>
       <View style={[styles.strip, { backgroundColor: theme[sentence.mark.color] }]} />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={sentence.text}
+        accessibilityLabel={[sentence.text, sentence.notes, sentence.from, color].filter(Boolean).join('. ')}
         onPress={() => onOpen(sentence)}
         style={styles.text}>
         <AppText variant="word" accessibilityLanguage="de">

@@ -11,8 +11,9 @@ export function useMarks(textId: string) {
   const sentences = useStored(data.sentences.list);
   return useMemo(() => {
     const all = [
-      ...(sentences ?? []).map(({ mark }) => mark),
+      // A word shows its own color, also when a sentence is just that word.
       ...(words ?? []).flatMap(({ marks = [] }) => marks),
+      ...(sentences ?? []).map(({ mark }) => mark),
     ];
     return marksByPart(all.filter((mark) => mark.textId === textId));
   }, [words, sentences, textId]);

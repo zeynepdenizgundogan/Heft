@@ -19,8 +19,8 @@ interface Tapped {
  */
 export function useWordForm(tapped: Tapped, explained: Explained | null, busy: boolean) {
   const { words: repository } = useData();
-  const [word, setWord] = useState(tapped.word);
-  const [meaning, setMeaning] = useState(tapped.meaning);
+  const [writtenWord, setWord] = useState<string | null>(null);
+  const [writtenMeaning, setMeaning] = useState<string | null>(null);
   const [writtenNotes, setNotes] = useState<string | null>(null);
   /** Undefined until the user picks one. Null is no color. */
   const [pickedColor, setColor] = useState<MarkColor | null>();
@@ -30,13 +30,17 @@ export function useWordForm(tapped: Tapped, explained: Explained | null, busy: b
   const { saving, failed, save: put } = useSaveWord();
 
   const known = ownEntry ? [ownEntry, ...(savedWords ?? [])] : (savedWords ?? []);
+  /** The word with a color at this place is this one, also when its meaning is another. */
+  const here = ownEntry ?? known.find(({ marks }) => markAt(marks, tapped.place));
+  const word = writtenWord ?? here?.word ?? tapped.word;
+  const meaning = writtenMeaning ?? here?.meaning ?? tapped.meaning;
   const shown = explained
     ? { word: explained.word, meaning: explained.details.senses[0]?.meaning ?? '', details: explained.details }
     : { word, meaning };
   const same = findSaved(known, shown);
   /** Saved without internet, or before the dictionary, with the short meaning. */
   const short = explained && findSaved(known.filter(({ details }) => !details), { ...tapped, word: explained.word });
-  const old = ownEntry ?? same ?? short ?? undefined;
+  const old = here ?? same ?? short ?? undefined;
   const notes = writtenNotes ?? old?.notes ?? '';
   const color = pickedColor === undefined ? (markAt(old?.marks, tapped.place)?.color ?? null) : pickedColor;
   const marks = withMark(old?.marks, tapped.place, color);

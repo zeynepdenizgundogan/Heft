@@ -92,6 +92,39 @@ it('colors a word only when the user picks a color, and only where it was tapped
   expect(behind('Montag')).toBeUndefined();
 });
 
+describe('a word that was colored here', () => {
+  const place = { textId: 'das-rote-heft', start: { part: 0, offset: 3 }, end: { part: 0, offset: 9 } };
+  const saved = {
+    id: 'w', word: 'der Montag', meaning: 'another meaning', sentence: '', textId: 'das-rote-heft', createdAt: 1,
+    details: { kind: 'noun', senses: [{ meaning: 'another meaning' }] },
+    marks: [{ ...place, color: 'blue' as const }],
+  };
+
+  it('opens with its color, also when it was saved with another meaning, and stays one word', async () => {
+    const data = memoryData({ words: [saved] });
+    await renderApp(data, TEXT);
+    await fireEvent.press(await screen.findByText('Montag'));
+    expect(await screen.findByRole('radio', { name: strings.colors.blue })).toBeChecked();
+    expect(await screen.findByRole('button', { name: shared.reader.saved })).toBeDisabled();
+
+    await fireEvent.press(screen.getByRole('radio', { name: strings.noColor }));
+    await press(shared.reader.save);
+    await screen.findByRole('button', { name: shared.reader.saved });
+    const { marks, ...uncolored } = saved;
+    expect(marks).toHaveLength(1);
+    expect(await data.words.list()).toEqual([{ ...uncolored, id: expect.any(String) }]);
+  });
+
+  it('shows its own color when the same place was also kept as a sentence', async () => {
+    const sentence: SavedSentence = {
+      id: 's', createdAt: 2, text: 'Montag', from: 'Das rote Heft', mark: { ...place, color: 'yellow' },
+    };
+    await renderApp(memoryData({ words: [saved], sentences: [sentence] }), TEXT);
+    await screen.findByText('Montag');
+    expect(behind('Montag')).toBe(light.blue);
+  });
+});
+
 it('says so when it could not be kept, and does not lose the note', async () => {
   const data = memoryData();
   data.sentences.put = () => Promise.reject(new Error('full'));
@@ -147,48 +180,21 @@ it('leaves the sound off when the user goes away while something is marked', asy
   expect(sound.now().playing).toBe(false);
 });
 
-describe('in the notebook', () => {
-  const sentence: SavedSentence = {
-    id: 's', createdAt: 1, text: 'Er wartet auf den Bus.', from: 'Das rote Heft', notes: 'auf + accusative',
-    mark: { textId: 'gone', color: 'yellow', start: { part: 0, offset: 0 }, end: { part: 0, offset: 22 } },
-  };
-  const open = async (sentences: SavedSentence[]) => {
-    const data = memoryData({ sentences });
-    await renderApp(data, '/notebook');
-    await fireEvent.press(await screen.findByRole('tab', { name: strings.title }));
-    return data;
-  };
+it('goes on playing after a word was opened from a marked text, but not before it is closed', async () => {
+  await playEpisode();
+  await mark(0, 6, 1, 11);
+  await fireEvent.press(screen.getByText('Heute'));
+  await act(async () => mockMark(null));
+  expect(sound.now().playing).toBe(false);
+  await press(shared.common.close);
+  expect(sound.now().playing).toBe(true);
+});
 
-  it('says how to keep the first sentence', async () => {
-    await open([]);
-    expect(await screen.findByText(strings.empty)).toBeTruthy();
-  });
-
-  it('shows sentences with their note and where they are from, also after the text was deleted', async () => {
-    await open([sentence]);
-    expect(await screen.findByText(sentence.text)).toBeTruthy();
-    expect(screen.getByText('auf + accusative')).toBeTruthy();
-    expect(screen.getByText('Das rote Heft')).toBeTruthy();
-  });
-
-  it('changes the note and the color of a sentence', async () => {
-    const data = await open([sentence]);
-    await fireEvent.press(await screen.findByRole('button', { name: sentence.text }));
-    await fireEvent.press(screen.getByRole('radio', { name: strings.colors.purple }));
-    await fireEvent.changeText(screen.getByLabelText(strings.note), 'warten');
-    await press(strings.save);
-    expect(await data.sentences.list()).toEqual([
-      { ...sentence, id: expect.any(String), notes: 'warten', mark: { ...sentence.mark, color: 'purple' } },
-    ]);
-    expect((await data.sentences.list())[0]?.id).not.toBe('s');
-  });
-
-  it('deletes a sentence and brings it back with Undo', async () => {
-    const data = await open([sentence]);
-    await press(strings.delete(sentence.text));
-    expect(await screen.findByText(strings.empty)).toBeTruthy();
-    expect(await data.sentences.list()).toEqual([]);
-    await press(shared.words.undo);
-    expect(await screen.findByText(sentence.text)).toBeTruthy();
-  });
+it('leaves the sound off when the user stopped it while something was marked', async () => {
+  await playEpisode();
+  await mark(0, 6, 1, 11);
+  await press(shared.listen.play);
+  await press(shared.listen.pause);
+  await act(async () => mockMark(null));
+  expect(sound.now().playing).toBe(false);
 });

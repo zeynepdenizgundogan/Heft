@@ -2,14 +2,15 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
-import { useData, useDeletion, useStored, type SavedSentence } from '@/data';
+import type { SavedSentence } from '@/data';
 import { useReducedMotion } from '@/shared/lib/useReducedMotion';
 import { strings as shared } from '@/shared/strings';
 import { spacing, useTheme } from '@/shared/theme';
 import { BottomSheet, EmptyState, Snackbar } from '@/shared/ui';
 
+import { useSentences } from '../hooks/useSentences';
 import { strings } from '../strings';
-import { SentenceRow } from './SentenceRow';
+import { SavedSentenceRow } from './SavedSentenceRow';
 import { SentenceSheet } from './SentenceSheet';
 
 /** The sentences of the notebook. */
@@ -17,9 +18,7 @@ export function SentenceList() {
   const theme = useTheme();
   const router = useRouter();
   const reducedMotion = useReducedMotion();
-  const { sentences: repository } = useData();
-  const sentences = useStored(repository.list);
-  const { remove, deleted, undo, dismiss } = useDeletion(repository);
+  const { sentences, remove, deleted, undo, dismiss } = useSentences();
   const [open, setOpen] = useState<SavedSentence | null>(null);
   return (
     <>
@@ -37,7 +36,7 @@ export function SentenceList() {
           data={sentences}
           keyExtractor={({ id }) => id}
           style={[styles.page, { backgroundColor: theme.surface, borderColor: theme.rule }]}
-          renderItem={({ item }) => <SentenceRow sentence={item} onOpen={setOpen} onDelete={remove} />}
+          renderItem={({ item }) => <SavedSentenceRow sentence={item} onOpen={setOpen} onDelete={remove} />}
         />
       )}
       {open && (

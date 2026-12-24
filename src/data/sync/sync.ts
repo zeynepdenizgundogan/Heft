@@ -4,6 +4,7 @@ import {
   type ListedEpisode,
   type Repositories,
   type Session,
+  type SharedItem,
   type SharedNotebook,
 } from '../types';
 import {
@@ -38,6 +39,17 @@ export function createSync(repositories: Repositories, notebook: SharedNotebook)
     const here = [...saved, ...listed].map(({ id }) => id);
     const { changes, uploads } = findChanges(synced, saved, listed);
 
+    const keep = (item: SharedItem): Promise<void> => {
+      switch (item.kind) {
+        case 'word':
+          return words.put(item.value);
+        case 'sentence':
+          return sentences.put(item.value);
+        case 'episode':
+          return episodes.put(item.value);
+      }
+    };
+
     const exchange = async (sent: Changes) => {
       const sending = sent.added.map(({ id }) => id);
       if (sending.length > 0) {
@@ -49,9 +61,7 @@ export function createSync(repositories: Repositories, notebook: SharedNotebook)
       const { added, removed, positions } = newsFor(synced, here, sent, news);
       const next = afterSync(synced, sent, news);
       for (const item of added) {
-        if (item.kind === 'word') await words.put(item.value);
-        if (item.kind === 'sentence') await sentences.put(item.value);
-        if (item.kind === 'episode') await episodes.put(item.value);
+        await keep(item);
       }
       for (const id of removed) {
         if (sending.includes(id) && (await moveToTwin(repositories, id, next.items))) continue;

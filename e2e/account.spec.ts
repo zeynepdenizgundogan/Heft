@@ -16,9 +16,9 @@ test('without the box, a reload keeps the login and closing Heft ends it', async
   await logIn(page, { password: 'something else' });
   await expect(page.getByText('Email or password is not right. Try again.')).toBeVisible();
   await logIn(page);
-  await expect(page.getByText('Your notebook is empty')).toBeVisible();
+  await expect(page.getByText('No words yet')).toBeVisible();
   await page.reload();
-  await expect(page.getByText('Your notebook is empty')).toBeVisible();
+  await expect(page.getByText('No words yet')).toBeVisible();
 
   await page.close();
   const reopened = await context.newPage();

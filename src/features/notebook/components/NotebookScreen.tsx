@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { SentenceList, sentenceStrings } from '@/features/sentences';
@@ -8,14 +8,16 @@ import { spacing, TOUCH_TARGET, useTheme } from '@/shared/theme';
 import { AppText, Screen } from '@/shared/ui';
 
 const SECTIONS = [
-  { title: strings.words.title, List: WordList },
-  { title: sentenceStrings.title, List: SentenceList },
+  { name: 'words', title: strings.words.title, List: WordList },
+  { name: 'sentences', title: sentenceStrings.title, List: SentenceList },
 ];
 
-/** Everything the user kept: words and sentences. */
+/** Everything the user kept: words and sentences. The address says which, `/notebook?section=sentences`. */
 export function NotebookScreen() {
   const theme = useTheme();
-  const [chosen, setChosen] = useState(SECTIONS[0]!);
+  const router = useRouter();
+  const { section: asked } = useLocalSearchParams<{ section?: string }>();
+  const chosen = SECTIONS.find(({ name }) => name === asked) ?? SECTIONS[0];
   return (
     <Screen title={strings.tabs.notebook}>
       <View role="tablist" style={styles.sections}>
@@ -23,10 +25,10 @@ export function NotebookScreen() {
           const selected = section === chosen;
           return (
             <Pressable
-              key={section.title}
+              key={section.name}
               role="tab"
               aria-selected={selected}
-              onPress={() => setChosen(section)}
+              onPress={() => router.setParams({ section: section.name })}
               style={[styles.section, selected && { borderBottomColor: theme.primary }]}>
               <AppText variant="button" color={selected ? 'primary' : 'textSecondary'}>
                 {section.title}
@@ -35,13 +37,20 @@ export function NotebookScreen() {
           );
         })}
       </View>
-      <chosen.List />
+      {/* Both stay, so that Undo is still there after looking at the other one. */}
+      {SECTIONS.map(({ name, List }) => (
+        <View key={name} style={name === chosen?.name ? styles.list : styles.hidden}>
+          <List />
+        </View>
+      ))}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   sections: { flexDirection: 'row', paddingHorizontal: spacing.l, paddingBottom: spacing.m, gap: spacing.xl },
+  list: { flex: 1 },
+  hidden: { display: 'none' },
   section: {
     minHeight: TOUCH_TARGET,
     justifyContent: 'center',

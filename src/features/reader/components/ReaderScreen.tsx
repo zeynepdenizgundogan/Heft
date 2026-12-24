@@ -46,7 +46,7 @@ export function ReaderScreen({ textId }: { textId: string }) {
           </View>
         )}
         {item !== null && fontSize !== null && (
-          <MarkingArea textId={item.id} from={item.title} parts={parts}>
+          <MarkingArea textId={item.id} from={item.title} parts={parts} bottomInset={insets.bottom}>
             <FlatList
               data={paragraphs}
               keyExtractor={(_, index) => String(index)}

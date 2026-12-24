@@ -1,5 +1,6 @@
-import { newId, type SavedSentence } from '@/data';
+import type { SavedSentence } from '@/data';
 import { cleanNotes } from '@/shared/lib/clean';
+import { newId } from '@/shared/lib/newId';
 
 export type SentenceDraft = Omit<SavedSentence, 'id' | 'createdAt'>;
 

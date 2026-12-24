@@ -1,7 +1,7 @@
 import type { SharedNotebook, Transcript } from '../types';
 import type { Ask } from './ask';
 
-/** Reaches the owner's words and episodes on Heft's server (see `worker/`). */
+/** Reaches the owner's words, sentences and episodes on Heft's server (see `worker/`). */
 export function createSharedNotebook(ask: Ask): SharedNotebook {
   const path = (id: string) => `/episodes/${id}/transcript`;
   return {
