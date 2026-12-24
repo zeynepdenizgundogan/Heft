@@ -47,6 +47,15 @@ it('does not take a page turned before the server answered for newer', async () 
   await place(50);
 });
 
+it('does not take an open word away when another device went on', async () => {
+  const answer = await openWith();
+  await fireEvent.press(screen.getByText('Zug'));
+  await fireEvent.changeText(await screen.findByLabelText(shared.reader.meaningLabel), 'my meaning');
+  await answer(shelf({ page: 49, pageAt: 200 }));
+  expect(screen.getByDisplayValue('my meaning')).toBeTruthy();
+  expect(screen.getByText('opened at 9')).toBeTruthy();
+});
+
 it('stays on the page when this device was the last', async () => {
   const answer = await openWith();
   await fireEvent.press(screen.getByText('opened at 9'));
@@ -62,14 +71,4 @@ it('keeps the turned page without internet', async () => {
   await renderApp(data, '/book/a');
   await fireEvent.press(await screen.findByText('opened at 9'));
   await waitFor(async () => expect(await data.books!.list()).toMatchObject([{ page: 10 }]), { timeout: 3000 });
-});
-
-it('keeps a word, and offers no color as long as a book can’t show it', async () => {
-  const data = memoryData({ books: [{ book, onDevice: true }] });
-  await renderApp(data, '/book/a');
-  await fireEvent.press(await screen.findByText('Zug'));
-  const save = await screen.findByRole('button', { name: shared.reader.save });
-  expect(screen.queryAllByRole('radio')).toEqual([]);
-  await fireEvent.press(save);
-  await waitFor(async () => expect(await data.words.list()).toMatchObject([{ word: 'Zug', textId: 'a' }]));
 });

@@ -8,7 +8,7 @@ import type { TextPlace } from '../model/textPlace';
 import type { BookTextProps } from './BookText';
 
 /** The same for both ways to read. */
-export interface TextProps extends Pick<BookTextProps, 'ref' | 'title' | 'fontSize' | 'selected' | 'onSelect'> {
+export interface TextProps extends Pick<BookTextProps, 'ref' | 'title' | 'fontSize' | 'selected' | 'marks' | 'onSelect'> {
   parts: BookPart[];
   sections: Section[];
   pictures: ArrayBuffer[];

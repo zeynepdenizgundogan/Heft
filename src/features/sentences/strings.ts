@@ -19,7 +19,7 @@ export const strings = {
     purple: 'Purple',
   } satisfies Record<MarkColor, string>,
   empty: 'No sentences yet',
-  emptyHint: 'Open a text or an episode. Hold a finger on it, or drag over it with the mouse. Mark as much as you want, then add it.',
+  emptyHint: 'Open a text, a book or an episode. Hold a finger on it, or drag over it with the mouse. Mark as much as you want, then add it.',
   delete: (sentence: string) => `Delete: ${sentence}`,
   deleted: 'Deleted the sentence',
 };

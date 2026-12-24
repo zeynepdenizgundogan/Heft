@@ -26,6 +26,10 @@ describe('what the user marked', () => {
     expect(textIn(place, PARTS)).toBe('voll. Er wartet');
   });
 
+  it('may go over a picture, which has no words', () => {
+    expect(textIn(range(0, 14, 2, 2), ['Der „Zug“ war voll.', '', 'Er wartet.'])).toBe('voll. Er');
+  });
+
   it('does not count parts where only the edge was touched', () => {
     expect(snapToWords(range(0, 19, 1, 2), PARTS)).toEqual(range(1, 0, 1, 2));
     expect(snapToWords(range(0, 14, 1, 0), PARTS)).toEqual(range(0, 14, 0, 19));

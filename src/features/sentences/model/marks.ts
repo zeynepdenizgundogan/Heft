@@ -31,7 +31,9 @@ function piecesIn({ start, end }: TextRange, parts: string[]): string[] {
     );
 }
 
-export const textIn = (range: TextRange, parts: string[]): string => piecesIn(range, parts).join(' ');
+/** A picture is a part without text. */
+export const textIn = (range: TextRange, parts: string[]): string =>
+  piecesIn(range, parts).filter(Boolean).join(' ');
 
 /** Makes whole words of what a finger marked, without spaces around it. Null when it has no word. */
 export function snapToWords({ start, end }: TextRange, parts: string[]): TextRange | null {

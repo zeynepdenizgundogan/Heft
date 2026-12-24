@@ -5,6 +5,7 @@ import { BOOK_RIGHTS } from './bookRights';
 export interface BookForTests {
   book: Book;
   onDevice?: boolean;
+  contents?: BookContents;
 }
 
 const STORY: PackedBook = {
@@ -19,7 +20,7 @@ const STORY: PackedBook = {
 
 export function booksForTests(initial: BookForTests[], server: Partial<Bookshelf> = {}) {
   const here = new Map<string, { book: Book; contents: BookContents | null }>(
-    initial.map(({ book, onDevice = false }) => [book.id, { book, contents: onDevice ? STORY : null }]),
+    initial.map(({ book, onDevice = false, contents = STORY }) => [book.id, { book, contents: onDevice ? contents : null }]),
   );
   const there = new Map(initial.map(({ book }) => [book.id, { book, contents: STORY }]));
   const books: BookStore = {

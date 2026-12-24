@@ -1,7 +1,8 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 
 import type { BookContents, ListedBook } from '@/data';
 import { ReaderHeader, useFontSize, WordSheet } from '@/features/reader';
+import { MarkingArea, useMarks } from '@/features/sentences';
 import { useReducedMotion } from '@/shared/lib/useReducedMotion';
 import { BottomSheet, IconButton } from '@/shared/ui';
 
@@ -23,26 +24,39 @@ interface OpenBookPageProps {
 
 /** The text and pictures of a book. Tapping a word works as in the reader. */
 export function OpenBookPage(props: OpenBookPageProps) {
-  const { start, page, turn } = usePlace(props.book);
+  const busyRef = useRef(false);
+  const { start, page, turn } = usePlace(props.book, busyRef);
   // A new one, so that it opens where the user stopped on another device.
-  return <BookReader key={start.at} {...props} firstPage={start.page} page={page} onTurn={turn} />;
+  return <BookReader key={start.at} {...props} firstPage={start.page} page={page} onTurn={turn} busyRef={busyRef} />;
 }
 
 interface BookReaderProps extends OpenBookPageProps {
   firstPage: number;
   page: number;
   onTurn: (page: number) => void;
+  /** Whether a word is open or text is being marked. */
+  busyRef: RefObject<boolean>;
 }
 
-function BookReader({ book, contents, onBack, deleteButton, firstPage, page, onTurn }: BookReaderProps) {
+function BookReader(props: BookReaderProps) {
+  const { book, contents, onBack, deleteButton, firstPage, page, onTurn, busyRef } = props;
   const reducedMotion = useReducedMotion();
   const { fontSize, changeFontSize, canStep } = useFontSize();
   const { view, change } = useBookView();
   const [selected, setSelected] = useState<TappedWord | null>(null);
+  const [marking, setMarking] = useState(false);
   const [showsOriginal, setShowsOriginal] = useState(false);
   const text = useRef<BookTextHandle>(null);
   const hereRef = useRef<TextPlace | null>(null);
+  useEffect(() => {
+    busyRef.current = marking || selected !== null;
+  }, [busyRef, marking, selected]);
   const byPage = view === 'pages';
+  const marks = useMarks(book.id);
+  const parts = useMemo(
+    () => contents.parts.map((part) => (part.kind === 'picture' ? '' : part.text)),
+    [contents],
+  );
 
   if (showsOriginal) return <OriginalPage book={book} firstPage={page} onClose={() => setShowsOriginal(false)} />;
   return (
@@ -57,24 +71,33 @@ function BookReader({ book, contents, onBack, deleteButton, firstPage, page, onT
         {deleteButton}
       </ReaderHeader>
       {fontSize !== null && view !== null && (
-        <BookText
-          ref={text}
-          title={book.title}
-          contents={contents}
-          view={view}
-          fontSize={fontSize}
-          firstPage={firstPage}
-          hereRef={hereRef}
-          onTurn={onTurn}
-          selected={selected}
-          onSelect={setSelected}
-        />
+        <MarkingArea
+          textId={book.id}
+          from={book.title}
+          parts={parts}
+          onMarking={setMarking}
+          footer={
+            <TurnBar
+              page={page}
+              pages={book.pages}
+              onStep={byPage ? (direction) => text.current?.step(direction) : undefined}
+            />
+          }>
+          <BookText
+            ref={text}
+            title={book.title}
+            contents={contents}
+            view={view}
+            fontSize={fontSize}
+            firstPage={firstPage}
+            hereRef={hereRef}
+            onTurn={onTurn}
+            selected={selected}
+            marks={marks}
+            onSelect={setSelected}
+          />
+        </MarkingArea>
       )}
-      <TurnBar
-        page={page}
-        pages={book.pages}
-        onStep={byPage ? (direction) => text.current?.step(direction) : undefined}
-      />
       {selected && (
         <BottomSheet onClose={() => setSelected(null)} animated={!reducedMotion}>
           <WordSheet
@@ -83,7 +106,6 @@ function BookReader({ book, contents, onBack, deleteButton, firstPage, page, onT
             part={selected.part}
             paragraph={selected.tokens}
             tokenIndex={selected.token}
-            canColor={false}
           />
         </BottomSheet>
       )}

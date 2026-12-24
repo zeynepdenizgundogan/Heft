@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { AppState } from 'react-native';
 
 import { refreshBooks, useData, type Book } from '@/data';
@@ -8,9 +8,10 @@ const SOON_MS = 1_000;
 
 /**
  * Remembers the page the user is on, and shares it when Heft is opened or left. `start` is where to
- * open the book: it changes when the user went on reading on another device.
+ * open the book: it changes when the user went on reading on another device, but not while they are
+ * busy with a word or a sentence here.
  */
-export function usePlace(book: Book) {
+export function usePlace(book: Book, busyRef: RefObject<boolean>) {
   const { id } = book;
   const { books, bookshelf } = useData();
   const { session } = useSession();
@@ -53,7 +54,7 @@ export function usePlace(book: Book) {
     try {
       await refreshBooks(books, bookshelf, session);
       const now = (await books.list()).find((one) => one.id === id);
-      if (now && now.pageAt > known.current) {
+      if (now && now.pageAt > known.current && !busyRef.current) {
         known.current = now.pageAt;
         unsaved.current = null;
         setPage(now.page);
@@ -63,7 +64,7 @@ export function usePlace(book: Book) {
       asking.current = false;
       await save();
     }
-  }, [books, bookshelf, session, id, save]);
+  }, [books, bookshelf, session, id, busyRef, save]);
 
   useEffect(() => {
     const quietly = () => void share().catch(() => undefined);

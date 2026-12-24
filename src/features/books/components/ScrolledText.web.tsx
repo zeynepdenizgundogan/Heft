@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 
+import { isMarking } from '@/features/sentences';
 import { spacing } from '@/shared/theme';
 
 import { useSize } from '../hooks/useSize.web';
@@ -24,7 +25,7 @@ const around = (section: number, sections: Section[]) => ({
 
 /** The whole book below each other. Only the section on the screen and some next to it are there. */
 export function ScrolledText(props: TextProps) {
-  const { title, parts, sections, pictures, fontSize, selected, onSelect, place, onPlace } = props;
+  const { title, parts, sections, pictures, fontSize, selected, marks, onSelect, place, onPlace } = props;
   const area = useRef<HTMLDivElement>(null);
   const size = useSize(area);
   const [shown, setShown] = useState(() => around(sectionAt(sections, place().part), sections));
@@ -67,7 +68,15 @@ export function ScrolledText(props: TextProps) {
     below.current = findPlace(element, now)!.top;
     onPlace(now, isBottom && shown.last === sections.length - 1);
     if (section === shown.section) fill();
-    else setShown(around(section, sections));
+    else {
+      const next = around(section, sections);
+      // What is being marked must stay on the page.
+      setShown(
+        isMarking()
+          ? { section, first: Math.min(shown.first, next.first), last: Math.max(shown.last, next.last) }
+          : next,
+      );
+    }
   };
 
   return (
@@ -93,6 +102,7 @@ export function ScrolledText(props: TextProps) {
               fontSize={fontSize}
               room={size}
               selected={selected}
+              marks={marks}
               onSelect={onSelect}
             />
           ))}
