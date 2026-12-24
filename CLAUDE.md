@@ -47,7 +47,7 @@ Expo's docs may be blocked in cloud sessions. The same pages are at `https://raw
 - `src/data/books/` keeps the books on a device, apart from everything else. Their lists are read with `useBooks`. Books are only on the site: `books` is null on phones.
 - `src/data/heftServer/ask.ts` is the only file that may use `fetch`. Lint enforces it.
 - Every screen is below the `AccountGate` in `src/app/_layout.tsx`, which shows the log-in page to anybody who is not logged in.
-- `tools/make-installable.mjs` and `tools/service-worker.js` make the exported site open offline from the home screen.
+- `tools/make-installable.mjs` and `tools/service-worker.js` make the exported site open offline from the home screen. The program that reads scanned books, `tesseract/`, is left out of that.
 - `server/` is the Python podcast helper, a private Hugging Face Space. It is not part of the app.
 - `worker/` is Heft's own server on Cloudflare: the owner's account, their words, transcripts and books, the dictionary, and the way to the podcast helper and to the audio of an episode. It never keeps audio. Cloudflare publishes it from `main`. Its secrets are only in Cloudflare's dashboard.
 - `worker/dictionary/` is made by `tools/dictionary/build.py`, and `forms/` in it by `forms.py`. Never change it by hand, and never add facts that the dictionary does not have.
@@ -73,7 +73,7 @@ Expo's docs may be blocked in cloud sessions. The same pages are at `https://raw
 
 - **Text**: something to read. **Library**: all texts. **Glossary**: a text's words with their dictionary form and meaning.
 - **Podcast**, **episode**: an episode has audio and a **transcript**, which is a list of sentences with their times and a glossary. The transcript is on every device and on Heft's server. The audio plays from the podcast's own address, until the owner **downloads** it. Then the episode is **on this device**.
-- **Book**: a PDF of the owner. It is on Heft's server until they delete it, and on a device only after they **download** it there. It is personal and never enters the repo.
+- **Book**: a PDF of the owner, read as text and pictures in Heft's own reader. It is on Heft's server until they delete it, and its text and pictures are on a device only after they **download** it there. The **original page** is the page of the PDF. It is personal and never enters the repo.
 - **Podcast helper**: the owner's private Hugging Face Space that prepares episodes.
 - **Account**: the owner's email and password on Heft's server. There is only one. **Session**: being logged in on one device. **Stay signed in**: the session outlives closing Heft.
 - **Saved word**: a word the user kept, with its article, meaning, details and notes. Words from before the dictionary have the sentence they were tapped in instead of details.

@@ -1,26 +1,64 @@
-/** Makes a small PDF with these lines on its pages. No PDF file may be in the repo. */
-export function makePdf(pages: string[][], height = 842): Buffer {
-  const objects = [
+/** A JPEG file, and where it is on the page: from the left, from below, its width and height in points. */
+interface PdfPicture {
+  jpeg: Buffer;
+  pixels: [width: number, height: number];
+  place: [x: number, y: number, width: number, height: number];
+}
+
+interface PdfPage {
+  /** A line with `#` in front is large. */
+  lines: string[];
+  picture?: PdfPicture;
+}
+
+const [WIDTH, HEIGHT] = [420, 595];
+
+/** Makes a small PDF with these pages. No PDF file may be in the repo. */
+export function makePdf(pages: PdfPage[]): Buffer {
+  const objects: (string | Buffer)[] = [
     '<< /Type /Catalog /Pages 2 0 R >>',
-    `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${4 + i * 2} 0 R`).join(' ')}] >>`,
+    `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${4 + i * 3} 0 R`).join(' ')}] >>`,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
   ];
-  for (const [index, lines] of pages.entries()) {
-    const text = lines.map((line) => `(${line.replace(/[()\\]/g, '\\$&')}) Tj T*`).join(' ');
-    const stream = `BT /F1 24 Tf 36 TL 60 ${height - 142} Td ${text} ET`;
+  for (const [index, { lines, picture }] of pages.entries()) {
+    const [content, image] = [5 + index * 3, 6 + index * 3];
+    let below = HEIGHT - 60;
+    const text = lines.map((line) => {
+      const [size, words] = line.startsWith('#') ? [22, line.slice(1)] : [12, line];
+      below -= size * 1.5;
+      return `BT /F1 ${size} Tf 40 ${below} Td (${words.replace(/[()\\]/g, '\\$&')}) Tj ET`;
+    });
+    if (picture) {
+      const [x, y, width, height] = picture.place;
+      text.push(`q ${width} 0 0 ${height} ${x} ${y} cm /Im Do Q`);
+    }
+    const stream = text.join('\n');
+    const [width, height] = picture?.pixels ?? [1, 1];
+    const jpeg = picture?.jpeg ?? Buffer.from([0]);
+    const kind = picture ? '/ColorSpace /DeviceRGB /Filter /DCTDecode' : '/ColorSpace /DeviceGray';
     objects.push(
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 ${height}] /Contents ${5 + index * 2} 0 R /Resources << /Font << /F1 3 0 R >> >> >>`,
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${WIDTH} ${HEIGHT}] /Contents ${content} 0 R /Resources << /Font << /F1 3 0 R >> /XObject << /Im ${image} 0 R >> >> >>`,
       `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+      Buffer.concat([
+        Buffer.from(
+          `<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /BitsPerComponent 8 ${kind} /Length ${jpeg.length} >>\nstream\n`,
+        ),
+        jpeg,
+        Buffer.from('\nendstream'),
+      ]),
     );
   }
-  let file = '%PDF-1.4\n';
+  const file: Buffer[] = [Buffer.from('%PDF-1.4\n')];
+  let length = file[0]!.length;
   const places = objects.map((object, index) => {
-    const place = file.length;
-    file += `${index + 1} 0 obj\n${object}\nendobj\n`;
+    const place = length;
+    const body = typeof object === 'string' ? Buffer.from(object, 'latin1') : object;
+    const whole = Buffer.concat([Buffer.from(`${index + 1} 0 obj\n`), body, Buffer.from('\nendobj\n')]);
+    file.push(whole);
+    length += whole.length;
     return `${String(place).padStart(10, '0')} 00000 n \n`;
   });
-  const end = file.length;
-  file += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${places.join('')}`;
-  file += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${end}\n%%EOF\n`;
-  return Buffer.from(file, 'latin1');
+  const table = `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${places.join('')}`;
+  const end = `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${length}\n%%EOF\n`;
+  return Buffer.concat([...file, Buffer.from(table + end)]);
 }
