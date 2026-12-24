@@ -42,7 +42,7 @@ A phase starts only after the owner has approved the one before it. The app is f
      - Scanned books too: the device that adds one reads its words once, while Heft stays open
      - Only books that are read from front to back. Textbooks are discussed later.
    - `feature/book-highlights`: marking and colors in books, as in texts and episodes
-   - Later, to be discussed: explaining the grammar of kept sentences, perhaps with the free part of Gemini
+   - `feature/grammar`: an open sentence in the notebook shows its grammar, with a short explanation in English. By rules in the app, without internet, key or cost. A trial: the owner decides whether it stays.
 4. **Exercises**: B1 level, explained in English, on the topics of the owner's books and on past mistakes. Must work without a paid key.
 5. **Google Drive sync**: replaced by Heft's own server, which keeps words and episodes the same on every device
 6. **iPad pencil**: a lined notebook, and drawing on PDF pages. Starts with a small test of how smooth the pencil feels.

@@ -1,15 +1,18 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Grammar } from '@/features/grammar';
 import { SentenceList, sentenceStrings } from '@/features/sentences';
 import { WordList } from '@/features/words';
 import { strings } from '@/shared/strings';
 import { spacing, TOUCH_TARGET, useTheme } from '@/shared/theme';
 import { AppText, Screen } from '@/shared/ui';
 
+const SentencesWithGrammar = () => <SentenceList About={Grammar} />;
+
 const SECTIONS = [
   { name: 'words', title: strings.words.title, List: WordList },
-  { name: 'sentences', title: sentenceStrings.title, List: SentenceList },
+  { name: 'sentences', title: sentenceStrings.title, List: SentencesWithGrammar },
 ];
 
 /** Everything the user kept: words and sentences. The address says which, `/notebook?section=sentences`. */
