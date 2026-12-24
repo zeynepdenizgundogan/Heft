@@ -12,10 +12,12 @@ const { outputFiles } = await build({
 
 export const ORIGIN = 'https://app.example';
 
-export function startServer({ secrets, outside }) {
+/** `persist` is a folder that keeps the storage. `script` runs instead of the real server. */
+export function startServer({ secrets, outside, persist, script = outputFiles[0].text }) {
   const server = new Miniflare(convertV4MiniflareOptions({
     modules: true,
-    script: outputFiles[0].text,
+    script,
+    resourcePersistencePath: persist,
     compatibilityDate: '2026-12-01',
     durableObjects: {
       ACCOUNT: { className: 'Account', useSQLite: true },
@@ -25,8 +27,8 @@ export function startServer({ secrets, outside }) {
     bindings: { ORIGINS: ORIGIN, ...secrets },
     outboundService: outside,
   }));
-  async function send(method, path, { token, body, ip = '1.1.1.1' } = {}) {
-    const headers = { Origin: ORIGIN, 'CF-Connecting-IP': ip };
+  async function send(method, path, { token, body, ip = '1.1.1.1', headers: more } = {}) {
+    const headers = { Origin: ORIGIN, 'CF-Connecting-IP': ip, ...more };
     if (token) headers.Authorization = `Bearer ${token}`;
     return server.dispatchFetch(`https://server.example${path}`, {
       method,

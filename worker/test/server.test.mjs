@@ -62,11 +62,8 @@ test('nobody reaches the podcast helper without logging in', async () => {
   assert.deepEqual(server.asked, []);
 });
 
-test('passes calls and files on with the token, and nothing else', async () => {
-  const server = start({
-    outside: (request) =>
-      request.url.includes('/file=') ? new Response('sound', { headers: { 'Content-Type': 'audio/mpeg' } }) : null,
-  });
+test('passes calls on with the token, and nothing else', async () => {
+  const server = start();
   const { token } = await enter(server, '/signup');
   await server.send('POST', '/podcast/call/find', { token, body: { data: ['Easy German'] } });
   assert.deepEqual(server.asked.at(-1), {
@@ -74,12 +71,9 @@ test('passes calls and files on with the token, and nothing else', async () => {
     token: 'Bearer hf_secret',
     body: '{"data":["Easy German"]}',
   });
-  const file = await server.send('GET', '/podcast/file=/tmp/gradio/ab12/tmp_x1.mp3', { token });
-  assert.equal(await file.text(), 'sound');
-  assert.equal(file.headers.get('Content-Type'), 'audio/mpeg');
 
   const before = server.asked.length;
-  for (const path of ['/file=/etc/passwd', '/file=/tmp/gradio/../../x.mp3', '/call/other', '/info', '/call/find/..%2f']) {
+  for (const path of ['/file=/tmp/gradio/ab12/tmp_x1.mp3', '/call/other', '/info', '/call/find/..%2f']) {
     assert.equal((await server.send('GET', `/podcast${path}`, { token })).status, 404, path);
   }
   assert.equal(server.asked.length, before);

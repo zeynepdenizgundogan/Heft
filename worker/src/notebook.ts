@@ -90,6 +90,13 @@ export class Notebook extends DurableObject<Env> {
     return this.has(id);
   }
 
+  async episodes(): Promise<string[]> {
+    const rows = this.sql.exec<{ id: string }>(
+      "SELECT id FROM items WHERE kind = 'episode' AND value IS NOT NULL",
+    );
+    return rows.toArray().map(({ id }) => id);
+  }
+
   private revision(): number {
     const { latest } = this.sql
       .exec<{ latest: number }>(

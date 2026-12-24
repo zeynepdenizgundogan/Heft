@@ -1,7 +1,8 @@
 /** Heft's server: the owner's account, their words and episodes, and the way to the podcast helper. */
 import type { Credentials, SignIn } from './account';
+import { handleAudio, handleAudioLink } from './audio';
 import type { Env } from './env';
-import { handleEpisodeFile, handleSync } from './library';
+import { handleSync, handleTranscript } from './library';
 import { askPodcastHelper } from './podcastHelper';
 import { refuse } from './refuse';
 
@@ -30,7 +31,8 @@ export default {
 async function handle(request: Request, env: Env): Promise<Response> {
   if (!env.OWNER_EMAIL || !env.HF_TOKEN) return refuse(503, 'notSetUp');
   const account = env.ACCOUNT.get(env.ACCOUNT.idFromName('owner'));
-  const { pathname } = new URL(request.url);
+  const url = new URL(request.url);
+  const { pathname } = url;
 
   if (request.method === 'POST' && (pathname === '/signup' || pathname === '/login')) {
     const credentials = await readCredentials(request);
@@ -41,6 +43,9 @@ async function handle(request: Request, env: Env): Promise<Response> {
       : answer(await account.logIn(credentials, visitor));
   }
 
+  // The link itself is the permission.
+  if (request.method === 'GET' && pathname.startsWith('/audio/')) return handleAudio(url, request, env);
+
   const token = /^Bearer (\w+)$/.exec(request.headers.get('Authorization') ?? '')?.[1];
   if (!token || !(await account.isSignedIn(token))) return refuse(401, 'signedOut');
   if (request.method === 'POST' && pathname === '/logout') {
@@ -50,8 +55,9 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (pathname.startsWith('/podcast/')) {
     return askPodcastHelper(pathname.slice('/podcast'.length), request, env.HF_TOKEN);
   }
+  if (request.method === 'POST' && pathname === '/audio') return handleAudioLink(request, env);
   if (request.method === 'POST' && pathname === '/sync') return handleSync(request, env);
-  if (pathname.startsWith('/episodes/')) return handleEpisodeFile(pathname, request, env);
+  if (pathname.startsWith('/episodes/')) return handleTranscript(pathname, request, env);
   return refuse(404, 'unknown');
 }
 

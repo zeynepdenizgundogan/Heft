@@ -33,6 +33,6 @@ export function same(a: string, b: string): boolean {
   return difference === 0;
 }
 
-function toHex(bytes: ArrayBuffer | Uint8Array): string {
+export function toHex(bytes: ArrayBuffer | Uint8Array): string {
   return [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
