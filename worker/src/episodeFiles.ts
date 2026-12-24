@@ -3,7 +3,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { notebookOf, type Env } from './env';
 import { isFull } from './refuse';
 
-const NAME = 'transcript';
+const TRANSCRIPT = 'transcript';
 const DAY = 24 * 60 * 60_000;
 
 /** The transcript of one episode. Its audio stays with the podcast. */
@@ -14,7 +14,7 @@ export class EpisodeFiles extends DurableObject<Env> {
   async put(episodeId: string, transcript: ArrayBuffer): Promise<boolean> {
     try {
       this.prepare();
-      this.sql.exec('INSERT OR REPLACE INTO files VALUES (?, ?)', NAME, transcript);
+      this.sql.exec('INSERT OR REPLACE INTO files VALUES (?, ?)', TRANSCRIPT, transcript);
       this.ctx.storage.kv.put('episode', episodeId);
       await this.ctx.storage.setAlarm(Date.now() + DAY);
       return true;
@@ -28,7 +28,7 @@ export class EpisodeFiles extends DurableObject<Env> {
 
   async read(): Promise<ArrayBuffer | null> {
     this.prepare();
-    const [file] = this.sql.exec<{ data: ArrayBuffer }>('SELECT data FROM files WHERE name = ?', NAME);
+    const [file] = this.sql.exec<{ data: ArrayBuffer }>('SELECT data FROM files WHERE name = ?', TRANSCRIPT);
     return file?.data ?? null;
   }
 
@@ -40,7 +40,7 @@ export class EpisodeFiles extends DurableObject<Env> {
   /** Deletes what the server kept beside the transcript before. */
   async deleteAudio(): Promise<void> {
     this.prepare();
-    this.sql.exec('DELETE FROM files WHERE name <> ?', NAME);
+    this.sql.exec('DELETE FROM files WHERE name <> ?', TRANSCRIPT);
   }
 
   /** A day after the transcript came: the device may never have said which episode it belongs to. */

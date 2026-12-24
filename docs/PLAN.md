@@ -33,7 +33,7 @@ Phases 4 to 6 are approved as an outline. They are discussed again after phases 
 
 Later: tapping words in PDFs (the owner's PDFs are probably scans and need a text layer first), an offline dictionary, a version to sell.
 
-Also later, a known risk that is accepted for now: a podcast that changes its ads may shift the sentence times, because its audio is no longer the one the transcript was made from. Heft does not check this.
+Also later, a known risk that is accepted for now: podcasts that change their ads may shift the sentence times. The transcript is made without the inserted ads, but the audio that is played may have some. Easy German's site puts them into some copies and not into others. Heft does not check this.
 
 ## How podcasts are prepared
 

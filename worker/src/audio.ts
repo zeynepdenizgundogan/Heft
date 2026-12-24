@@ -4,23 +4,25 @@
  * An audio player can't send the owner's token, so it gets a signed link that opens one file for
  * some hours.
  */
-import type { Env } from './env';
-import { findAudio } from './feed';
+import { notebookOf, type Env } from './env';
+import { CLIENT } from './feed';
 import { same, toHex } from './password';
 import { refuse } from './refuse';
 
 /** Long enough for an episode with a long break. After that the app asks for a new link. */
 const LINK_MS = 12 * 60 * 60_000;
 const LINK = /^\/audio\/(\d+)\/([0-9a-f]{64})$/;
-/** Some podcast sites refuse a request that doesn't say who asks. */
-const CLIENT = { 'User-Agent': 'podcast-client' };
 const PASSED_ON = ['Content-Length', 'Content-Range', 'Accept-Ranges'];
 
 export async function handleAudioLink(request: Request, env: Env): Promise<Response> {
   const body = await request.json<{ feed?: unknown; feedId?: unknown }>().catch(() => null);
   if (!isWebAddress(body?.feed) || typeof body?.feedId !== 'string') return refuse(400, 'unknown');
-  const address = await lookUp(body.feed, body.feedId);
-  if (!isWebAddress(address)) return refuse(502, 'noAudio');
+  const listed = await notebookOf(env).findAudio(body.feed, body.feedId);
+  // Podcast sites may send each request to another copy, with other ads. One link stays with one.
+  const sound = isWebAddress(listed) ? await askForSound(listed, 'bytes=0-0') : null;
+  await sound?.body?.cancel();
+  if (!sound) return refuse(502, 'noAudio');
+  const address = sound.url;
   const until = String(Date.now() + LINK_MS);
   const signature = await sign(until, address, env);
   return Response.json({ path: `/audio/${until}/${signature}?from=${encodeURIComponent(address)}` });
@@ -32,10 +34,8 @@ export async function handleAudio(url: URL, request: Request, env: Env): Promise
   const right = same(signature, await sign(until, address, env));
   if (!right || Number(until) < Date.now()) return refuse(403, 'unknown');
 
-  const range = request.headers.get('Range');
-  const answer = await ask(address, range ? { ...CLIENT, Range: range } : CLIENT);
-  // 416 tells the player that it asked for a part after the end.
-  if (!answer?.ok && answer?.status !== 416) return refuse(502, 'noAudio');
+  const answer = await askForSound(address, request.headers.get('Range'));
+  if (!answer) return refuse(502, 'noAudio');
   const type = answer.headers.get('Content-Type') ?? '';
   const headers = new Headers({ 'Content-Type': type.startsWith('audio/') ? type : 'audio/mpeg' });
   for (const name of PASSED_ON) {
@@ -45,15 +45,18 @@ export async function handleAudio(url: URL, request: Request, env: Env): Promise
   return new Response(answer.body, { status: answer.status, headers });
 }
 
-async function lookUp(feed: string, episodeId: string): Promise<string | null> {
-  const answer = await ask(feed, CLIENT);
-  if (!answer?.ok || !answer.body) return null;
-  return findAudio(answer.body, episodeId).catch(() => null);
+/** Null when the site does not answer, or not with sound. */
+async function askForSound(address: string, range: string | null): Promise<Response | null> {
+  const headers = range ? { ...CLIENT, Range: range } : CLIENT;
+  // Cloudflare must not keep it either.
+  const answer = await fetch(address, { headers, cache: 'no-store' }).catch(() => null);
+  // 416 tells the player that it asked for a part after the end.
+  if (answer?.status === 416) return answer;
+  const isPage = answer?.headers.get('Content-Type')?.startsWith('text/');
+  if (answer?.ok && !isPage) return answer;
+  await answer?.body?.cancel();
+  return null;
 }
-
-/** Null when the site does not answer at all. */
-const ask = (address: string, headers: HeadersInit): Promise<Response | null> =>
-  fetch(address, { headers }).catch(() => null);
 
 function isWebAddress(value: unknown): value is string {
   return typeof value === 'string' && /^https?:\/\//.test(value) && URL.canParse(value);

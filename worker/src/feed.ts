@@ -1,9 +1,18 @@
 /** Finds an episode in a podcast's feed. `server/podcasts.py` has made the episode's id the same way. */
 
+/** Some podcast sites refuse a request that doesn't say who asks. */
+export const CLIENT = { 'User-Agent': 'podcast-client' };
 const ITEM_END = '</item>';
 
+/** The address of an episode's sound. Null when the feed doesn't give it. */
+export async function findAudio(feed: string, episodeId: string): Promise<string | null> {
+  const answer = await fetch(feed, { headers: CLIENT }).catch(() => null);
+  if (!answer?.ok || !answer.body) return null;
+  return search(answer.body, episodeId).catch(() => null);
+}
+
 /** Reads only as far as it has to: a feed can hold hundreds of episodes, and new ones come first. */
-export async function findAudio(
+async function search(
   feed: ReadableStream<Uint8Array>,
   episodeId: string,
 ): Promise<string | null> {

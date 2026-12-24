@@ -36,10 +36,10 @@
 - **The web version opens offline through a service worker** that keeps all of the app's own files. A new version replaces them the next time the app is opened with internet. It ignores every other address.
 - **The listen screen checks the start position again once the sound plays**, because iPhones may ignore it before that.
 - **Podcasts are prepared by a small Python server** (`server/`), a private Space. Private, so nobody else can use it or read the transcripts.
-- **The audio is passed on by Heft's server and never kept there.** Podcast sites often don't let a web page download their files. They may also change the ads between two visits, which shifts the sentence times. The owner accepts that for now.
+- **The audio is passed on by Heft's server and never kept there.** Podcast sites often don't let a web page download their files. They may also give another copy, with other ads, each time they are asked. A link stays with one copy, so seeking works. The sentence times fit only a copy without inserted ads. The owner accepts that for now.
 - **The audio player gets a signed link** that opens one file for 12 hours, because it can't send the owner's token. The signature is made with the Hugging Face token, so there is no new secret and nothing to store.
 - **Heft asks for that link when an episode opens, not when Play is tapped.** iPhones let the sound start only right after a tap.
-- **The server looks up the audio's address in the podcast's feed each time**, so an episode needs no new field and old ones play too.
+- **The server looks up the audio's address in the podcast's feed each time**, so an episode needs no new field and old ones play too. A Durable Object does it, because a long feed takes more computing than a free Worker has.
 - **Heft gets a server of its own** (`worker/`), so the owner logs in with an email and password and never types a Hugging Face token. The token stays on the server.
 - **Cloudflare's free plan**, because it is free for what we use and doesn't pause. Supabase pauses a free project after a quiet week.
 - **The account is one Durable Object** with its own small database. Hashing a password takes longer than a free Worker may compute for one request, and a Durable Object may.
@@ -57,7 +57,7 @@
 - **Opening Heft asks the server for changes, but never waits for it.** Without internet it tries again every minute.
 - **Heft's own server passes on only the four calls** the app needs, not every address of the helper.
 - **The server cuts the audio at quiet moments itself.** Whisper's own overlapping windows lost up to 77 seconds of speech in a row.
-- **Ads the podcast's site inserts are cut, the podcast's own sponsor messages stay.** That is the owner's choice. An ad is cut only when the file is longer than the feed says and both ends are certain, so no speech is lost. It works for sites that insert ads the way Easy German's does. Elsewhere the ad stays.
+- **Ads the podcast's site inserts are cut before the transcript is made, the podcast's own sponsor messages stay.** That is the owner's choice. An ad is cut only when the file is longer than the feed says and both ends are certain, so no speech is lost. It works for sites that insert ads the way Easy German's does. Elsewhere the ad stays. The audio that is played comes from the podcast's site, so it can have an ad.
 - **The server looks up the meanings**, and sends only those of the words in the episode. A whole dictionary would make the app 25 MB larger.
 - **The server keeps the latest episode.** If the phone locks while an episode is prepared, "Try again" gets the finished transcript without using GPU time again.
 - **No audio from Spotify.** Its rules forbid copying.
