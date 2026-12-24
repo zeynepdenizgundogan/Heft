@@ -4,7 +4,7 @@ import { HOME } from './address';
 import { addAndOpen, closeSheet, openLibrary } from './library';
 import { GREEN, mark } from './marking';
 import { makePdf } from './pdf';
-import { isOnLetters, word } from './printed';
+import { isOnLetters, tapOnTheRight, word } from './printed';
 import { createStorage, fakeServer, logIn, test } from './server';
 
 const STORY = ['Der Mann wartet lange, aber dann kommt der Zug.', 'Er ist rot und sehr alt, und keiner steigt aus.'];
@@ -40,7 +40,7 @@ test('exercises and columns stay as they were printed, and their words can be ta
   const after = await word(page, 'fährt').evaluate((element) => element.getBoundingClientRect().height);
   expect(after / before).toBeCloseTo(2, 0);
   expect(await isOnLetters(page, 'fährt')).toBeGreaterThan(0.6);
-  await word(page, 'fährt').tap();
+  await tapOnTheRight(page, 'fährt');
   await expect(page.getByLabel('Meaning', { exact: true })).toHaveValue('to go');
   await closeSheet(page);
   await page.getByRole('button', { name: 'Show all of page 2' }).tap();

@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
 
+import { placeOf } from './marking';
+
 /** The first one with this name. */
 export const word = (page: Page, name: string) => page.getByRole('link', { name, exact: true }).first();
 
@@ -23,3 +25,13 @@ export const isOnLetters = (page: Page, name: string) =>
       Array.from({ length: canvas.height }, (_row, y) => data[(y * canvas.width + x) * 4]!).some((red) => red < 150));
     return columns.filter(Boolean).length / columns.length;
   });
+
+/** Moves an enlarged page to a word on its right side and taps it, as a finger does. Safari can't bring it into view by itself. */
+export async function tapOnTheRight(page: Page, name: string) {
+  await word(page, name).evaluate((element) => {
+    let area: Element = element;
+    while (getComputedStyle(area).overflowX === 'visible') area = area.parentElement!;
+    area.scrollLeft = area.scrollWidth;
+  });
+  await page.touchscreen.tap(...(await placeOf(word(page, name))));
+}
