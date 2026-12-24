@@ -6,6 +6,7 @@ import { strings } from '@/shared/strings';
 import { AppText, BottomSheet, Button, IconButton } from '@/shared/ui';
 
 import { useDeleteEpisode } from '../hooks/useDeleteEpisode';
+import { useEpisodes } from '../hooks/useEpisodes';
 
 interface DeleteButtonProps {
   episode: ListedEpisode;
@@ -35,11 +36,13 @@ export function DeleteButton(props: DeleteButtonProps) {
 
 function DeleteChoices({ episode, onDeleted }: DeleteButtonProps) {
   const { listen } = strings;
+  // A download may have finished while the page was open.
+  const onDevice = useEpisodes()?.find(({ id }) => id === episode.id)?.onDevice;
   const { deleting, removeDownload, removeEverywhere } = useDeleteEpisode(episode.id, onDeleted);
   return (
     <>
       <AppText variant="heading">{listen.deleteTitle}</AppText>
-      {episode.onDevice && (
+      {onDevice && (
         <>
           <AppText color="textSecondary">{listen.removeDownloadHint}</AppText>
           <Button

@@ -1,5 +1,5 @@
 /** Episodes whose audio is not on this device: they play from the podcast itself. */
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import * as audio from 'expo-audio';
 
 import { ServerError, type Episode, type PodcastAudio, type Transcript } from '@/data';
@@ -53,32 +53,80 @@ it('starts by itself when Play is tapped before the link is there', async () => 
   expect(sound.now()).toMatchObject({ uri: 'link:late', playing: true, currentTime: 20 });
 });
 
-it('gets a new link when the old one stops working, and goes on at the same place and speed', async () => {
-  await renderApp(data({ link: links() }), '/listen/ep');
+it('gets a new link when the sound breaks off, and goes on at the same place and speed', async () => {
+  const stored = data({ link: links() });
+  await renderApp(stored, '/listen/ep');
   await press(listen.play);
   await press(listen.speed('1×'));
   await fireEvent.press(screen.getByRole('radio', { name: '1.25×' }));
   await sound.moveTo(25);
   await sound.fail();
   expect(screen.getByText(listen.playFailed)).toBeTruthy();
+  expect(screen.getByText('0:25 / 1:00')).toBeTruthy();
+  expect(await stored.episodes.list()).toMatchObject([{ position: 25 }]);
   await press(listen.play);
-  await screen.findByRole('button', { name: listen.pause });
   expect(sound.now()).toMatchObject({
     uri: 'link:2', playing: true, currentTime: 25, playbackRate: 1.25,
   });
+  expect(screen.queryByText(listen.playFailed)).toBeNull();
 });
 
-it('plays the link it has when an iPhone did not let it start by itself', async () => {
+it('says that listening needs internet when that is lost while playing', async () => {
+  const link = jest.fn().mockResolvedValueOnce('link:1').mockImplementation(offline);
+  await renderApp(data({ link }), '/listen/ep');
+  await press(listen.play);
+  await sound.moveTo(25);
+  await sound.fail();
+  expect(await screen.findByText(listen.needsInternet)).toBeTruthy();
+  expect(link).toHaveBeenCalledTimes(2);
+});
+
+it('does not ask for links again and again when none of them works', async () => {
   const link = links();
   await renderApp(data({ link }), '/listen/ep');
   await press(listen.play);
   await sound.fail();
-  await press(listen.play);
-  await screen.findByRole('button', { name: listen.pause });
+  await sound.fail();
+  await sound.fail();
+  expect(link).toHaveBeenCalledTimes(2);
+});
+
+it('gets a new link when the first one broke before Play was tapped', async () => {
+  await renderApp(data({ link: links() }), '/listen/ep');
+  await screen.findByText('Bahnhof');
   await sound.fail();
   await press(listen.play);
+  await screen.findByRole('button', { name: listen.pause });
   expect(sound.now()).toMatchObject({ uri: 'link:2', playing: true });
-  expect(link).toHaveBeenCalledTimes(2);
+});
+
+it('goes on after a word when the link came while the word was open', async () => {
+  let answer: (link: string) => void = () => undefined;
+  await renderApp(data({ link: () => new Promise((resolve) => (answer = resolve)) }), '/listen/ep');
+  await press(listen.play);
+  await fireEvent.press(await screen.findByText('Bahnhof'));
+  await act(async () => answer('link:late'));
+  expect(sound.now().playing).toBe(false);
+  await press(strings.common.close);
+  expect(sound.now()).toMatchObject({ uri: 'link:late', playing: true });
+  // A pause after that is a pause.
+  await press(listen.pause);
+  await fireEvent.press(await screen.findByText('Bahnhof'));
+  await press(strings.common.close);
+  expect(sound.now().playing).toBe(false);
+});
+
+it('keeps the place when the length is not known yet', async () => {
+  let answer: (link: string) => void = () => undefined;
+  const link = () => new Promise<string>((resolve) => (answer = resolve));
+  const unknown = { ...episode, seconds: null, position: 20 };
+  await renderApp(
+    memoryData({ episodes: [{ episode: unknown, transcript }], podcastAudio: { link } }),
+    '/listen/ep',
+  );
+  await press(listen.play);
+  await act(async () => answer('link:1'));
+  expect(sound.now()).toMatchObject({ playing: true, currentTime: 20 });
 });
 
 it('can be read without internet, says that listening needs it, and tries again', async () => {
@@ -122,6 +170,15 @@ it('removes only the download, and plays from the internet after that', async ()
   await press(listen.removeDownload);
   await press(podcasts.download(episode.title));
   expect(await stored.episodes.list()).toMatchObject([{ hasTranscript: true, onDevice: false }]);
+});
+
+it('offers to remove a download that finished while the episode was open', async () => {
+  const stored = data({ link: links() });
+  await renderApp(stored, '/listen/ep');
+  await screen.findByText('Bahnhof');
+  await act(async () => stored.episodes.addAudio('ep', new ArrayBuffer(1)));
+  await press(listen.delete);
+  expect(await screen.findByRole('button', { name: listen.removeDownload })).toBeTruthy();
 });
 
 it('offers only to delete it everywhere when it is not downloaded', async () => {

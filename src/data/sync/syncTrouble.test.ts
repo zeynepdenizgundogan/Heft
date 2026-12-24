@@ -122,3 +122,12 @@ it('removes a deleted episode that was listed just before Heft was closed', asyn
   await tablet.sync();
   expect(await tablet.episodes.list()).toEqual([]);
 });
+
+it('sends its own episode even when a transcript of another one does not come', async () => {
+  await phone.episodes.add(episode('other'), transcript);
+  await phone.sync();
+  await tablet.episodes.add({ ...episode('own'), feedId: 'own' }, transcript);
+  server.notebook.transcript = () => Promise.reject(new ServerError('other'));
+  await expect(tablet.sync()).rejects.toMatchObject({ problem: 'other' });
+  expect(server.uploaded.has('own')).toBe(true);
+});

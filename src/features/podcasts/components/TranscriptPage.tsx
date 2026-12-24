@@ -32,7 +32,7 @@ export function TranscriptPage(props: TranscriptPageProps) {
   const { fontSize, canStep, changeFontSize } = useFontSize();
   const source = useAudioSource(episode, file);
   const playback = usePlayback(episode, source);
-  const { interrupt, playFrom } = playback;
+  const { interrupt, playFrom, play } = playback;
   const current = sentenceAtTime(transcript.sentences, playback.time);
   const { listProps, following, follow } = useFollow(current, {
     ready: fontSize !== null,
@@ -40,18 +40,18 @@ export function TranscriptPage(props: TranscriptPageProps) {
   });
   const [selection, setSelection] = useState<{ sentence: number; token: number } | null>(null);
   /** The sound stops while a word is open. */
-  const goOn = useRef<() => void>(undefined);
+  const wasPlaying = useRef(false);
 
   const select = useCallback(
     (sentence: number, token: number) => {
-      goOn.current = interrupt();
+      wasPlaying.current = interrupt();
       setSelection({ sentence, token });
     },
     [interrupt],
   );
   const closeWord = () => {
     setSelection(null);
-    goOn.current?.();
+    if (wasPlaying.current) play();
   };
   const playSentence = useCallback(
     (seconds: number) => {

@@ -101,7 +101,7 @@ export const strings = {
     download: (title: string) => `Download ${title}`,
     downloading: (title: string) => `Downloading ${title}`,
     minutes: (seconds: number) => `${Math.round(seconds / 60)} min`,
-    prepareHint: 
+    prepareHint:
       'Heft writes a transcript that you can read without internet. To listen without internet too, download the episode in your library.',
     transcribe: 'Transcribe',
     steps: {

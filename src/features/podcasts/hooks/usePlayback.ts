@@ -25,8 +25,10 @@ export function usePlayback(episode: Episode, { uri, problem, findLink }: AudioS
   /** Play was tapped before there was a link. */
   const playWhenReady = useRef(false);
   const [waiting, setWaiting] = useState(false);
-  /** Whether the sound started without a tap, which an iPhone may refuse. */
-  const startedByItself = useRef(false);
+  /** Whether the user has asked for this sound. Only then is a new link worth asking for. */
+  const asked = useRef(false);
+  /** What Play has to do after the sound broke off. Null when nothing is wrong. */
+  const [trouble, setTrouble] = useState<'playAgain' | 'findLink' | null>(null);
 
   const seek = useCallback(
     (seconds: number) => {
@@ -42,10 +44,26 @@ export function usePlayback(episode: Episode, { uri, problem, findLink }: AudioS
     void setAudioModeAsync({ playsInSilentMode: true });
   }, []);
 
+  const latest = useRef(time);
   useEffect(() => {
-    const subscription = player.addListener('playbackStatusUpdate', ({ playing, currentTime }) => {
-      if (target.current === null || !playing) return;
-      if (Math.abs(currentTime - target.current) > NEAR_SECONDS) {
+    latest.current = time;
+  }, [time]);
+
+  useEffect(() => {
+    const subscription = player.addListener('playbackStatusUpdate', (now) => {
+      if (now.error) {
+        // A new player knows nothing about the place.
+        target.current = latest.current;
+        setShown(latest.current);
+        const findNow = asked.current && findLink;
+        asked.current = false;
+        setTrouble((before) => before ?? (findLink && !findNow ? 'findLink' : 'playAgain'));
+        // At once, so that the next tap on Play can start the sound right away.
+        if (findNow) findNow();
+        return;
+      }
+      if (target.current === null || !now.playing) return;
+      if (Math.abs(now.currentTime - target.current) > NEAR_SECONDS) {
         void player.seekTo(target.current);
       } else {
         target.current = null;
@@ -53,12 +71,8 @@ export function usePlayback(episode: Episode, { uri, problem, findLink }: AudioS
       }
     });
     return () => subscription.remove();
-  }, [player]);
+  }, [player, findLink]);
 
-  const latest = useRef(time);
-  useEffect(() => {
-    latest.current = time;
-  }, [time]);
   const saved = useRef(episode.position);
   /** When we were at the saved place. */
   const placeFrom = useRef(episode.listenedAt);
@@ -100,52 +114,51 @@ export function usePlayback(episode: Episode, { uri, problem, findLink }: AudioS
     [announcer, episodes, episode.id, player, seek],
   );
 
-  const failed = Boolean(status.error);
   const playFrom = useCallback(
     (seconds: number) => {
       seek(seconds);
-      if (findLink && (uri === null || (failed && !startedByItself.current))) {
+      setTrouble(null);
+      if (findLink && (uri === null || trouble === 'findLink')) {
         playWhenReady.current = true;
         setWaiting(true);
         // The first link may still be on its way.
-        if (failed || problem) findLink();
+        if (problem || trouble === 'findLink') findLink();
         return;
       }
-      startedByItself.current = false;
+      asked.current = true;
       player.play();
     },
-    [seek, player, uri, findLink, failed, problem],
+    [seek, player, uri, findLink, trouble, problem],
   );
   useEffect(() => {
     if (uri === null || !playWhenReady.current) return;
     playWhenReady.current = false;
-    startedByItself.current = true;
+    asked.current = true;
     if (target.current !== null) void player.seekTo(target.current);
     player.play();
   }, [uri, player]);
 
-  /** Pauses, and returns a function that goes on if it was playing. */
+  /** Pauses, and tells whether it was playing. */
   const interrupt = useCallback(() => {
     const wasPlaying = player.playing || playWhenReady.current;
     playWhenReady.current = false;
     setWaiting(false);
     player.pause();
-    return () => {
-      if (wasPlaying) playFrom(latest.current);
-    };
-  }, [player, playFrom]);
+    return wasPlaying;
+  }, [player]);
 
   // "high" keeps the voice from getting deeper or higher.
   useEffect(() => player.setPlaybackRate(speed, 'high'), [player, speed]);
 
   const duration = status.duration || (episode.seconds ?? 0);
+  const atEnd = () => duration > 0 && duration - latest.current < END_SECONDS;
   return {
     time,
     duration,
     playing: status.playing,
     waiting: waiting && uri === null,
-    failed,
-    play: () => playFrom(duration - latest.current < END_SECONDS ? 0 : latest.current),
+    failed: trouble !== null,
+    play: () => playFrom(atEnd() ? 0 : latest.current),
     pause: useCallback(() => player.pause(), [player]),
     playFrom,
     interrupt,

@@ -74,9 +74,9 @@ export function createSync(repositories: Repositories, notebook: SharedNotebook)
       }
     };
 
+    let full = false;
     try {
       await exchange(changes);
-      await bringTranscripts();
       for (const episode of uploads) {
         // The server got it last time, but its answer was lost.
         if (synced.items.includes(episode.id)) continue;
@@ -96,10 +96,11 @@ export function createSync(repositories: Repositories, notebook: SharedNotebook)
         });
       }
     } catch (error) {
-      if (error instanceof ServerError && error.problem === 'full') return { full: true };
-      throw error;
+      if (!(error instanceof ServerError && error.problem === 'full')) throw error;
+      full = true;
     }
-    return { full: false };
+    await bringTranscripts();
+    return { full };
   };
 }
 

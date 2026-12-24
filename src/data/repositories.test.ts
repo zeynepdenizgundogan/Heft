@@ -141,6 +141,9 @@ describe.each(implementations)('%s repositories', (_name, createDatabase) => {
     await episodes.addAudio('gone', audio);
     expect(await episodes.list()).toEqual([]);
     expect([await episodes.transcript('gone'), await episodes.audio('gone')]).toEqual([null, null]);
+    await episodes.add(episode('a', 1), transcript);
+    await Promise.all([episodes.addAudio('a', audio), episodes.remove('a')]);
+    expect(await episodes.audio('a')).toBeNull();
   });
 
   it('removes an episode with its transcript and audio, but not the words saved from it', async () => {

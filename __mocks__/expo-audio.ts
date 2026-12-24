@@ -22,13 +22,13 @@ let uri: string | null = null;
 /** A new source makes a new player, which has forgotten its place and its speed. */
 const createPlayer = (source: { uri: string } | null) => {
   uri = source?.uri ?? null;
-  status = STOPPED;
+  status = { ...STOPPED, duration: uri === null ? 0 : STOPPED.duration };
   return {
     get playing() {
       return status.playing;
     },
     play: () => update({ playing: uri !== null, error: null }),
-    pause: () => update({ playing: false }),
+    pause: () => update({ playing: false, error: null }),
     seekTo: async (currentTime: number) => update({ currentTime }),
     setPlaybackRate: (playbackRate: number) => update({ playbackRate }),
     addListener: (_event: string, listener: (status: Status) => void) => {

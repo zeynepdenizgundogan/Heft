@@ -19,7 +19,11 @@ function nodeSqlite(db: DatabaseSync): SqlDatabase {
 function memoryFiles(): AudioFiles {
   const files = new Map<string, ArrayBuffer>();
   return {
-    write: async (id, audio) => void files.set(id, audio),
+    async write(id, audio) {
+      // A large file takes a while.
+      await new Promise((resolve) => setTimeout(resolve));
+      files.set(id, audio);
+    },
     read: async (id) => files.get(id) ?? null,
     uri: (id) => (files.has(id) ? address(files.get(id)!) : null),
     remove: async (id) => void files.delete(id),
