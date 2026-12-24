@@ -5,15 +5,15 @@ import { strings as shared } from '@/shared/strings';
 import { memoryData, renderApp } from '@/testing';
 
 import { strings } from '../strings';
-import type { BookPagesProps } from './BookPages';
+import type { BookTextProps } from './BookText';
 
-jest.mock('./BookPages', () => {
+jest.mock('./BookText', () => {
   const { Text } = jest.requireActual('react-native');
   return {
-    BookPages: ({ firstPage, onTurn, onSelect }: BookPagesProps) => (
+    BookText: ({ firstPage, onTurn, onSelect }: BookTextProps) => (
       <>
         <Text onPress={() => onTurn(10)}>{`opened at ${firstPage}`}</Text>
-        <Text onPress={() => onSelect({ page: 9, tokens: [{ text: 'Zug', isWord: true, sentence: 0 }], token: 0 })}>Zug</Text>
+        <Text onPress={() => onSelect({ part: 0, tokens: [{ text: 'Zug', isWord: true, sentence: 0 }], token: 0 })}>Zug</Text>
       </>
     ),
   };

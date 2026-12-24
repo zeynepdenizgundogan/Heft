@@ -1,17 +1,18 @@
-import { useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
 
 import type { BookContents, ListedBook } from '@/data';
-import { ReaderHeader, WordSheet } from '@/features/reader';
+import { ReaderHeader, useFontSize, WordSheet } from '@/features/reader';
 import { useReducedMotion } from '@/shared/lib/useReducedMotion';
-import { spacing } from '@/shared/theme';
-import { AppText, BottomSheet } from '@/shared/ui';
+import { BottomSheet, IconButton } from '@/shared/ui';
 
+import { useBookView } from '../hooks/useBookView';
 import { usePlace } from '../hooks/usePlace';
 import type { TappedWord } from '../model/tappedWord';
-import { stepZoom } from '../model/zoom';
+import type { TextPlace } from '../model/textPlace';
 import { strings } from '../strings';
-import { BookPages } from './BookPages';
+import { BookText, type BookTextHandle } from './BookText';
+import { OriginalPage } from './OriginalPage';
+import { TurnBar } from './TurnBar';
 
 interface OpenBookPageProps {
   book: ListedBook;
@@ -20,46 +21,66 @@ interface OpenBookPageProps {
   deleteButton: ReactNode;
 }
 
-/** The pages of a book as they were printed. Tapping a word works as in a text. */
-export function OpenBookPage({ book, contents, onBack, deleteButton }: OpenBookPageProps) {
+/** The text and pictures of a book. Tapping a word works as in the reader. */
+export function OpenBookPage(props: OpenBookPageProps) {
+  const { start, page, turn } = usePlace(props.book);
+  // A new one, so that it opens where the user stopped on another device.
+  return <BookReader key={start.at} {...props} firstPage={start.page} page={page} onTurn={turn} />;
+}
+
+interface BookReaderProps extends OpenBookPageProps {
+  firstPage: number;
+  page: number;
+  onTurn: (page: number) => void;
+}
+
+function BookReader({ book, contents, onBack, deleteButton, firstPage, page, onTurn }: BookReaderProps) {
   const reducedMotion = useReducedMotion();
-  const { start, page, turn } = usePlace(book);
-  const [zoom, setZoom] = useState(1);
+  const { fontSize, changeFontSize, canStep } = useFontSize();
+  const { view, change } = useBookView();
   const [selected, setSelected] = useState<TappedWord | null>(null);
+  const [showsOriginal, setShowsOriginal] = useState(false);
+  const text = useRef<BookTextHandle>(null);
+  const hereRef = useRef<TextPlace | null>(null);
+  const byPage = view === 'pages';
+
+  if (showsOriginal) return <OriginalPage book={book} firstPage={page} onClose={() => setShowsOriginal(false)} />;
   return (
     <>
-      <ReaderHeader
-        onBack={onBack}
-        canStep={(direction) => stepZoom(zoom, direction) !== null}
-        onChangeFontSize={(direction) => setZoom(stepZoom(zoom, direction) ?? zoom)}>
+      <ReaderHeader onBack={onBack} canStep={canStep} onChangeFontSize={changeFontSize}>
+        <IconButton
+          icon={byPage ? 'align-justify' : 'book-open'}
+          label={byPage ? strings.scroll : strings.pageByPage}
+          onPress={() => change(byPage ? 'scroll' : 'pages')}
+        />
+        <IconButton icon="image" label={strings.original} onPress={() => setShowsOriginal(true)} />
         {deleteButton}
       </ReaderHeader>
-      <BookPages
-        // A new one, so that it opens where the user stopped on another device.
-        key={start.at}
-        title={book.title}
-        contents={contents}
-        firstPage={start.page}
-        zoom={zoom}
-        onZoom={setZoom}
-        onTurn={turn}
-        selected={selected}
-        onSelect={setSelected}
+      {fontSize !== null && view !== null && (
+        <BookText
+          ref={text}
+          title={book.title}
+          contents={contents}
+          view={view}
+          fontSize={fontSize}
+          firstPage={firstPage}
+          hereRef={hereRef}
+          onTurn={onTurn}
+          selected={selected}
+          onSelect={setSelected}
+        />
+      )}
+      <TurnBar
+        page={page}
+        pages={book.pages}
+        onStep={byPage ? (direction) => text.current?.step(direction) : undefined}
       />
-      <View style={styles.place}>
-        <AppText
-          variant="caption"
-          color="textSecondary"
-          accessibilityLabel={strings.spokenPlace(page + 1, book.pages)}>
-          {strings.place(page + 1, book.pages)}
-        </AppText>
-      </View>
       {selected && (
         <BottomSheet onClose={() => setSelected(null)} animated={!reducedMotion}>
           <WordSheet
             textId={book.id}
             glossary={contents.glossary}
-            part={selected.page}
+            part={selected.part}
             paragraph={selected.tokens}
             tokenIndex={selected.token}
             canColor={false}
@@ -69,5 +90,3 @@ export function OpenBookPage({ book, contents, onBack, deleteButton }: OpenBookP
     </>
   );
 }
-
-const styles = StyleSheet.create({ place: { alignItems: 'center', padding: spacing.xs } });

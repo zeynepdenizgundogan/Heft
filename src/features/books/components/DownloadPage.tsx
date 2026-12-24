@@ -28,7 +28,7 @@ export function DownloadPage({ book, onReady }: { book: ListedBook; onReady: () 
       {progress === null ? (
         <Button label={problem ? strings.retry : strings.downloadIt} onPress={download} />
       ) : (
-        <AppText accessibilityLiveRegion="polite">{strings.progress(progress)}</AppText>
+        <AppText accessibilityLiveRegion="polite">{progress < 100 ? strings.progress(progress) : strings.reading}</AppText>
       )}
     </View>
   );

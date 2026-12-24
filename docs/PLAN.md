@@ -35,9 +35,13 @@ A phase starts only after the owner has approved the one before it. The app is f
    - `feature/books`: the owner's own PDFs
      - Added in Heft and kept on Heft's server, at most 5 GB together. Library shows how much is used. Deleting one in Heft deletes it everywhere.
      - A book comes to a device only when the owner downloads it, and "Remove download" makes the room free again
-     - The pages look as in the book. Tapping a word works as in a transcript. The page is remembered on every device.
-     - Only books whose text can be selected. Reading scanned pages comes later, if it is needed.
-   - `feature/book-highlights`: marking in books, after the two before it are merged
+     - Tapping a word works as in a transcript. The page is remembered on every device.
+   - `feature/book-reader`: books in a reader of Heft's own instead of PDF pages
+     - The text and pictures of the book, with a text size and dark mode, without page numbers and running titles
+     - Page by page or by scrolling. Every device remembers which. "Original page" shows the page as it was printed, with internet.
+     - Scanned books too: the device that adds one reads its words once, while Heft stays open
+     - Only books that are read from front to back. Textbooks are discussed later.
+   - `feature/book-highlights`: marking in books, after `feature/notebook` and `feature/book-reader` are merged
    - Later, to be discussed: explaining the grammar of kept sentences, perhaps with the free part of Gemini
 4. **Exercises**: B1 level, explained in English, on the topics of the owner's books and on past mistakes. Must work without a paid key.
 5. **Google Drive sync**: replaced by Heft's own server, which keeps words and episodes the same on every device

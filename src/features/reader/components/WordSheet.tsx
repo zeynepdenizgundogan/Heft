@@ -16,7 +16,7 @@ interface WordSheetProps {
   part: number;
   paragraph: Paragraph;
   tokenIndex: number;
-  /** Whether the text can show a color. The pages of a book can't yet. */
+  /** Whether the text can show a color. A book can't yet. */
   canColor?: boolean;
 }
 

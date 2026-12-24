@@ -6,7 +6,7 @@ export interface Book {
   id: string;
   title: string;
   pages: number;
-  /** In bytes, with its glossary. */
+  /** In bytes, on Heft's server. */
   size: number;
   /** Milliseconds since 1970. */
   addedAt: number;
@@ -25,10 +25,38 @@ export interface ListedBook extends Book, BookRights {
   onDevice: boolean;
 }
 
+/** A piece of a book, in the order to read it. `page` is where it begins in the PDF, from 0. */
+export type BookPart = { page: number } & (
+  | { kind: 'heading'; text: string }
+  /** `turns` are the pages that begin inside of it, and how many of its words come before. */
+  | { kind: 'text'; text: string; turns?: { page: number; word: number }[] }
+  /** `picture` is its place in `pictures`. The size is in pixels. */
+  | { kind: 'picture'; picture: number; width: number; height: number }
+);
+
+/** What Heft read from a PDF. This is what a device keeps. */
 export interface BookContents {
-  /** The PDF. */
+  parts: BookPart[];
+  /** JPEG files. */
+  pictures: ArrayBuffer[];
+  glossary: Glossary;
+}
+
+/** What Heft's server keeps: also the PDF itself. */
+export interface PackedBook extends BookContents {
+  file: ArrayBuffer;
+}
+
+/** A book from before Heft had a reader. Its PDF still has to be read. */
+export interface UnreadBook {
   file: ArrayBuffer;
   glossary: Glossary;
+}
+
+/** The PDF of a book on Heft's server. Only the pieces that are read come here. */
+export interface OriginalFile {
+  length: number;
+  read(start: number, end: number): Promise<ArrayBuffer>;
 }
 
 /** The books on this device. */
@@ -70,8 +98,9 @@ export interface Bookshelf {
   /** `places` is where this device stopped reading. The latest place of each book wins. */
   list(session: Session, places: { id: string; page: number; at: number }[], signal?: AbortSignal): Promise<Shelf>;
   /** Resolves to the book with its real size. Sending the same book again adds no second one. */
-  upload(session: Session, book: Book, contents: BookContents, options?: TransferOptions): Promise<Book>;
-  download(session: Session, book: Book, options?: TransferOptions): Promise<BookContents>;
+  upload(session: Session, book: Book, contents: PackedBook, options?: TransferOptions): Promise<Book>;
+  download(session: Session, book: Book, options?: TransferOptions): Promise<BookContents | UnreadBook>;
+  original(session: Session, book: Book, signal?: AbortSignal): Promise<OriginalFile>;
   /** Gone for good, on every device. */
   delete(session: Session, id: string): Promise<void>;
   forms(session: Session, signal?: AbortSignal): Promise<WordForms>;

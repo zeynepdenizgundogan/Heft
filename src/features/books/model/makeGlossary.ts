@@ -1,11 +1,14 @@
-import type { Glossary, WordForms } from '@/data';
+import type { BookPart, Glossary, WordForms } from '@/data';
 import { parseText } from '@/features/reader';
 
+export const textsOf = (parts: BookPart[]): string[] =>
+  parts.flatMap((part) => (part.kind === 'picture' ? [] : part.text));
+
 /** The base form and short meaning of the words of a book, as the podcast helper makes it for an episode. */
-export function makeGlossary(pages: string[], { words, forms }: WordForms): Glossary {
+export function makeGlossary(texts: string[], { words, forms }: WordForms): Glossary {
   const openers: Glossary = {};
   const others: Glossary = {};
-  for (const tokens of pages.flatMap(parseText)) {
+  for (const tokens of texts.flatMap(parseText)) {
     let sentence = -1;
     for (const token of tokens) {
       if (!token.isWord) continue;

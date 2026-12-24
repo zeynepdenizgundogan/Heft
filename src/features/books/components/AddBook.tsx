@@ -4,6 +4,7 @@ import { AppText, BottomSheet, Button, TextField } from '@/shared/ui';
 
 import { useAddBook } from '../hooks/useAddBook';
 import { formatSize } from '../model/formatSize';
+import type { ReadProgress } from '../pdf/readBook';
 import { strings } from '../strings';
 
 interface AddBookProps {
@@ -22,7 +23,7 @@ export function AddBook({ books, onAdded }: AddBookProps) {
       <Button kind="quiet" label={strings.add} onPress={() => void pick()} />
       {picked.status !== 'none' && (
         <BottomSheet onClose={close} animated={!reducedMotion}>
-          {picked.status === 'reading' && <AppText accessibilityLiveRegion="polite">{strings.reading}</AppText>}
+          {picked.status === 'reading' && <ReadingBook progress={picked.progress} />}
           {draft && (
             <>
               <TextField
@@ -33,7 +34,7 @@ export function AddBook({ books, onAdded }: AddBookProps) {
                 accessibilityLanguage="de"
               />
               <AppText color="textSecondary">
-                {strings.details(draft.pages.length, formatSize(draft.file.byteLength))}
+                {strings.details(draft.book.pages, formatSize(draft.file.byteLength))}
               </AppText>
             </>
           )}
@@ -53,6 +54,15 @@ export function AddBook({ books, onAdded }: AddBookProps) {
           )}
         </BottomSheet>
       )}
+    </>
+  );
+}
+
+function ReadingBook({ progress }: { progress: ReadProgress | null }) {
+  return (
+    <>
+      <AppText accessibilityLiveRegion="polite">{progress?.scanned ? strings.scanning : strings.reading}</AppText>
+      {progress && <AppText color="textSecondary">{strings.readingPage(progress.page, progress.pages)}</AppText>}
     </>
   );
 }
