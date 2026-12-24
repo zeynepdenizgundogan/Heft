@@ -48,6 +48,11 @@ class Senses(unittest.TestCase):
         found = senses("verb", [verb("forms the perfect", ["auxiliary"]), verb("to be", [])])
         self.assertEqual([sense["meaning"] for sense in found], ["to be", "forms the perfect"])
 
+    def test_takes_the_meaning_above_when_the_last_one_is_only_about_cases(self):
+        look, like = verb("to look", []), verb("", [], "[with nach (+ dative) ‘like something’]")
+        like["glosses"] = ["to look", "[with nach (+ dative) ‘like something’]"]
+        self.assertEqual(senses("verb", [look, like]), [{"meaning": "to look", "grammar": ["nach + dative"]}])
+
     def test_puts_old_and_rare_meanings_last_and_leaves_out_other_forms(self):
         found = senses("verb", [
             verb("to say", ["archaic"]),
@@ -132,6 +137,11 @@ class ExampleSentences(unittest.TestCase):
         entry = [{"meaning": "to have, to own"}]
         Examples(pairs, lemmas, {"haben", "machen", "Hund"}).add("haben", "verb", entry)
         self.assertEqual(entry[0]["example"]["german"], "Ich habe zwei Hunde.")
+
+    def test_shows_no_sentence_when_the_word_may_be_a_preposition_in_it(self):
+        entry = [{"meaning": "too"}]
+        Examples([["Er kommt auch zu mir.", "He is coming to me, too."]], {"zu": {"zu"}}, {"zu"}).add("zu", "adverb", entry, True)
+        self.assertEqual(entry, [{"meaning": "too"}])
 
     def test_shows_nothing_rather_than_another_meaning(self):
         pairs = [["Er wartet auf den Bus.", "He is waiting for the bus."]]

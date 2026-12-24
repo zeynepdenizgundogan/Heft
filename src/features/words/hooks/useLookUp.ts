@@ -4,6 +4,9 @@ import { ServerError, useData, type Dictionary } from '@/data';
 import { useServerCall } from '@/features/account';
 import { strings } from '@/shared/strings';
 
+/** With a bad connection the short meaning is better than waiting. */
+const LONGEST_WAIT = 6000;
+
 /** Asks the dictionary on Heft's server. Without words it asks nothing. */
 export function useLookUp(words: string[]) {
   const { dictionary } = useData();
@@ -11,7 +14,15 @@ export function useLookUp(words: string[]) {
   const asked = words.join('\n');
   useEffect(() => {
     if (asked === '') return;
-    void run((session, { signal }) => dictionary.lookUp(session, asked.split('\n'), signal));
+    let timer: ReturnType<typeof setTimeout>;
+    const tooLong = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new ServerError('offline')), LONGEST_WAIT);
+    });
+    void run((session, { signal }) =>
+      Promise.race([dictionary.lookUp(session, asked.split('\n'), signal), tooLong]).finally(() =>
+        clearTimeout(timer),
+      ),
+    );
   }, [asked, dictionary, run]);
 
   const offline =

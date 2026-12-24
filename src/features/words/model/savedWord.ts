@@ -1,4 +1,4 @@
-import type { SavedWord, WordRepository } from '@/data';
+import type { SavedWord } from '@/data';
 
 export type WordDraft = Omit<SavedWord, 'id' | 'createdAt'>;
 type Meant = Pick<WordDraft, 'word' | 'meaning'>;
@@ -31,16 +31,4 @@ export function findSaved(saved: SavedWord[], draft: Meant): SavedWord | undefin
 /** Whether nothing about it is new, also not the notes. */
 export function isSaved(saved: SavedWord[], { notes, ...draft }: Meant & { notes?: string }): boolean {
   return findSaved(saved.filter((entry) => cleanNotes(entry.notes) === cleanNotes(notes)), draft) !== undefined;
-}
-
-/** A stored word never changes, so the corrected one takes the place of the old one. */
-export async function replaceWord(
-  repository: WordRepository,
-  draft: WordDraft,
-  old: SavedWord,
-): Promise<SavedWord> {
-  const entry = createSavedWord(draft, old.createdAt);
-  await repository.put(entry);
-  await repository.remove(old.id);
-  return entry;
 }

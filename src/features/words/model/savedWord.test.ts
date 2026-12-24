@@ -1,4 +1,4 @@
-import { detailsOf } from './details';
+import { detailsOf, entryWithMeaning } from './details';
 import { createSavedWord, findSaved, isSaved } from './savedWord';
 
 const draft = { word: ' der  Zug ', meaning: ' train ', sentence: 'Der Zug war voll.', textId: 't' };
@@ -30,6 +30,17 @@ describe('detailsOf', () => {
   it('finds a word with its article, and shows three meanings', () => {
     expect(detailsOf({ word: 'der Zug', meaning: '' }, dictionary)).toEqual({ kind: 'noun', senses: senses.slice(0, 3) });
     expect(detailsOf({ word: 'der Bus', meaning: '' }, dictionary)).toBeNull();
+  });
+
+  it('compares all parts of the meaning, but only whole words', () => {
+    const of = (meaning: string, ...others: string[]) =>
+      entryWithMeaning([{ kind: 'verb', senses: others.map((other) => ({ meaning: other })) }], meaning)?.kind;
+    expect(of('Used to indicate something. See es gibt; to give; to hand', 'to give (a present)')).toBe('verb');
+    expect(of('I; me', 'I (first person)')).toBe('verb');
+    expect(of('all; inflection of all', 'to call')).toBeUndefined();
+    expect(of('a, an; accusative of ein', 'to unite')).toBeUndefined();
+    // The kind is certain here, even when the words are others.
+    expect(of('to set; to put', 'to place')).toBe('verb');
   });
 
   it('takes the kind of word that has the saved meaning', () => {

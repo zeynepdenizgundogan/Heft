@@ -1,88 +1,6 @@
-import type { Dictionary, DictionaryEntry, Glossary } from '@/data';
-
 import { tokenize } from './parseText';
-import { explain, wordsToAsk } from './sentenceWords';
-
-const verb = (...senses: [string, string[]?][]): DictionaryEntry[] => [
-  { kind: 'verb', senses: senses.map(([meaning, grammar]) => ({ meaning, ...(grammar && { grammar }) })) },
-];
-const DICTIONARY: Dictionary = {
-  rufen: verb(['to call out']),
-  anrufen: verb(['to call, to ring', ['accusative']]),
-  denken: verb(['to imagine', ['reflexive (dative)']], ['to think', ['an + accusative']]),
-  freuen: verb(
-    ['to gladden', ['accusative']],
-    ['to be glad', ['reflexive', 'über + accusative']],
-    ['to look forward to', ['reflexive', 'auf + accusative']],
-    ['to be happy for someone', ['reflexive', 'für + accusative']],
-  ),
-  kommen: verb(['to come']),
-  fahren: verb(['to drive']),
-  zurückkommen: verb(['to come back']),
-  zurückfahren: verb(['to drive back']),
-  spielen: verb(['to play']),
-  zusammenspielen: verb(['to play together']),
-  sehen: verb(['to see']),
-  ansehen: verb(['to look at']),
-  ausbitten: verb(['to request']),
-  an: [
-    { kind: 'adverb', senses: [{ meaning: 'onward' }] },
-    { kind: 'preposition', senses: [{ meaning: 'on, at' }] },
-  ],
-  während: [
-    { kind: 'conjunction', senses: [{ meaning: 'while' }] },
-    { kind: 'preposition', senses: [{ meaning: 'during' }] },
-  ],
-  auf: [{ kind: 'preposition', senses: [{ meaning: 'on' }] }],
-  sein: [
-    { kind: 'verb', senses: [{ meaning: 'to be' }] },
-    { kind: 'determiner', senses: [{ meaning: 'his' }] },
-  ],
-  Bahnhof: [{ kind: 'noun', senses: [{ meaning: 'train station' }] }],
-  Angst: [{ kind: 'noun', senses: [{ meaning: 'fear' }] }],
-};
-const base = (word: string) => ({ word, meaning: `short meaning of ${word}` });
-const GLOSSARY: Glossary = {
-  rufe: base('rufen'), Rufst: base('rufen'), denke: base('denken'), freue: base('freuen'), freut: base('freuen'),
-  kam: base('kommen'), fuhr: base('fahren'), sah: base('sehen'), Bahnhof: base('der Bahnhof'), an: base('an'),
-  bitte: base('bitten'), sein: { word: 'sein', meaning: 'his; its' },
-};
-
-/** Taps the `count`th `word`, and answers only what was asked. */
-function tap(sentence: string, word: string, count = 1) {
-  const tokens = tokenize(sentence);
-  const at = tokens.map(({ text }, index) => (text === word ? index : -1)).filter((index) => index >= 0)[count - 1]!;
-  const asked = wordsToAsk(tokens, at, GLOSSARY);
-  const found = Object.fromEntries(Object.entries(DICTIONARY).filter(([key]) => asked.includes(key)));
-  return explain(tokens, at, GLOSSARY, found);
-}
-
-describe('separable verbs', () => {
-  it('finds the whole verb from either part, in any place', () => {
-    expect(tap('Ich rufe dich an.', 'rufe')?.word).toBe('anrufen');
-    expect(tap('Ich rufe dich an.', 'an')?.word).toBe('anrufen');
-    expect(tap('Rufst du mich morgen um 9 Uhr an, oder nicht?', 'Rufst')?.word).toBe('anrufen');
-    expect(tap('Ich rufe dich an und komme dann.', 'rufe')?.word).toBe('anrufen');
-  });
-
-  it('does not take a preposition for a part of the verb', () => {
-    expect(tap('Ich denke an dich.', 'denke')?.word).toBe('denken');
-    expect(tap('Ich rufe an 3 Tagen.', 'rufe')?.word).toBe('rufen');
-  });
-
-  it('gives the part to the nearest verb', () => {
-    expect(tap('Er kam am Montag und fuhr am Dienstag zurück.', 'kam')?.word).toBe('kommen');
-    expect(tap('Er kam am Montag und fuhr am Dienstag zurück.', 'zurück')?.word).toBe('zurückfahren');
-  });
-
-  it('knows that a verb before a comma has all its parts', () => {
-    expect(tap('Als er sie sah, hatte sie eine Mütze an.', 'sah')?.word).toBe('sehen');
-  });
-
-  it('does not take "please" for a verb', () => {
-    expect(tap('Machen Sie bitte das Licht aus!', 'bitte')).toBeNull();
-  });
-});
+import { wordsToAsk } from './sentenceWords';
+import { tap } from './wordsForTests';
 
 describe('prepositions', () => {
   it('puts the meaning with the preposition of this sentence first', () => {
@@ -98,9 +16,38 @@ describe('prepositions', () => {
     expect(tap('Ich denke, an dich schreibt er.', 'denke')?.here).toBe(false);
   });
 
+  it('reads dates and times as a part of the clause', () => {
+    expect(tap('Ich warte am 3. Mai auf dich.', 'warte')?.here).toBe(true);
+    expect(tap('Ich warte um 9:30 Uhr auf dich.', 'warte')?.here).toBe(true);
+  });
+
+  it('knows the cases of every article', () => {
+    expect(tap('Ich warte auf unser Essen.', 'warte')?.here).toBe(true);
+    expect(tap('Ich warte auf unserer Terrasse.', 'warte')?.here).toBe(false);
+    expect(tap('Ich warte auf eurem Balkon.', 'warte')?.here).toBe(false);
+  });
+
   it('tells reflexive meanings from others', () => {
     expect(tap('Ich freue mich.', 'freue')).toMatchObject({ here: false, details: { senses: [{ meaning: 'to be glad' }, {}, {}] } });
     expect(tap('Das freut mich.', 'freut')?.details.senses[0]?.meaning).toBe('to gladden');
+  });
+
+  it('finds who does it to themselves without "I" or "you" in the clause', () => {
+    const first = (sentence: string, word: string) => tap(sentence, word)?.details.senses[0]?.meaning;
+    expect(first('Erinnere dich an den Urlaub!', 'Erinnere')).toBe('to remember');
+    expect(first('Ich versuche, mich an den Namen zu erinnern.', 'erinnern')).toBe('to remember');
+    expect(first('Ich versuche, dich an den Namen zu erinnern.', 'erinnern')).toBe('to remind');
+  });
+
+  it('tells "mich" from "mir"', () => {
+    expect(tap('Ich stelle mir das vor.', 'stelle')?.details.senses[0]?.meaning).toBe('to imagine');
+    expect(tap('Ich stelle mich vor.', 'stelle')?.details.senses[0]?.meaning).toBe('to introduce oneself');
+  });
+
+  it('does not take a time for what the verb needs', () => {
+    expect(tap('Ich arbeite am Montag.', 'arbeite')?.here).toBe(false);
+    expect(tap('Ich arbeite an einem Buch.', 'arbeite')?.here).toBe(true);
+    expect(tap('Ich freue mich auf das Wochenende.', 'freue')?.here).toBe(true);
   });
 
   it('explains a tapped preposition, and which verb needs it', () => {
@@ -122,8 +69,25 @@ it('picks the kind of word that the glossary means', () => {
   expect(tap('Er liebt sein Heft.', 'sein')?.details.kind).toBe('determiner');
 });
 
+it('tells a preposition from other words with the same spelling', () => {
+  const kind = (sentence: string, word: string) => tap(sentence, word)?.details.kind;
+  expect(kind('Die Musik ist laut.', 'laut')).toBe('adjective');
+  expect(kind('Er spricht laut und schnell.', 'laut')).toBe('adjective');
+  expect(kind('Laut dem Bericht ist es so.', 'Laut')).toBe('preposition');
+  expect(kind('Ich gehe zu meinem Arzt.', 'zu')).toBe('preposition');
+  expect(kind('Ich fahre zu Peter.', 'zu')).toBe('preposition');
+  expect(kind('Das ist zu teuer.', 'zu')).toBe('adverb');
+  expect(kind('Ich habe Lust zu gehen.', 'zu')).toBe('particle');
+  expect(kind('Ich komme, um Peter zu sehen.', 'um')).toBe('conjunction');
+  expect(kind('Er hat Angst, allein zu sein.', 'allein')).toBe('adjective');
+  expect(kind('Er scheint hier zu sein.', 'zu')).toBe('particle');
+  expect(kind('Er kommt um acht Uhr.', 'um')).toBe('preposition');
+});
+
 it('knows that "while" is no preposition', () => {
   expect(tap('Während er schläft, lese ich.', 'Während')?.details.kind).toBe('conjunction');
+  expect(tap('Während sie schläft, lese ich.', 'Während')?.details.kind).toBe('conjunction');
+  expect(tap('Während der Mann schläft, lese ich.', 'Während')?.details.kind).toBe('conjunction');
   expect(tap('Während der Fahrt lese ich.', 'Während')?.details.kind).toBe('preposition');
 });
 
@@ -134,6 +98,10 @@ it('explains the preposition inside a short form', () => {
 it('finds words that the glossary does not have, and says when there is nothing', () => {
   expect(tap('Er hat Angst.', 'Angst')?.word).toBe('Angst');
   expect(tap('Er hat Xyz.', 'Xyz')).toBeNull();
+});
+
+it('says nothing when the dictionary has only another word with this spelling', () => {
+  expect(tap('Alle sind da.', 'Alle')).toBeNull();
 });
 
 it('never asks for more words than the server answers', () => {

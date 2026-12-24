@@ -54,6 +54,8 @@ describe('a tapped word', () => {
     await renderApp(memoryData({ words: [word('1', 'gehen', 1)], dictionary }), '/words');
     await fireEvent.press(await screen.findByRole('button', { name: 'gehen' }));
     expect(await screen.findByText('We are going.')).toBeTruthy();
+    // The user may have written this meaning.
+    expect(screen.getAllByText('meaning of gehen')).toHaveLength(2);
   });
 
   it('shows its meaning when there is no internet', async () => {

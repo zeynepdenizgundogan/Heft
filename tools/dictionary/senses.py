@@ -22,7 +22,11 @@ def senses(kind: str, found: list[dict]) -> list[dict]:
         tags = set(sense.get("tags", []))
         if tags & OTHER_FORM or not sense.get("glosses"):
             continue
-        meaning = re.sub(r"\s*\[with [^\]]*\]", "", sense["glosses"][-1]).strip()
+        # The last gloss is the exact one, but it may be only about cases.
+        glosses = [re.sub(r"\s*\[with [^\]]*\]", "", gloss).strip() for gloss in sense["glosses"]]
+        meaning = next((gloss for gloss in reversed(glosses) if gloss), None)
+        if not meaning:
+            continue
         entry = {"meaning": meaning}
         label = " ".join(sense.get("raw_glosses", []))
         # "Rarely transitive" does not make the meaning rare.
@@ -30,7 +34,9 @@ def senses(kind: str, found: list[dict]) -> list[dict]:
             tags -= {"rare"}
         if rules := grammar(kind, sense):
             entry["grammar"] = rules
-        kept.setdefault(meaning, (bool(tags & UNUSUAL), entry))
+        known = kept.setdefault(meaning, (bool(tags & UNUSUAL), entry))[1]
+        if rules:
+            known.setdefault("grammar", rules)
     return [entry for _, entry in sorted(kept.values(), key=lambda item: item[0])][:MOST]
 
 

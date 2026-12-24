@@ -26,6 +26,7 @@ export function WordSheet({ textId, glossary, paragraph, tokenIndex }: WordSheet
   const form = useWordForm(
     { word: short?.word ?? tapped, meaning: short?.meaning ?? '', textId },
     explained,
+    busy,
   );
   useAnnouncement(form.failed ? strings.reader.saveFailed : null);
   return (

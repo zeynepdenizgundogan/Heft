@@ -66,7 +66,7 @@ def main(words_path: str, sentences_path: str) -> None:
     for word in sorted(found):
         entry = [{"kind": kind, "senses": meanings[:5]} for kind, meanings in found[word].items()]
         for part in entry:
-            examples.add(word, part["kind"], part["senses"])
+            examples.add(word, part["kind"], part["senses"], "preposition" in found[word])
         files[file_of(word)][word] = entry
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True)

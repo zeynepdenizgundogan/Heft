@@ -12,7 +12,7 @@ REFLEXIVE = {"mich", "dich", "sich", "uns", "euch", "mir", "dir"}
 SHORT_FORMS = {"im": "in", "ins": "in", "am": "an", "ans": "an", "beim": "bei", "vom": "von", "zum": "zu", "zur": "zu"}
 NOT_THE_MEANING = set(
     "to be a an the of or and in on at for with by from as is are it that this one's one oneself someone something "
-    "somebody etc e.g i.e used have has do make get not sth sb into out up off about usually especially more very".split()
+    "somebody etc e.g i.e used have has do make get take not sth sb into out up off about usually especially more very".split()
 )
 NOT_FOR_LEARNING = re.compile(r"\b(sex|porn|fuck|shit|rape|suicide|kill|murder|nazi|hitler|whore|naked)", re.I)
 PAST = dict(pair.split("/") for pair in (
@@ -49,7 +49,10 @@ class Examples:
             for lemma in {lemma for at in range(len(tokens)) for lemma in self._base_forms(tokens, at, particles)}:
                 self._with_lemma[lemma].append(index)
 
-    def add(self, word: str, kind: str, senses: list[dict]) -> None:
+    def add(self, word: str, kind: str, senses: list[dict], may_be_preposition: bool = False) -> None:
+        # The sentences don't tell "zu dir" from "zu teuer".
+        if may_be_preposition and kind != "preposition":
+            return
         candidates = [self._sentences[index] for index in self._with_lemma.get(word, [])[:LOOK_AT]]
         if word in HELPING:
             candidates = [sentence for sentence in candidates if not self._ends_with_a_verb(sentence[3], word)]

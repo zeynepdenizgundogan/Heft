@@ -20,7 +20,9 @@ export function SavedWordSheet({ word }: { word: SavedWord }) {
   return (
     <>
       <GermanWord word={word.word} variant="heading" />
-      {details ? <WordInfo details={details} /> : <AppText>{word.meaning || strings.words.noMeaning}</AppText>}
+      {/* Looked up now, so the meaning may be the user's own. */}
+      {!word.details && <AppText>{word.meaning || strings.words.noMeaning}</AppText>}
+      {details && <WordInfo details={details} />}
       {(busy || problem) && (
         <AppText color="textSecondary" accessibilityLiveRegion="polite">
           {problem ?? strings.word.busy}

@@ -35,7 +35,9 @@ export const WordRow = memo(function WordRow({ word, onOpen, onDelete }: WordRow
         </View>
       )}
       <View style={styles.right}>
-        <AppText style={styles.meaning}>{word.meaning || strings.words.noMeaning}</AppText>
+        <AppText style={styles.meaning} onPress={open} accessibilityRole="text">
+          {word.meaning || strings.words.noMeaning}
+        </AppText>
         {onDelete && (
           <IconButton
             icon="trash-2"

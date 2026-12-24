@@ -1,8 +1,8 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 
 import { Linking } from 'react-native';
 
-import { defineContent, type Dictionary } from '@/data';
+import { defineContent, type Dictionary, type SavedWord } from '@/data';
 import { strings } from '@/shared/strings';
 import { memoryData, renderApp } from '@/testing';
 
@@ -99,6 +99,51 @@ describe('with the dictionary', () => {
     await fireEvent.press(screen.getByRole('button', { name: strings.common.close }));
     await fireEvent.press(screen.getByText('wartet'));
     expect(await screen.findByDisplayValue('nicht: für')).toBeTruthy();
+  });
+
+  const saved: SavedWord = {
+    id: 'old', word: 'warten', meaning: 'to wait', sentence: 'Er wartet.', textId: 'before', createdAt: 1,
+  };
+
+  it('loses nothing when notes are added without internet', async () => {
+    const details = dictionary.warten![0]!;
+    const data = memoryData({ library, words: [{ ...saved, details }] });
+    await renderApp(data, '/reader/text');
+    await fireEvent.press(await screen.findByText('wartet'));
+    await screen.findByText(strings.word.needsInternet);
+    await fireEvent.changeText(screen.getByLabelText(strings.word.notes), 'auf!');
+    await fireEvent.press(screen.getByRole('button', { name: strings.reader.save }));
+    await screen.findByRole('button', { name: strings.reader.saved });
+    expect(await data.words.list()).toEqual([{ ...saved, id: expect.any(String), details, notes: 'auf!' }]);
+  });
+
+  it('adds the details to a word that was saved without them, instead of a second word', async () => {
+    const short = { ...saved, meaning: 'wait', notes: 'auf!' };
+    const glossary = { wartet: { word: 'warten', meaning: 'wait' } };
+    const data = memoryData({ library: [{ ...library[0]!, glossary }], dictionary, words: [short] });
+    await renderApp(data, '/reader/text');
+    await fireEvent.press(await screen.findByText('wartet'));
+    expect(await screen.findByDisplayValue('auf!')).toBeTruthy();
+    await fireEvent.press(await screen.findByRole('button', { name: strings.reader.save }));
+    await screen.findByRole('button', { name: strings.reader.saved });
+    expect(await data.words.list()).toMatchObject([{ meaning: 'to wait', notes: 'auf!', details: { kind: 'verb' } }]);
+  });
+
+  it('waits for the dictionary before saving, but not forever', async () => {
+    const data = memoryData({ library, dictionary });
+    data.dictionary.lookUp = () => new Promise(() => undefined);
+    await renderApp(data, '/reader/text');
+    const word = await screen.findByText('wartet');
+    jest.useFakeTimers();
+    try {
+      await fireEvent.press(word);
+      expect(screen.getByRole('button', { name: strings.reader.save })).toBeDisabled();
+      await act(async () => jest.advanceTimersByTime(10_000));
+      expect(screen.getByText(strings.word.needsInternet)).toBeTruthy();
+      expect(screen.getByRole('button', { name: strings.reader.save })).toBeEnabled();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('opens the word in PONS', async () => {

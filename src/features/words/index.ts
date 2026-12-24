@@ -6,5 +6,6 @@ export { WordRow } from './components/WordRow';
 export { WordsScreen } from './components/WordsScreen';
 export { useLookUp } from './hooks/useLookUp';
 export { useSavedWords } from './hooks/useSavedWords';
-export { entryWithMeaning, MOST_MEANINGS } from './model/details';
-export { createSavedWord, findSaved, isSaved, replaceWord, type WordDraft } from './model/savedWord';
+export { entryWithMeaning, MOST_MEANINGS, startsWithTo } from './model/details';
+export { useSaveWord } from './hooks/useSaveWord';
+export { findSaved, isSaved } from './model/savedWord';
