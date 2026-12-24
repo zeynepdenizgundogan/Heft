@@ -71,6 +71,7 @@ test('a marked part of a text is kept, stays colored, and reaches the other devi
   await page.goto(`${HOME}/reader/das-rote-heft`);
   await word('Bahnhof').tap();
   await page.getByRole('button', { name: 'Save', exact: true }).tap();
+  await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
   await page.goto(`${HOME}/notebook`);
   await page.getByRole('tab', { name: 'Sentences' }).tap();
   await expect(page.getByText('the verb is second')).toBeVisible();
