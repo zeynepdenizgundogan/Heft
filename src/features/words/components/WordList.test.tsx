@@ -9,7 +9,7 @@ const word = (id: string, text: string, createdAt: number): SavedWord => ({
 });
 
 it('says how to start when no word is saved', async () => {
-  await renderApp(memoryData(), '/words');
+  await renderApp(memoryData(), '/notebook');
   expect(await screen.findByText(strings.words.empty)).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: strings.words.readText }));
   expect(screen).toHavePathname('/library');
@@ -17,7 +17,7 @@ it('says how to start when no word is saved', async () => {
 
 it('deletes a word and brings it back with Undo', async () => {
   const data = memoryData({ words: [word('1', 'gehen', 1), word('2', 'der Zug', 2)] });
-  await renderApp(data, '/words');
+  await renderApp(data, '/notebook');
 
   await fireEvent.press(await screen.findByRole('button', { name: 'Delete gehen' }));
   expect(await screen.findByText(strings.words.deleted('gehen'))).toBeTruthy();
@@ -36,7 +36,7 @@ describe('a tapped word', () => {
   it('shows what was saved with it, also without internet, and keeps changed notes', async () => {
     const saved = { ...word('1', 'gehen', 1), details: { kind: 'verb', senses }, notes: 'zu Fuß' };
     const data = memoryData({ words: [saved, word('2', 'der Zug', 2)] });
-    await renderApp(data, '/words');
+    await renderApp(data, '/notebook');
     await fireEvent.press(await screen.findByRole('button', { name: 'gehen' }));
     expect(await screen.findByText('Wir gehen.')).toBeTruthy();
     expect(screen.queryByText(strings.word.needsInternet)).toBeNull();
@@ -51,7 +51,7 @@ describe('a tapped word', () => {
   });
 
   it('is looked up when it was saved before Heft had a dictionary', async () => {
-    await renderApp(memoryData({ words: [word('1', 'gehen', 1)], dictionary }), '/words');
+    await renderApp(memoryData({ words: [word('1', 'gehen', 1)], dictionary }), '/notebook');
     await fireEvent.press(await screen.findByRole('button', { name: 'gehen' }));
     expect(await screen.findByText('We are going.')).toBeTruthy();
     // The user may have written this meaning.
@@ -59,7 +59,7 @@ describe('a tapped word', () => {
   });
 
   it('shows its meaning when there is no internet', async () => {
-    await renderApp(memoryData({ words: [word('1', 'gehen', 1)] }), '/words');
+    await renderApp(memoryData({ words: [word('1', 'gehen', 1)] }), '/notebook');
     await fireEvent.press(await screen.findByRole('button', { name: 'gehen' }));
     expect(await screen.findByText(strings.word.needsInternet)).toBeTruthy();
     expect(screen.getAllByText('meaning of gehen')).toHaveLength(2);
@@ -67,7 +67,7 @@ describe('a tapped word', () => {
 });
 
 it('can undo deleting the only word', async () => {
-  await renderApp(memoryData({ words: [word('1', 'gehen', 1)] }), '/words');
+  await renderApp(memoryData({ words: [word('1', 'gehen', 1)] }), '/notebook');
   await fireEvent.press(await screen.findByRole('button', { name: 'Delete gehen' }));
   expect(await screen.findByText(strings.words.empty)).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: strings.words.undo }));

@@ -1,4 +1,4 @@
-/** Heft's server: the owner's account, their words, episodes and books, and the way to the podcast helper. */
+/** Heft's server: the owner's account, their words, sentences, episodes and books, and the way to the podcast helper. */
 import type { Credentials, SignIn } from './account';
 import { handleAudio, handleAudioLink } from './audio';
 import { handleBooks, handleForms } from './books';

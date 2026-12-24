@@ -1,14 +1,10 @@
 import type { SavedWord } from '@/data';
+import { clean, cleanNotes } from '@/shared/lib/clean';
+import { newId } from '@/shared/lib/newId';
 
 export type WordDraft = Omit<SavedWord, 'id' | 'createdAt'>;
 type Meant = Pick<WordDraft, 'word' | 'meaning'>;
-
-const clean = (text: string) => text.normalize('NFC').trim().replace(/\s+/g, ' ');
-/** Notes may have several lines. */
-const cleanNotes = (notes = '') => notes.normalize('NFC').trim();
-
-/** A removed id never comes back, because other devices are told to remove it. */
-export const newWordId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+type Own = Pick<WordDraft, 'notes' | 'marks'>;
 
 export function createSavedWord({ notes, ...draft }: WordDraft, now: number): SavedWord {
   return {
@@ -16,7 +12,7 @@ export function createSavedWord({ notes, ...draft }: WordDraft, now: number): Sa
     word: clean(draft.word),
     meaning: clean(draft.meaning),
     ...(cleanNotes(notes) && { notes: cleanNotes(notes) }),
-    id: newWordId(),
+    id: newId(),
     createdAt: now,
   };
 }
@@ -28,7 +24,9 @@ export function findSaved(saved: SavedWord[], draft: Meant): SavedWord | undefin
   return saved.find((entry) => entry.word === word && entry.meaning === meaning);
 }
 
-/** Whether nothing about it is new, also not the notes. */
-export function isSaved(saved: SavedWord[], { notes, ...draft }: Meant & { notes?: string }): boolean {
-  return findSaved(saved.filter((entry) => cleanNotes(entry.notes) === cleanNotes(notes)), draft) !== undefined;
+const own = ({ notes, marks = [] }: Own) => JSON.stringify([cleanNotes(notes), marks]);
+
+/** Whether nothing about it is new, also not the notes and the colors. */
+export function isSaved(saved: SavedWord[], draft: Meant & Own): boolean {
+  return findSaved(saved.filter((entry) => own(entry) === own(draft)), draft) !== undefined;
 }

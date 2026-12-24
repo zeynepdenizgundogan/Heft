@@ -41,6 +41,8 @@ export function useFollow(current: number, { ready, animated }: FollowOptions) {
     onScrollToIndexFailed,
     onTouchStart: () => (touching.current = true),
     onTouchEnd: () => (touching.current = false),
+    // The phone took over, because the user is marking something.
+    onTouchCancel: () => (touching.current = false),
     onScroll: () => touching.current && setFollowing(false),
     onWheel: () => setFollowing(false),
   };

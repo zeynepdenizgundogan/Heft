@@ -43,7 +43,7 @@ test('an episode and a word reach the other device, and are deleted everywhere',
   await sent;
   await tablet.reload();
   await expect(tablet.getByText('No episodes yet')).toBeVisible();
-  await tablet.getByRole('tab', { name: 'Words' }).tap();
+  await tablet.getByRole('tab', { name: 'Notebook' }).tap();
   await expect(tablet.getByRole('button', { name: 'Delete der Bahnhof' })).toBeVisible();
   await other.close();
 });

@@ -26,7 +26,7 @@ export interface AppData extends Repositories {
   /** Null on phones, where Heft has no books. */
   books: BookStore | null;
   bookshelf: Bookshelf;
-  /** Tells when words or episodes change. */
+  /** Tells when words, sentences or episodes change. */
   announcer: Announcer;
   sync: Sync;
 }

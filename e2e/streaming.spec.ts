@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 
+import type { Changes } from '../src/data/types';
 import { HOME } from './address';
 import { downloadEpisode, hum, prepareEpisode } from './episode';
 import { createStorage, fakeServer, goOffline, logIn, test } from './server';
@@ -68,6 +69,6 @@ test('an episode from another device plays from the internet, is read offline, a
 /** How many episodes and words another device would get. */
 async function listed({ notebook }: ReturnType<typeof createStorage>): Promise<number> {
   const session = { email: '', token: '' };
-  const nothing = { since: 0, added: [], removed: [], positions: [] };
+  const nothing: Changes = { since: 0, kinds: ['word', 'episode'], added: [], removed: [], positions: [] };
   return (await notebook.sync(session, nothing)).added.length;
 }

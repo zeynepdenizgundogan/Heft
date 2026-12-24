@@ -80,8 +80,10 @@ function BookReader({ book, contents, onBack, deleteButton, firstPage, page, onT
           <WordSheet
             textId={book.id}
             glossary={contents.glossary}
+            part={selected.part}
             paragraph={selected.tokens}
             tokenIndex={selected.token}
+            canColor={false}
           />
         </BottomSheet>
       )}

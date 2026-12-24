@@ -40,7 +40,7 @@ test('a tapped word is explained by the dictionary, and stays in the notebook wi
   await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
   await closeSheet(page);
   await page.getByRole('button', { name: 'Back' }).tap();
-  await page.getByRole('tab', { name: 'Words' }).tap();
+  await page.getByRole('tab', { name: 'Notebook' }).tap();
 
   if (browserName === 'chromium') {
     await page.unroute(`${SERVER}/words`);

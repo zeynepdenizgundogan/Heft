@@ -20,7 +20,7 @@ afterEach(() => jest.useRealTimers());
 
 it('syncs when Heft opens, and shows what another device has saved', async () => {
   const stored = memoryData({ sync });
-  await renderApp(stored, '/words');
+  await renderApp(stored, '/notebook');
   expect(sync).toHaveBeenCalledWith(OWNER, expect.anything());
   expect(await screen.findByText(strings.words.empty)).toBeTruthy();
   stored.words.list = async () => [word];
@@ -32,7 +32,7 @@ it('syncs when Heft opens, and shows what another device has saved', async () =>
 
 it('sends several changes together, soon after the last one', async () => {
   const stored = memoryData({ sync });
-  await renderApp(stored, '/words');
+  await renderApp(stored, '/notebook');
   await act(async () => {
     await stored.words.put(word);
     await stored.words.put({ ...word, id: 'v' });

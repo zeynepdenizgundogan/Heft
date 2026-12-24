@@ -62,7 +62,7 @@ export function TodayScreen() {
               <Button
                 kind="quiet"
                 label={strings.today.allWords}
-                onPress={() => router.navigate('/words')}
+                onPress={() => router.navigate('/notebook')}
               />
             </View>
           </View>

@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { MarkingArea, useMarks } from '@/features/sentences';
 import { useGoBack } from '@/shared/lib/useGoBack';
 import { useReducedMotion } from '@/shared/lib/useReducedMotion';
 import { strings } from '@/shared/strings';
@@ -19,7 +20,8 @@ export function ReaderScreen({ textId }: { textId: string }) {
   const router = useRouter();
   const reducedMotion = useReducedMotion();
   const reader = useReader(textId);
-  const { item, paragraphs, fontSize, selection, select, clearSelection } = reader;
+  const marks = useMarks(textId);
+  const { item, paragraphs, parts, fontSize, selection, select, clearSelection } = reader;
   const selectedParagraph = selection && paragraphs[selection.paragraph];
   const goBack = useGoBack('/library');
 
@@ -44,38 +46,47 @@ export function ReaderScreen({ textId }: { textId: string }) {
           </View>
         )}
         {item !== null && fontSize !== null && (
-          <FlatList
-            data={paragraphs}
-            keyExtractor={(_, index) => String(index)}
-            extraData={selection}
-            ItemSeparatorComponent={ParagraphGap}
-            contentContainerStyle={[
-              styles.padded,
-              { paddingBottom: spacing.xxl + insets.bottom },
-            ]}
-            ListHeaderComponent={
-              <View style={styles.heading}>
-                <AppText variant="title" accessibilityRole="header" accessibilityLanguage="de">
-                  {item.title}
-                </AppText>
-                <AppText color="textSecondary">{strings.reader.hint}</AppText>
-              </View>
-            }
-            renderItem={({ item: paragraph, index }) => (
-              <ParagraphView
-                paragraph={paragraph}
-                index={index}
-                fontSize={fontSize}
-                selectedToken={selection?.paragraph === index ? selection.token : null}
-                onSelect={select}
-              />
-            )}
-          />
+          <MarkingArea textId={item.id} from={item.title} parts={parts} bottomInset={insets.bottom}>
+            <FlatList
+              data={paragraphs}
+              keyExtractor={(_, index) => String(index)}
+              extraData={[selection, marks]}
+              ItemSeparatorComponent={ParagraphGap}
+              contentContainerStyle={[
+                styles.padded,
+                { paddingBottom: spacing.xxl + insets.bottom },
+              ]}
+              ListHeaderComponent={
+                <View style={styles.heading}>
+                  <AppText variant="title" accessibilityRole="header" accessibilityLanguage="de">
+                    {item.title}
+                  </AppText>
+                  <AppText color="textSecondary">{strings.reader.hint}</AppText>
+                </View>
+              }
+              renderItem={({ item: paragraph, index }) => (
+                <ParagraphView
+                  paragraph={paragraph}
+                  index={index}
+                  fontSize={fontSize}
+                  selectedToken={selection?.paragraph === index ? selection.token : null}
+                  marks={marks.get(index)}
+                  onSelect={select}
+                />
+              )}
+            />
+          </MarkingArea>
         )}
       </View>
       {item !== null && selectedParagraph && (
         <BottomSheet onClose={clearSelection} animated={!reducedMotion}>
-          <WordSheet textId={item.id} glossary={item.glossary} paragraph={selectedParagraph} tokenIndex={selection.token} />
+          <WordSheet
+            textId={item.id}
+            glossary={item.glossary}
+            part={selection.paragraph}
+            paragraph={selectedParagraph}
+            tokenIndex={selection.token}
+          />
         </BottomSheet>
       )}
     </View>

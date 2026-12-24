@@ -23,7 +23,7 @@ export function createAnnouncer(): Announcer {
 
 /** Tells about every change the user makes, except the place in an episode: that moves all the time. */
 export function announceChanges(repositories: Repositories, { tell }: Announcer): Repositories {
-  const { words, episodes } = repositories;
+  const { words, sentences, episodes } = repositories;
   const announced =
     <A extends unknown[]>(change: (...args: A) => Promise<void>) =>
     async (...args: A) => {
@@ -33,6 +33,7 @@ export function announceChanges(repositories: Repositories, { tell }: Announcer)
   return {
     ...repositories,
     words: { ...words, put: announced(words.put), remove: announced(words.remove) },
+    sentences: { ...sentences, put: announced(sentences.put), remove: announced(sentences.remove) },
     episodes: {
       ...episodes,
       add: announced(episodes.add),

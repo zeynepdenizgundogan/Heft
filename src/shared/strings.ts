@@ -1,6 +1,6 @@
 /** Every word the interface shows. Add a language by adding an object of the same shape. */
 export const strings = {
-  tabs: { today: 'Today', library: 'Library', words: 'Words' },
+  tabs: { today: 'Today', library: 'Library', notebook: 'Notebook' },
   common: { back: 'Back', close: 'Close', dismiss: 'Dismiss message' },
   account: {
     title: 'Heft',
@@ -27,7 +27,7 @@ export const strings = {
     stayHint: 'Leave this off on a shared computer.',
     logOut: 'Log out',
     logOutHint:
-      'Your words and episodes stay on this device. You need internet to log in again.',
+      'Your words, sentences and episodes stay on this device. You need internet to log in again.',
     problems: {
       noEmail: 'Enter your email.',
       noPassword: 'Enter your password.',
@@ -73,7 +73,7 @@ export const strings = {
     source: (source: string) => `Source: ${source}`,
   },
   reader: {
-    hint: 'Tap a word to see what it means.',
+    hint: 'Tap a word to see what it means. To mark a part of the text, hold a finger on it, or drag over it with the mouse.',
     smaller: 'Smaller text',
     larger: 'Larger text',
     missing: 'This text is not in your library',
@@ -166,12 +166,13 @@ export const strings = {
     removeDownloadHint: 'The audio is removed from this device. You can still listen with internet.',
     deleteEverywhere: 'Delete everywhere',
     deleteEverywhereHint:
-      'The episode is deleted from all your devices and from Heft’s server. Your saved words stay.',
+      'The episode is deleted from all your devices and from Heft’s server. Your saved words and sentences stay.',
   },
   words: {
+    title: 'Words',
     german: 'German',
     meaning: 'Meaning',
-    empty: 'Your notebook is empty',
+    empty: 'No words yet',
     emptyHint: 'Open a text, tap a word and save it. It will appear on this page.',
     readText: 'Find a text',
     delete: (word: string) => `Delete ${word}`,
@@ -181,7 +182,7 @@ export const strings = {
   },
   error: {
     title: 'Something went wrong',
-    hint: 'Your saved words are still on this device.',
+    hint: 'Your saved words and sentences are still on this device.',
     retry: 'Try again',
   },
 };

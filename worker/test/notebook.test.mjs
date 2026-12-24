@@ -39,6 +39,16 @@ test('what one device adds or removes reaches the other', async () => {
   });
 });
 
+test('a device gets only the kinds it knows, and before there were sentences it named none', async () => {
+  const { sync } = await start();
+  const sentence = { kind: 'sentence', id: 's', same: 's', value: { id: 's', text: 'Größe' } };
+  const kinds = ['word', 'episode', 'sentence'];
+  const news = await sync({ kinds, added: [word('a'), sentence] });
+  assert.deepEqual(news.added, [word('a'), sentence].map(plain));
+  assert.deepEqual((await sync({})).added, [plain(word('a'))]);
+  assert.deepEqual((await sync({ kinds: ['sentence'] })).added, [plain(sentence)]);
+});
+
 test('sending something twice changes nothing, and a removed item never comes back', async () => {
   const { sync } = await start();
   const { revision } = await sync({ added: [word('a')] });

@@ -7,7 +7,7 @@ import { useData } from './DataProvider';
 
 /**
  * Something from this device's storage. Undefined while loading. It is read again when the screen is
- * shown, and when words or episodes change, also from another device.
+ * shown, and when something stored changes, also from another device.
  */
 export function useStored<T>(read: () => Promise<T>): T | undefined {
   const { announcer } = useData();

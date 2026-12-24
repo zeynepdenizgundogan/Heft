@@ -51,7 +51,7 @@
 - **Logging in guards the pages, not the files on the device.** Whoever can open the browser's storage can still read them.
 - **The server keeps a list of changes, and devices compare ids.** An item's content never changes, and a removed id never comes back. A corrected word gets a new id. So no clock has to be right, and sending something twice is harmless. Only the place in an episode is different: the latest listening wins.
 - **A device finds its own changes** by comparing what it has with what it last had in common with the server. Nothing has to be written down when a word is saved or deleted.
-- **The same word saved on two devices is kept once**, when its meaning and notes are the same too. The same goes for an episode.
+- **The same word saved on two devices is kept once**, when its meaning, notes and colors are the same too. The same goes for an episode.
 - **Each episode has a small database of its own on the server**, which holds its transcript.
 - **A transcript that no device has listed as an episode is deleted after a day.**
 - **Deleting an episode clears its files before it is written down.** A full Cloudflare database refuses everything new, and this way there is room again. An upload that does not fit is cleared at once.
@@ -80,6 +80,10 @@
 - **When the dictionary has only another word with the same spelling, Heft shows the short meaning.** The glossary's meaning says which word it is.
 - **Save waits for the dictionary, at most 6 seconds.** Otherwise "rufen" could be saved for "anrufen".
 - **The example sentences are chosen by rules**: short, with common words, and with the meaning in their translation. A meaning without such a sentence has none.
+- **The browser marks the text, and Heft only reads what was marked.** So the handles work as everywhere on the device, and no gesture library is needed. Phones have no way to ask what is marked in a text, so marking works on the site only for now.
+- **A color belongs to a place in one text**, not to every same word. The place is kept with the word or the sentence, so deleting that takes the color away too. When an episode is deleted and prepared again it is a new text, and has no colors. The sentences stay.
+- **A few rare cases of marking are accepted.** A device with an older Heft that changes a word removes its color. When two devices prepared the same episode before they knew of each other, the colors of one of them are lost, not its sentences. A mark over more than about 150 lines loses its beginning, because lines far off the screen are not on the page.
+- **The app tells the server what it can keep.** A device with an older Heft does not get sentences, and gets all of them after it is updated.
 - **Words with different notes are different words to the server**, so the notes of two devices are never lost.
 - **The server cuts the audio at quiet moments itself.** Whisper's own overlapping windows lost up to 77 seconds of speech in a row.
 - **Ads the podcast's site inserts are cut before the transcript is made, the podcast's own sponsor messages stay.** That is the owner's choice. An ad is cut only when the file is longer than the feed says and both ends are certain, so no speech is lost. It works for sites that insert ads the way Easy German's does. When the ad can't be cut, the helper downloads another copy, up to five times.
@@ -93,6 +97,6 @@
 - Colors not in the brief: `rule` (`#D3DCE6` / `#2C374A`) for ruled lines, and `backdrop` behind the sheet. `cover`, `spine` and `coverLabel` are the closed notebook of the log-in page, which the owner approved.
 - A unit test checks that all text colors reach WCAG AA contrast (4.5:1).
 - Words inside the text are smaller than 44 pt, because a line is only 30 pt high. WCAG exempts targets inside a sentence. All other targets are 44 pt or more.
-- The red line appears only on the Words screen. The other screens stay quiet.
+- The red line appears only on the list of words. The other screens stay quiet.
 - A word that the dictionary does not know has fields for the word and its meaning, so it can be saved too. For the others the owner writes in the notes.
 - The Undo message stays until it is dismissed, so nobody has to hurry.

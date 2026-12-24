@@ -1,3 +1,5 @@
+import type { Mark, SentenceRepository } from './notebookTypes';
+
 /** Its content never changes. A corrected word, or one that comes back, gets a new id. */
 export interface SavedWord {
   id: string;
@@ -13,6 +15,8 @@ export interface SavedWord {
   details?: WordDetails;
   /** What the user wrote about it. */
   notes?: string;
+  /** Where the user gave it a color. */
+  marks?: Mark[];
 }
 
 /** One meaning of a word, from the dictionary. */
@@ -106,12 +110,14 @@ export interface Session {
 /** What this device had in common with Heft's server when it last asked. */
 export interface Synced {
   revision: number;
-  /** The ids of words and episodes. */
+  /** The ids of words, sentences and episodes. */
   items: string[];
   /** Ids we sent without getting an answer. The server may have them or not. */
   sending: string[];
   /** The `listenedAt` of each episode. */
   positions: Record<string, number>;
+  /** What it asked for. An older version of Heft did not know every kind. */
+  kinds?: string[];
 }
 
 /** Page by page, or all below each other. */
@@ -178,9 +184,11 @@ export interface EpisodeRepository {
 
 export interface Repositories {
   words: WordRepository;
+  sentences: SentenceRepository;
   episodes: EpisodeRepository;
   preferences: PreferencesRepository;
 }
 
 export * from './bookTypes';
+export * from './notebookTypes';
 export * from './serverTypes';

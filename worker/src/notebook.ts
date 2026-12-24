@@ -3,9 +3,11 @@ import { DurableObject } from 'cloudflare:workers';
 import type { Env } from './env';
 import { findAudio, type ListedAudio } from './feed';
 
-/** A saved word, or an episode without its files. Its content never changes, only its place. */
+export const KINDS = ['word', 'episode', 'sentence'] as const;
+
+/** A saved word or sentence, or an episode without its files. Its content never changes, only its place. */
 export interface Item {
-  kind: 'word' | 'episode';
+  kind: (typeof KINDS)[number];
   id: string;
   /** Two items of one kind with the same text here are the same thing, saved on two devices. */
   same: string;
@@ -22,6 +24,8 @@ export interface Position {
 export interface Changes {
   /** The last revision the device has seen. 0 is none. */
   since: number;
+  /** What the device can keep. The first version of Heft named none: it knew words and episodes. */
+  kinds?: string[];
   added: Item[];
   removed: string[];
   positions: Position[];
@@ -37,7 +41,7 @@ export interface News {
 type Row = { id: string; kind: Item['kind']; value: string | null };
 
 /**
- * The owner's words and episodes. Every change gets a higher revision, so a device asks for what is
+ * The owner's words, sentences and episodes. Every change gets a higher revision, so a device asks for what is
  * new since its last visit. A removed item stays as an empty row: it never comes back, not even from
  * a device that has been offline for a long time.
  */
@@ -55,7 +59,7 @@ export class Notebook extends DurableObject<Env> {
   }
 
   /** `refused` are the added episodes that are not kept, so their files are not needed. */
-  async sync({ since, added, removed, positions }: Changes): Promise<{ news: News; refused: string[] }> {
+  async sync({ since, kinds = ['word', 'episode'], added, removed, positions }: Changes): Promise<{ news: News; refused: string[] }> {
     const revision = this.revision() + 1;
     this.ctx.storage.transactionSync(() => {
       removed.forEach((id) => this.remove(id, revision));
@@ -70,7 +74,9 @@ export class Notebook extends DurableObject<Env> {
     ).toArray();
     const news: News = {
       revision: this.revision(),
-      added: rows.flatMap(({ id, kind, value }) => (value ? [{ kind, id, value: JSON.parse(value) }] : [])),
+      added: rows.flatMap(({ id, kind, value }) =>
+        value && kinds.includes(kind) ? [{ kind, id, value: JSON.parse(value) }] : [],
+      ),
       removed: [...new Set([...rows.filter(({ value }) => !value).map(({ id }) => id), ...refused])],
       positions: this.sql
         .exec<Position & Record<string, SqlStorageValue>>(

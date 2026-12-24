@@ -4,19 +4,35 @@ import type {
   ListedEpisode,
   NewItem,
   News,
+  SavedSentence,
   SavedWord,
+  SharedItem,
   SharedPosition,
   Synced,
 } from '../types';
 
-export const NEVER_SYNCED: Synced = { revision: 0, items: [], sending: [], positions: {} };
+export const KINDS: SharedItem['kind'][] = ['word', 'sentence', 'episode'];
 
-/** The same word may be saved twice with different meanings or notes, but not twice with the same. */
-const wordItem = (word: SavedWord): NewItem => ({
+export const NEVER_SYNCED: Synced = { revision: 0, items: [], sending: [], positions: {}, kinds: KINDS };
+
+/** The same word may be saved twice with different meanings, notes or marks, but not twice with the same. */
+export const wordItem = (word: SavedWord): NewItem => ({
   kind: 'word',
   id: word.id,
-  same: [word.word, word.meaning, ...(word.notes ? [word.notes] : [])].join('\n'),
+  same: [
+    word.word,
+    word.meaning,
+    ...(word.notes ? [word.notes] : []),
+    ...(word.marks ? [JSON.stringify(word.marks)] : []),
+  ].join('\n'),
   value: word,
+});
+
+export const sentenceItem = (sentence: SavedSentence): NewItem => ({
+  kind: 'sentence',
+  id: sentence.id,
+  same: [JSON.stringify(sentence.mark), sentence.notes ?? ''].join('\n'),
+  value: sentence,
 });
 
 /** Where the user stopped changes all the time, so it travels on its own. */
@@ -37,18 +53,22 @@ export const positionOf = ({ id, position, listenedAt }: Episode): SharedPositio
   at: listenedAt,
 });
 
-/** What happened on this device since the last sync. `uploads` are new episodes with a transcript. */
+/**
+ * What happened on this device since the last sync. `kept` are its words and sentences. `uploads` are new
+ * episodes with a transcript.
+ */
 export function findChanges(
   synced: Synced,
-  words: SavedWord[],
+  kept: NewItem[],
   episodes: ListedEpisode[],
 ): { changes: Changes; uploads: ListedEpisode[] } {
   const shared = new Set(synced.items);
-  const here = new Set([...words, ...episodes].map(({ id }) => id));
+  const here = new Set([...kept, ...episodes].map(({ id }) => id));
   return {
     changes: {
-      since: synced.revision,
-      added: words.filter(({ id }) => !shared.has(id)).map(wordItem),
+      since: knowsAllKinds(synced) ? synced.revision : 0,
+      kinds: KINDS,
+      added: kept.filter(({ id }) => !shared.has(id)),
       removed: [...new Set([...synced.items, ...synced.sending])].filter((id) => !here.has(id)),
       positions: episodes
         .filter(({ id, listenedAt }) => shared.has(id) && listenedAt > (synced.positions[id] ?? 0))
@@ -57,6 +77,9 @@ export function findChanges(
     uploads: episodes.filter(({ id, hasTranscript }) => hasTranscript && !shared.has(id)),
   };
 }
+
+/** Otherwise the server has kept something back, and has to tell everything again. */
+const knowsAllKinds = ({ kinds = [] }: Synced) => KINDS.every((kind) => kinds.includes(kind));
 
 /** The part of the news that this device does not have yet. `here` are the ids of what it has. */
 export function newsFor(synced: Synced, here: string[], sent: Changes, news: News) {
@@ -82,5 +105,6 @@ export function afterSync(synced: Synced, sent: Changes, news: News): Synced {
     items: [...new Set(items)].filter((id) => !gone.has(id)),
     sending: [],
     positions,
+    kinds: KINDS,
   };
 }

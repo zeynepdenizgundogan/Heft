@@ -40,7 +40,7 @@ test('an episode is prepared and downloaded, then opens and plays without intern
   await page.getByRole('button', { name: 'Delete everywhere' }).tap();
   await page.getByRole('tab', { name: 'Library' }).tap();
   await expect(page.getByText('No episodes yet')).toBeVisible();
-  await page.getByRole('tab', { name: 'Words' }).tap();
+  await page.getByRole('tab', { name: 'Notebook' }).tap();
   await expect(page.getByRole('button', { name: 'Delete der Bahnhof' })).toBeVisible();
   expect(errors).toEqual([]);
 });

@@ -3,7 +3,7 @@ export { NotesField } from './components/NotesField';
 export { PonsLink } from './components/PonsLink';
 export { WordInfo } from './components/WordInfo';
 export { WordRow } from './components/WordRow';
-export { WordsScreen } from './components/WordsScreen';
+export { WordList } from './components/WordList';
 export { useLookUp } from './hooks/useLookUp';
 export { useSavedWords } from './hooks/useSavedWords';
 export { entryWithMeaning, MOST_MEANINGS, startsWithTo } from './model/details';

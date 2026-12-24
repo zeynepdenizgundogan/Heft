@@ -7,6 +7,7 @@ import {
   type SavedWord,
   type WordRepository,
 } from '../types';
+import { sentenceRepository } from './sentences';
 
 /** The part of expo-sqlite's database that we use. Tests pass Node's SQLite instead. */
 export interface SqlDatabase {
@@ -48,6 +49,8 @@ const MIGRATIONS = [
    UPDATE episodes SET listenedAt = addedAt WHERE position > 0;`,
   `ALTER TABLE words ADD COLUMN details TEXT;
    ALTER TABLE words ADD COLUMN notes TEXT;`,
+  `ALTER TABLE words ADD COLUMN marks TEXT;
+   CREATE TABLE sentences (id TEXT PRIMARY KEY NOT NULL, createdAt INTEGER NOT NULL, content TEXT NOT NULL);`,
 ];
 
 async function migrate(db: SqlDatabase): Promise<void> {
@@ -65,25 +68,29 @@ async function migrate(db: SqlDatabase): Promise<void> {
   }
 }
 
+type Optional = 'details' | 'notes' | 'marks';
+
 function wordRepository(db: SqlDatabase): WordRepository {
   return {
     async list(limit = -1) {
       const rows = await db.getAllAsync<
-        Omit<SavedWord, 'details' | 'notes'> & { details: string | null; notes: string | null }
+        Omit<SavedWord, Optional> & Record<Optional, string | null>
       >('SELECT * FROM words ORDER BY createdAt DESC, id DESC LIMIT ?', [limit]);
-      return rows.map(({ details, notes, ...word }) => ({
+      return rows.map(({ details, notes, marks, ...word }) => ({
         ...word,
         ...(details && { details: JSON.parse(details) }),
         ...(notes && { notes }),
+        ...(marks && { marks: JSON.parse(marks) }),
       }));
     },
     async put(word) {
       await db.runAsync(
-        `INSERT OR REPLACE INTO words (id, word, meaning, sentence, textId, createdAt, details, notes)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT OR REPLACE INTO words (id, word, meaning, sentence, textId, createdAt, details, notes, marks)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           word.id, word.word, word.meaning, word.sentence, word.textId, word.createdAt,
           word.details ? JSON.stringify(word.details) : null, word.notes ?? null,
+          word.marks ? JSON.stringify(word.marks) : null,
         ],
       );
     },
@@ -188,6 +195,7 @@ export async function openSqliteRepositories(
   await migrate(db);
   return {
     words: wordRepository(db),
+    sentences: sentenceRepository(db),
     episodes: episodeRepository(db, files),
     preferences: preferencesRepository(db),
   };

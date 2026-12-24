@@ -4,13 +4,13 @@ import {
   type EpisodeRepository,
   type PreferencesRepository,
   type Repositories,
+  type SavedSentence,
   type SavedWord,
   type Transcript,
-  type WordRepository,
 } from '../types';
 
-const VERSION = 3;
-type StoreName = 'words' | 'preferences' | 'episodes' | 'transcripts' | 'audio';
+const VERSION = 4;
+type StoreName = 'words' | 'sentences' | 'preferences' | 'episodes' | 'transcripts' | 'audio';
 type OpenStore = (name: StoreName) => IDBObjectStore;
 
 export function result<T>(request: IDBRequest<T>): Promise<T> {
@@ -24,9 +24,10 @@ function open(name: string): Promise<IDBDatabase> {
   const request = indexedDB.open(name, VERSION);
   request.onupgradeneeded = ({ oldVersion }) => {
     const db = request.result;
+    const createNotebookStore = (name: StoreName) =>
+      db.createObjectStore(name, { keyPath: 'id' }).createIndex('byAge', ['createdAt', 'id']);
     if (oldVersion < 1) {
-      const words = db.createObjectStore('words', { keyPath: 'id' });
-      words.createIndex('byAge', ['createdAt', 'id']);
+      createNotebookStore('words');
       db.createObjectStore('preferences');
     }
     if (oldVersion < 2) {
@@ -36,6 +37,7 @@ function open(name: string): Promise<IDBDatabase> {
     }
     // The Hugging Face token used to be kept here. Now only Heft's server has it.
     if (oldVersion < 3) request.transaction?.objectStore('preferences').delete('podcastHelper');
+    if (oldVersion < 4) createNotebookStore('sentences');
   };
   return result(request);
 }
@@ -80,16 +82,17 @@ function stores(name: string) {
 
 type Stores = ReturnType<typeof stores>;
 
-function wordRepository({ read, write }: Stores): WordRepository {
+/** Words and sentences are kept in the same way. */
+function notebookRepository<T extends { id: string }>(name: 'words' | 'sentences', { read, write }: Stores) {
   return {
-    async list(limit) {
-      const oldestFirst = await read(['words'], (store) =>
-        result<SavedWord[]>(store('words').index('byAge').getAll()),
+    async list(limit?: number) {
+      const oldestFirst = await read([name], (store) =>
+        result<T[]>(store(name).index('byAge').getAll()),
       );
       return oldestFirst.reverse().slice(0, limit);
     },
-    put: (word) => write(['words'], (store) => store('words').put(word)),
-    remove: (id) => write(['words'], (store) => store('words').delete(id)),
+    put: (item: T) => write([name], (store) => store(name).put(item)),
+    remove: (id: string) => write([name], (store) => store(name).delete(id)),
   };
 }
 
@@ -191,7 +194,8 @@ export async function openIndexedDbRepositories(name: string): Promise<Repositor
   db.close();
   const all = stores(name);
   return {
-    words: wordRepository(all),
+    words: notebookRepository<SavedWord>('words', all),
+    sentences: notebookRepository<SavedSentence>('sentences', all),
     episodes: episodeRepository(all),
     preferences: preferencesRepository(all),
   };

@@ -4,9 +4,12 @@ import {
   type ListedEpisode,
   type Repositories,
   type Session,
+  type SharedItem,
   type SharedNotebook,
 } from '../types';
-import { afterSync, episodeItem, findChanges, NEVER_SYNCED, newsFor, positionOf } from './changes';
+import {
+  afterSync, episodeItem, findChanges, KINDS, NEVER_SYNCED, newsFor, positionOf, sentenceItem, wordItem,
+} from './changes';
 import { moveToTwin } from './moveToTwin';
 
 interface SyncOptions {
@@ -22,16 +25,30 @@ export type Sync = (session: Session, options?: SyncOptions) => Promise<SyncResu
 
 /** Makes this device and Heft's server the same. Throws a `ServerError`, and can always be repeated. */
 export function createSync(repositories: Repositories, notebook: SharedNotebook): Sync {
-  const { words, episodes, preferences } = repositories;
+  const { words, sentences, episodes, preferences } = repositories;
 
   return async (session, { signal, onNews } = {}) => {
     // This comes before the lists. The other way round, something that arrives in between, in
     // another tab, would look as if it had been deleted here.
     let synced = (await preferences.load()).synced ?? NEVER_SYNCED;
     const listed = await episodes.list();
-    const saved = await words.list();
+    const saved = [
+      ...(await words.list()).map(wordItem),
+      ...(await sentences.list()).map(sentenceItem),
+    ];
     const here = [...saved, ...listed].map(({ id }) => id);
     const { changes, uploads } = findChanges(synced, saved, listed);
+
+    const keep = (item: SharedItem): Promise<void> => {
+      switch (item.kind) {
+        case 'word':
+          return words.put(item.value);
+        case 'sentence':
+          return sentences.put(item.value);
+        case 'episode':
+          return episodes.put(item.value);
+      }
+    };
 
     const exchange = async (sent: Changes) => {
       const sending = sent.added.map(({ id }) => id);
@@ -44,11 +61,12 @@ export function createSync(repositories: Repositories, notebook: SharedNotebook)
       const { added, removed, positions } = newsFor(synced, here, sent, news);
       const next = afterSync(synced, sent, news);
       for (const item of added) {
-        await (item.kind === 'word' ? words.put(item.value) : episodes.put(item.value));
+        await keep(item);
       }
       for (const id of removed) {
         if (sending.includes(id) && (await moveToTwin(repositories, id, next.items))) continue;
         await words.remove(id);
+        await sentences.remove(id);
         await episodes.remove(id);
       }
       for (const { id, seconds, at } of positions) await episodes.setPosition(id, seconds, at);
@@ -90,6 +108,7 @@ export function createSync(repositories: Repositories, notebook: SharedNotebook)
         await notebook.upload(session, episode.id, transcript, signal);
         await exchange({
           since: synced.revision,
+          kinds: KINDS,
           added: [episodeItem(episode)],
           removed: [],
           positions: episode.listenedAt ? [positionOf(episode)] : [],
