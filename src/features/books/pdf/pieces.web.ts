@@ -9,7 +9,7 @@ export async function piecesOf(page: PDFPageProxy): Promise<Piece[]> {
   const { items } = await page.getTextContent();
   return items.flatMap((item) => {
     if (!('str' in item)) return [];
-    const [, , c, d, x, y] = Util.transform(viewport.transform, item.transform) as number[];
+    const [a, b, c, d, x, y] = Util.transform(viewport.transform, item.transform) as number[];
     return {
       text: item.str,
       left: x! / viewport.width,
@@ -17,6 +17,7 @@ export async function piecesOf(page: PDFPageProxy): Promise<Piece[]> {
       bottom: y! / viewport.width,
       height: Math.hypot(c!, d!) / viewport.width,
       ends: item.hasEOL,
+      turned: Math.abs(b!) > Math.abs(a!),
     };
   });
 }

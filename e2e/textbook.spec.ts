@@ -23,12 +23,10 @@ test('exercises and columns stay as they were printed, and their words can be ta
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openLibrary(page, createStorage());
   await addAndOpen(page, makePdf(PAGES));
-  await page.getByRole('button', { name: 'Read by scrolling' }).tap();
   // The stories are text.
   await expect(book(page).getByText(STORY.join(' '), { exact: true })).toBeVisible();
   await expect(book(page).locator('img')).toHaveCount(2);
 
-  await word(page, 'fährt').scrollIntoViewIfNeeded();
   for (const name of ['Anna', 'wohnt', 'Paul', 'fährt', 'Bahnhof']) {
     expect(await isOnLetters(page, name), name).toBeGreaterThan(0.6);
   }
@@ -47,8 +45,56 @@ test('exercises and columns stay as they were printed, and their words can be ta
   await closeSheet(page);
   await page.getByRole('button', { name: 'Show all of page 2' }).tap();
   // Nothing hangs out of the page.
+  await page.getByRole('button', { name: 'Read by scrolling' }).tap();
+  await expect(word(page, 'fährt')).toBeVisible();
   const wide = await book(page).evaluate((area) => area.scrollWidth - area.clientWidth);
   expect(wide).toBe(0);
+});
+
+test('lines that are drawn to write on count as gaps, but the ones below a title do not', async ({ page }) => {
+  await openLibrary(page, createStorage());
+  const starts = ['1. Ich komme aus', '2. Ich wohne in', '3. Ich lerne'];
+  const exercise = {
+    lines: starts.map((text, row) => ({ text, x: 40, y: 100 + row * 30 })),
+    rules: starts.map((_, row): [number, number, number] => [145, 101 + row * 30, 120]),
+  };
+  const titles = { lines: STORY.concat(STORY), rules: [40, 85, 105].map((y): [number, number, number] => [40, y, 340]) };
+  await addAndOpen(page, makePdf([titles, exercise]));
+  await page.getByRole('button', { name: 'Read by scrolling' }).tap();
+  await expect(page.getByRole('img', { name: 'Page 2, as it was printed' })).toBeVisible();
+  await expect(book(page).locator('img')).toHaveCount(1);
+});
+
+test('a word that is divided is whole, and a tap does not draw a printed page again', async ({ page }) => {
+  await openLibrary(page, createStorage());
+  const left = ['Er kommt zum Bahn-', 'hof und wartet.', 'Dann geht er.'].map((text, row) => ({ text, x: 40, y: 80 + row * 20 }));
+  const right = ['Sie kommt nicht.', 'Sie wartet auch.', 'Dann fährt sie.'].map((text, row) => ({ text, x: 230, y: 80 + row * 20 }));
+  await addAndOpen(page, makePdf([{ lines: STORY }, { lines: [...left, ...right] }]));
+  await page.evaluate(() => {
+    const measure = CanvasRenderingContext2D.prototype.measureText;
+    CanvasRenderingContext2D.prototype.measureText = function (text) {
+      document.title += '|';
+      return measure.call(this, text);
+    };
+  });
+  const before = await page.title();
+  await word(page, 'Mann').tap();
+  await expect(page.getByLabel('Meaning', { exact: true })).toBeVisible();
+  await closeSheet(page);
+  expect(await page.title()).toBe(before);
+  await word(page, 'hof').tap();
+  await expect(page.getByLabel('Word', { exact: true })).toHaveValue(/Bahnhof/);
+});
+
+test('a page fills the room when it is enlarged on a phone that lies on its side', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await openLibrary(page, createStorage());
+  await addAndOpen(page, makePdf(PAGES.slice(1, 2)));
+  await page.getByRole('button', { name: 'Enlarge page 1' }).tap();
+  const picture = page.getByRole('img', { name: 'Page 1, as it was printed' });
+  await expect.poll(async () => (await picture.boundingBox())!.width).toBeGreaterThan(600);
+  await word(page, 'Anna').tap();
+  await expect(page.getByLabel('Meaning', { exact: true })).toBeVisible();
 });
 
 test('a sentence on a printed page is kept with its color', async ({ page, browser, contextOptions }) => {

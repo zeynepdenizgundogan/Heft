@@ -30,6 +30,17 @@ it('is read when it is downloaded', async () => {
   expect(await data.books!.open('a')).toEqual({ parts: READING.parts, pictures: [], glossary });
 });
 
+it('has no printed pages, because the colors in it are at places of the text', async () => {
+  let printed: boolean | undefined;
+  mockRead = async (_file, options) => {
+    printed = options?.printed;
+    return READING;
+  };
+  await download();
+  expect(await screen.findByLabelText(strings.spokenPlace(1, 64))).toBeTruthy();
+  expect(printed).toBe(false);
+});
+
 it('says when it can’t be read, and not that the device is full', async () => {
   mockRead = async () => Promise.reject(new Error('Not a PDF'));
   await download();

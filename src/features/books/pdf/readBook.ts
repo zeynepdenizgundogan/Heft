@@ -17,6 +17,8 @@ export interface ReadProgress {
 export interface ReadOptions {
   signal?: AbortSignal;
   onProgress?: (progress: ReadProgress) => void;
+  /** Whether pages with exercises, tables or columns stay as they were printed. They do unless it is false. */
+  printed?: boolean;
 }
 
 /** Phones have no books, see `openBooks`. */

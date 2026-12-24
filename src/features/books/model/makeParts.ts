@@ -3,7 +3,6 @@ import { countWords } from '@/shared/lib/word';
 
 import { joinLines } from './joinLines';
 import { isApart, isLarge, usualHeight, usualStep, type Line } from './lines';
-import type { Run } from './printedPage';
 
 interface PlacedPicture {
   /** Its number among all pictures of the book. */
@@ -19,7 +18,7 @@ export interface ReadPage {
   lines: Line[];
   pictures: PlacedPicture[];
   /** The page stays as it was printed, as this picture. */
-  printed?: { picture: number; size: { width: number; height: number }; runs: Run[] };
+  printed?: { picture: number; size: { width: number; height: number }; runs: Line[] };
 }
 
 const ENDS_SENTENCE = /[.!?:…]["“”»«‹›‘’')]*$/;

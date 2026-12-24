@@ -6,9 +6,9 @@ import type { PartMark } from '@/features/sentences';
 import { spacing, TOUCH_TARGET } from '@/shared/theme';
 
 import type { Size } from '../hooks/useSize.web';
+import { printedTokens } from '../model/printedText';
 import type { Section } from '../model/sections';
 import type { TappedWord } from '../model/tappedWord';
-import { textOf } from '../model/textOf';
 import { strings } from '../strings';
 import { Picture } from './Picture.web';
 import { PrintedPage } from './PrintedPage.web';
@@ -43,7 +43,9 @@ export const SectionText = memo(function SectionText(props: SectionTextProps) {
     () =>
       parts
         .slice(section.start, section.end)
-        .map((part): Paragraph => parseText(textOf(part))[0] ?? []),
+        .map((part): Paragraph =>
+          part.kind === 'picture' ? printedTokens(part.lines ?? []) : (parseText(part.text)[0] ?? []),
+        ),
     [parts, section],
   );
   const select = useCallback(
@@ -60,14 +62,16 @@ export const SectionText = memo(function SectionText(props: SectionTextProps) {
       const size = { width: part.width * scale, height: part.height * scale };
       const file = pictures[part.picture]!;
       return (
-        <div key={index} data-place={index} style={{ ...styles.picture, width: size.width }}>
+        <div key={index} data-place={index} style={{ ...styles.picture, width: lines ? undefined : size.width }}>
           {lines ? (
             <PrintedPage
               index={index}
-              part={{ ...part, lines }}
+              number={part.page + 1}
+              lines={lines}
               file={file}
               tokens={paragraph}
-              size={size}
+              {...size}
+              roomWidth={room.width}
               selectedToken={selected?.part === index ? selected.token : null}
               marks={marks.get(index)}
               onSelect={select}

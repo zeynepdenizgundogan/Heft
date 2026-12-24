@@ -1,14 +1,13 @@
 import { memo, useMemo, useState, type CSSProperties, type TouchEvent } from 'react';
 import { View } from 'react-native';
 
-import type { BookPart, PrintedLine } from '@/data';
+import type { PrintedLine } from '@/data';
 import type { Paragraph } from '@/features/reader';
 import { colorOf, isMarking, markablePart, type PartMark } from '@/features/sentences';
 import { paper, TOUCH_TARGET } from '@/shared/theme';
 import { IconButton } from '@/shared/ui';
 
-import type { Size } from '../hooks/useSize.web';
-import { inLines } from '../model/printedPage';
+import { inLines } from '../model/printedText';
 import { strings } from '../strings';
 import { Picture } from './Picture.web';
 
@@ -18,7 +17,7 @@ const ABOVE = 0.85;
 const FONT = 'sans-serif';
 
 const styles = {
-  window: { overscrollBehaviorX: 'contain', touchAction: 'pan-x pan-y pinch-zoom' },
+  window: { margin: '0 auto', overscrollBehaviorX: 'contain', touchAction: 'pan-x pan-y pinch-zoom' },
   page: { position: 'relative' },
   // The colors are behind the printed letters.
   words: { position: 'absolute', inset: 0, mixBlendMode: 'multiply', color: 'transparent', fontFamily: FONT },
@@ -50,10 +49,15 @@ const stop = (event: TouchEvent) => event.stopPropagation();
 
 interface PrintedPageProps {
   index: number;
-  part: Extract<BookPart, { kind: 'picture' }> & { lines: PrintedLine[] };
+  /** From 1. */
+  number: number;
+  lines: PrintedLine[];
   file: ArrayBuffer;
   tokens: Paragraph;
-  size: Size;
+  width: number;
+  height: number;
+  /** An enlarged page fills it at least. */
+  roomWidth: number;
   /** Null unless the tapped word is on this page. */
   selectedToken: number | null;
   marks?: PartMark[];
@@ -62,36 +66,33 @@ interface PrintedPageProps {
 
 /** A page that stays as it was printed, with its words above it, so they can be tapped and marked. */
 export const PrintedPage = memo(function PrintedPage(props: PrintedPageProps) {
-  const { index, part, file, tokens, size, selectedToken, marks, onSelect } = props;
+  const { index, number, lines, file, tokens, width, height, roomWidth, selectedToken, marks, onSelect } = props;
   const [enlarged, setEnlarged] = useState(false);
-  const lines = useMemo(() => inLines(tokens), [tokens]);
-  const scale = enlarged ? ENLARGED : 1;
-  const page = { width: size.width * scale, height: size.height * scale };
-  const number = part.page + 1;
+  const rows = useMemo(() => inLines(tokens, lines), [tokens, lines]);
+  const scale = enlarged ? Math.max(ENLARGED, roomWidth / width) : 1;
+  const page = { width: width * scale, height: height * scale };
   const select = (token: number) => {
     if (!isMarking()) onSelect(index, token);
   };
-  const colorAt = (start: number, { text, token }: { text: string; token: number }) => {
+  const colorAt = ({ text, token, start }: (typeof rows)[number][number]) => {
     if (token === selectedToken) return paper.highlight;
     const color = colorOf(marks, start, start + text.length);
     return color && paper[color];
   };
 
-  let start = 0;
   return (
     <>
       <div
-        style={{ ...styles.window, ...size, overflow: enlarged ? 'auto' : 'hidden' }}
+        style={{ ...styles.window, width: enlarged ? Math.min(page.width, roomWidth) : width, height, overflow: enlarged ? 'auto' : 'hidden' }}
         // A finger moves an enlarged page. It must not turn it.
         {...(enlarged && { onTouchStart: stop, onTouchEnd: stop })}>
         <div style={{ ...styles.page, ...page }}>
           <Picture file={file} alt={strings.printedPage(number)} {...page} />
           <View {...markablePart(index)} accessibilityLanguage="de" style={styles.words as object}>
-            {lines.map((pieces, row) => (
-              <span key={row} style={{ ...styles.line, ...placeOf(part.lines[row]!, page.width) }}>
+            {rows.map((pieces, row) => (
+              <span key={row} style={{ ...styles.line, ...placeOf(lines[row]!, page.width) }}>
                 {pieces.map((piece) => {
-                  const backgroundColor = colorAt(start, piece);
-                  start += piece.text.length;
+                  const backgroundColor = colorAt(piece);
                   return tokens[piece.token]!.isWord ? (
                     <span
                       key={piece.token}
@@ -108,7 +109,6 @@ export const PrintedPage = memo(function PrintedPage(props: PrintedPageProps) {
                     </span>
                   );
                 })}
-                {row < lines.length - 1 && ((start += 1), '\n')}
               </span>
             ))}
           </View>
