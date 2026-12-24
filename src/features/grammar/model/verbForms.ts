@@ -54,8 +54,7 @@ const WITH_T = new RegExp(`^(?:(?:${PARTS})?ge\\p{Ll}{2,}t|(?:${PARTS})?(?:${FIX
 const WITH_EN = new RegExp(`^(?:${PARTS})?(?:${FIXED})(?:${STRONG})$|^\\p{Ll}+ge(?:${STRONG})$|^(?:${PARTS})?ge(?:${UNCLEAR})$`, 'u');
 const MAYBE = new RegExp(`^(?:${PARTS})?(?:(?:${FIXED})(?:${UNCLEAR}))$|^ge(?:fallen|raten|schehen)$`, 'u');
 const NO_PARTICIPLE = forms(
-  'erst gerecht gesamt bekannt beliebt berühmt verrückt geeignet bewusst bereit insgesamt überhaupt gewohnt ' +
-    'verliebt verwandt begabt unbekannt unterwegs umsonst gut',
+  'gerecht gesamt bekannt beliebt berühmt verrückt geeignet bewusst bereit überhaupt gewohnt verliebt verwandt begabt umsonst',
 );
 /** The ends of strong verbs in the present: "untergeht", "bekommt". */
 const PRESENT =
@@ -73,20 +72,19 @@ export function participle(word: Word | undefined): 'yes' | 'maybe' | null {
 export const goesWithSein = ({ lower }: Word) => WITH_SEIN.test(lower);
 
 const NO_VERB = forms(
-  'ich du er es sie wir ihr man ihnen ihm ihn ihre ihren meine meinen deine deinen seine seinen unsere unseren eure euren ' +
-    'einen eine keinen keine dieser diese diesen denen allen alle vielen viele beiden beide andere anderen anderes jeden jede ' +
-    'gegen wegen neben zwischen oben unten hinten außen innen morgen gestern heute selten eben sondern zusammen offen trocken ' +
-    'willkommen den ohne nicht jetzt dort fast sonst erst selbst meist sofort nichts recht seit mit statt vielleicht gerne ' +
-    'schnell bitte leise müde lange weite nahe böse spät weit satt kalt alt laut nett gut tot echt schlecht leicht nächste ' +
-    'letzte halbe ganze ganzen beste besten ersten zweiten verschieden zufrieden bekannt beliebt berühmt verrückt bereit rot ' +
-    'bereits überall inzwischen draußen drinnen drüben hierhin dorthin dahin anders wert hart fest dicht licht nun von an ein ' +
-    'schon nein ohnehin allein die sieben bisschen damit mehrere einige mich dich sich uns',
+  'sie ihnen ihre ihren meine meinen deine deinen seine seinen unsere unseren eure euren einen eine keinen keine ' +
+    'diese diesen denen allen alle vielen viele beiden beide andere anderen jeden jede gegen wegen neben zwischen ' +
+    'oben unten hinten außen innen morgen gestern heute selten eben sondern zusammen offen trocken willkommen ohne ' +
+    'nicht jetzt dort fast sonst erst selbst meist sofort recht seit mit statt vielleicht gerne bitte leise müde ' +
+    'lange weite nahe böse spät weit satt kalt alt laut nett gut tot echt schlecht leicht nächste letzte halbe ganze ' +
+    'ganzen beste besten ersten zweiten verschieden zufrieden bekannt beliebt berühmt verrückt bereit rot inzwischen ' +
+    'draußen drinnen drüben wert hart fest dicht licht die sieben bisschen damit mehrere einige',
 );
 
-/** "hinzufügen" has no "zu" of its own. */
-const JOINED_ZU = new RegExp(`^(?:${PARTS}|da|davon|herbei|umher|hier|zusammen)zu\\p{Ll}{2,}(?:en|ern|eln|tun|sein)$`, 'u');
-const HINZU = /^hinzu(?!zu)/;
-export const isJoinedZu = (word: Word) => isSmall(word) && JOINED_ZU.test(word.lower) && !HINZU.test(word.lower);
+/** "hinzufügen" and "dazugeben" have no "zu" of their own. */
+const JOINED_ZU = new RegExp(`^(?:${PARTS}|dabei|davon|herbei|umher|hier)zu(?:\\p{Ll}{2,}(?:en|ern|eln)|tun|sein)$`, 'u');
+const WITH_OWN_ZU = /^(?:hin|da)zu(?!zu)/;
+export const isJoinedZu = (word: Word) => isSmall(word) && JOINED_ZU.test(word.lower) && !WITH_OWN_ZU.test(word.lower);
 
 const INFINITIVE = /^\p{Ll}*(?:\p{Ll}{2}(?:en|ern|eln)|tun|sein)$/u;
 /** "arbeiten", not "gearbeitet" or "ihnen". */

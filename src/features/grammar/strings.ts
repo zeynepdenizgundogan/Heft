@@ -11,8 +11,8 @@ export const strings = {
     'entweder … oder': 'either … or',
     'weder … noch': 'neither … nor',
     'zwar … aber': 'it is true that … but',
-    'je … desto': 'the more … the more',
-    'je … umso': 'the more … the more',
+    'je … desto': 'the …-er, the …-er',
+    'je … umso': 'the …-er, the …-er',
   } as Record<string, string>,
   topics: {
     subordinate: {
@@ -55,9 +55,13 @@ export const strings = {
       title: 'Would, could (Konjunktiv II)',
       why: 'For what is not real, for wishes and for polite questions. Most verbs take würde and an infinitive. Some have a form of their own: wäre, hätte, könnte. With a past participle it is about the past: “Ich hätte angerufen.”',
     },
+    shouldHave: {
+      title: 'Should have, could have',
+      why: 'hätte and two infinitives at the end, the second one of a modal verb. It says what would have been right or possible, but did not happen: “Ich hätte anrufen sollen” is “I should have called”. With können it is “could have”, and with müssen “would have had to”.',
+    },
     modal: {
       title: 'Modal verb',
-      why: 'Können, müssen, dürfen, sollen, wollen and mögen go with the subject. The other verb is an infinitive without zu, at the end: “Ich muss heute arbeiten.” In a clause with its verb at the end, the modal verb comes last.',
+      why: 'Können, müssen, dürfen, sollen, wollen and mögen go with the subject. The other verb is an infinitive without zu, at the end: “Ich muss heute arbeiten.” In a clause with its verb at the end, the modal verb usually comes last.',
     },
     separable: {
       title: 'Separable verb (trennbares Verb)',
@@ -69,7 +73,7 @@ export const strings = {
     },
     umZu: {
       title: 'um … zu, ohne … zu, statt … zu',
-      why: 'um … zu says what for: “in order to”. ohne … zu is “without doing”, and statt … zu is “instead of doing”. The clause has no subject of its own. It is the one of the main clause.',
+      why: 'um … zu says what for: “in order to”. After zu or genug it is only “to”: “zu jung, um das zu verstehen” is “too young to understand it”. ohne … zu is “without doing”, and statt … zu is “instead of doing”. The clause has no subject of its own. It is the one of the main clause.',
     },
     dativePreposition: {
       title: 'Preposition with dative',
@@ -85,7 +89,7 @@ export const strings = {
     },
     twoWayAccusative: {
       title: 'Two-way preposition, here with accusative',
-      why: 'an, auf, hinter, in, neben, über, unter, vor and zwischen take the dative or the accusative. About a place, the accusative says where something goes (wohin?): “in die Küche gehen”. Some verbs ask for it, whatever it means: “auf die Post warten”.',
+      why: 'an, auf, hinter, in, neben, über, unter, vor and zwischen take the dative or the accusative. About a place, the accusative says where something goes (wohin?): “in die Küche gehen”. Some verbs ask for it, whatever it means: “auf die Post warten”. About a time, über takes the accusative: “über den Winter”.',
     },
     genitive: {
       title: 'Genitive (Genitiv)',

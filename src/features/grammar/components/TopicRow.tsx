@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { spacing, TOUCH_TARGET, useTheme } from '@/shared/theme';
 import { AppText } from '@/shared/ui';
 
-import type { Topic } from '../model/findGrammar';
+import type { Topic } from '../model/topics';
 import { strings } from '../strings';
 
 interface TopicRowProps {

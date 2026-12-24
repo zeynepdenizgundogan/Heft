@@ -1,6 +1,8 @@
 import { breakBetween, isVerbPart, tokenize, type Paragraph } from '@/features/reader';
 
 export interface Word {
+  /** Where it is in the text. */
+  at: number;
   /** As it is written, and in small letters. */
   text: string;
   lower: string;
@@ -39,7 +41,7 @@ export function clausesOf(text: string): Clause[] {
     const isPart = isVerbPart(tokens, index) && !NEVER_PARTS.test(token.text) && word(tokens, index + 2) !== 'oder';
     const gap = textBetween(tokens, last, index);
     const opens = last === -1 || /[.!?:„“"»«]/.test(gap);
-    clauses.at(-1)!.words.push({ text: token.text, lower: token.text.toLowerCase(), isPart, opens, gap });
+    clauses.at(-1)!.words.push({ at: index, text: token.text, lower: token.text.toLowerCase(), isPart, opens, gap });
     last = index;
   }
   return clauses;
@@ -54,12 +56,28 @@ function asks(tokens: Paragraph, index: number): boolean {
   return end?.text.includes('?') ?? false;
 }
 
+/** Whether a verb at `index` may be the last word of what it belongs to. */
 export const endsAt = (words: Word[], index: number): boolean =>
-  index === words.length - 1 || JOINS.has(words[index + 1]!.lower);
+  index === words.length - 1 || (JOINS.has(words[index + 1]!.lower) && !isWithAdjective(words, index));
+
+/** The words for "a", "no", "my", "this", without their ends. */
+export const OWN = '(?:k?ein|mein|dein|sein|ihr|unser|eur|dies|jed|jen|welch)';
+const IS_ARTICLE = new RegExp(`^(?:d(?:er|ie|as|en|em|es)|alle[nmrs]?|${OWN}(?:e[nmrs]?)?)$`);
+const adjectiveEnd = ({ lower }: Word) => /e[nmrs]?$/.exec(lower)?.[0];
+/** As far as its form can say it. */
+export const isAdjective = (word: Word): boolean =>
+  isSmall(word) && adjectiveEnd(word) !== undefined && !IS_ARTICLE.test(word.lower);
+
+/** "die alten und neuen Bücher" */
+const isWithAdjective = (words: Word[], index: number): boolean => {
+  const [one, other, noun] = [words[index]!, words[index + 2], words[index + 3]];
+  if (!other || !noun || !isNoun(noun) || words[index - 1]?.lower === 'zu') return false;
+  return isAdjective(one) && isAdjective(other) && adjectiveEnd(one) === adjectiveEnd(other);
+};
 
 /** Several words that belong together, as one. */
 export const joined = (words: Word[]): Word => {
-  const text = words.map((word, index) => (index === 0 ? '' : word.gap) + word.text).join('');
+  const text = words.map((word, index) => (index === 0 ? '' : word.gap.replace(/\s+/g, ' ')) + word.text).join('');
   return { ...words[0]!, text, lower: text.toLowerCase() };
 };
 

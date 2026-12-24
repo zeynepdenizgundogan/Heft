@@ -7,9 +7,10 @@ import {
 } from './verbForms';
 
 /** In which places the verbs of a tense may stand: "hat … gesehen" and "gesehen hat". */
-function pairIn(words: Word[], isFirst: (word: Word) => boolean, isSecond: (word: Word) => boolean): [Word, Word] | null {
+function placesOf(words: Word[], isFirst: (word: Word) => boolean, isSecond: (word: Word) => boolean): [Word, Word] | null {
   for (const [index, word] of words.entries()) {
-    if (!isSecond(word)) continue;
+    // "nichts zu verraten" and "anzurufen" belong to another verb.
+    if (!isSecond(word) || words[index - 1]?.lower === 'zu' || isJoinedZu(word)) continue;
     const next = words[index + 1];
     if (next && isFirst(next) && endsAt(words, index + 1)) return [word, next];
     const first = words.slice(0, index).findLast(isFirst);
@@ -31,7 +32,7 @@ function tenseIn(words: Word[]): Finding | null {
   if (werden > 0) return isDone(words[werden - 1]!) ? found('passive', words[werden - 1]!, words[werden]!) : null;
   const worden = words.find(({ lower }) => lower === 'worden');
   if (worden) {
-    const pair = pairIn(words, (word) => isSein(word) || isWar(word), (word) => word === worden);
+    const pair = placesOf(words, (word) => isSein(word) || isWar(word), (word) => word === worden);
     const done = words[words.indexOf(worden) - 1];
     if (pair && done && isDone(done)) {
       const [first, second] = pair;
@@ -53,7 +54,7 @@ function tenseIn(words: Word[]): Finding | null {
     ['future', isWird, isSurelyInfinitive],
   ];
   for (const [topic, isFirst, isSecond] of kinds) {
-    const pair = pairIn(words, isFirst, isSecond);
+    const pair = placesOf(words, isFirst, isSecond);
     // "Er muss das gesagt haben" is about now.
     if (pair && /^(haben|sein)$/.test(pair[1].lower) && words.some((word) => isModal(word) || isWird(word))) return null;
     if (pair) return found(topic, ...pair);
@@ -63,8 +64,9 @@ function tenseIn(words: Word[]): Finding | null {
 }
 
 export function verbsIn({ words }: Clause): Finding[] {
-  const tense = tenseIn(words);
-  const modal = pairIn(words, isModal, isInfinitive);
+  const shouldHave = shouldHaveIn(words);
+  const tense = shouldHave ?? tenseIn(words);
+  const modal = shouldHave || isModalAnInfinitive(words) ? null : placesOf(words, isModal, isInfinitive);
   const usedBy = tense?.words ?? [];
   const past = words.find((word) => isPast(word) && !usedBy.includes(word));
   const separable = separableIn(words);
@@ -75,6 +77,18 @@ export function verbsIn({ words }: Clause): Finding[] {
     ...(separable ? [separable] : []),
     ...withZu(words),
   ];
+}
+
+/** "kommen können", where another verb goes with the subject: "Er wird morgen kommen können." */
+const isModalAnInfinitive = (words: Word[]): boolean =>
+  /^(können|müssen|dürfen|sollen|wollen|mögen)$/.test(words.at(-1)!.lower) &&
+  isInfinitive(words.at(-2)) &&
+  words.some((word) => [isHaben, isHatte, isHaette, isWird, isWuerde].some((is) => is(word)));
+
+/** "hätte … anrufen sollen" */
+function shouldHaveIn(words: Word[]): Finding | null {
+  const first = words.find(isHaette);
+  return first && isModalAnInfinitive(words) ? found('shouldHave', first, ...words.slice(-2)) : null;
 }
 
 const OPENERS = new Set(['um', 'ohne', 'statt', 'anstatt']);

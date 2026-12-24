@@ -1,5 +1,5 @@
 /** Words that need a case, and pronouns that point to something. */
-import { isNoun, isSmall, joined, type Clause, type Word } from './clauses';
+import { isAdjective, isNoun, joined, OWN, type Clause, type Word } from './clauses';
 import type { Finding, Topic } from './topics';
 import { withZu } from './verbs';
 
@@ -9,13 +9,10 @@ const TWO_WAY = /^(in|an|auf|über|unter|vor|hinter|neben|zwischen|im|am|ins|ans
 const GENITIVE = /^(wegen|trotz|während|statt)$/;
 const HAS_ARTICLE = /^(beim|vom|zum|zur|im|am|ins|ans)$/;
 
-const OWN = '(?:k?ein|mein|dein|sein|ihr|unser|eur|dies|jed|jen|welch)';
 const IS_DATIVE = new RegExp(`^(?:dem|der|${OWN}e[mr])$`);
 const IS_ACCUSATIVE = new RegExp(`^(?:das|die|einen|${OWN}e?)$`);
 const IS_GENITIVE = /^(?:des|(?:k?ein|mein|dein|sein|ihr|unser|eur)es)$/;
 const MAY_BE_BOTH = new RegExp(`^(?:den|${OWN}en)$`);
-
-const IS_ARTICLE = new RegExp(`^(?:d(?:er|ie|as|en|em|es)|alle[nmrs]?|${OWN}(?:e[nmrs]?)?)$`);
 
 /** From a preposition or an article to its noun: "in der kleinen Küche". */
 function phrase(words: Word[], at: number, hasArticle: boolean): { article: Word | undefined; noun: Word; all: Word } | null {
@@ -28,8 +25,6 @@ function phrase(words: Word[], at: number, hasArticle: boolean): { article: Word
   const last = /er$/.test(words[end]!.lower) && next?.gap === ' ' && isNoun(next) ? end + 1 : end;
   return { article: words[start], noun: words[last]!, all: joined(words.slice(at, last + 1)) };
 }
-
-const isAdjective = (word: Word) => isSmall(word) && /e[nmrs]?$/.test(word.lower) && !IS_ARTICLE.test(word.lower);
 
 /** "ab und zu", "nach wie vor", "von Anfang an" and "was für ein" */
 function isFixed(words: Word[], at: number): boolean {

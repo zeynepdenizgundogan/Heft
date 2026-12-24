@@ -14,7 +14,7 @@ const PREPOSITIONS = new Set(
 const SUBJECTS = new Set('ich du er es wir man'.split(' '));
 /** Before a verb and "es", only these are surely not the subject: "Heute regnet es", but "Tom kann es". */
 const NO_SUBJECT = new Set(
-  'heute morgen gestern hier dort draußen drinnen überall jetzt dann da bald manchmal oft hoffentlich vielleicht leider so'.split(' '),
+  'heute morgen gestern hier dort draußen drinnen überall jetzt dann bald manchmal oft hoffentlich vielleicht leider so'.split(' '),
 );
 
 /** The verb at the end of a clause, if the word after its opener is not a verb. */
@@ -23,6 +23,8 @@ function lastVerb(words: Word[], from: number): Word | null {
   if (!first || isHelping(first)) return null;
   const at = words.findIndex((word, index) => index > from && endsAt(words, index) && mayBeFinite(word));
   const verb = words[at];
+  // "weil sie breit und leer war": before "und", the form alone does not say enough.
+  if (at !== words.length - 1 && verb && !isHelping(verb) && !isPast(verb)) return null;
   if (!verb || isJoinedZu(verb) || (words[at - 1]!.lower === 'zu' && isInfinitive(verb))) return null;
   // "Bis jetzt hat er nichts gesagt" has its verb in second place.
   return words.slice(from, at - 1).some((word) => isHelping(word) || isPast(word)) ? null : verb;
@@ -45,10 +47,11 @@ function relativeIn(clause: Clause, before: Clause | undefined): Finding | null 
 
 function subordinateIn({ words }: Clause): Finding | null {
   const isTime = /^(seit|bis)$/.test(words[0]!.lower) && /^(wann|auf|zu|zum|zur|in|an)$/.test(words[1]?.lower ?? '');
-  const verb = CONJUNCTIONS.has(words[0]!.lower) && !isTime ? lastVerb(words, 1) : null;
+  const opener = words[0]!.lower === 'als' && words[1]?.lower === 'ob' ? words.slice(0, 2) : words.slice(0, 1);
+  const verb = CONJUNCTIONS.has(words[0]!.lower) && !isTime ? lastVerb(words, opener.length) : null;
   // "als Pirat verkleidet"
   if (!verb || (words[0]!.lower === 'als' && participle(verb) === 'yes')) return null;
-  return { topic: 'subordinate', words: [words[0]!, verb] };
+  return { topic: 'subordinate', words: [joined(opener), verb] };
 }
 
 /** "Morgen fahre ich": something else is first, so the subject comes after the verb. */

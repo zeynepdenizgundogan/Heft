@@ -1,4 +1,5 @@
-import { findGrammar, type Topic } from './findGrammar';
+import { findGrammar, grammarOf } from './findGrammar';
+import type { Topic } from './topics';
 
 /** What is found, as "topic: its words". */
 const found = (text: string) => findGrammar(text).map(({ topic, words }) => `${topic}: ${words.join(' … ')}`);
@@ -57,9 +58,59 @@ describe('verbs in two places', () => {
   });
 });
 
+describe('two infinitives at the end', () => {
+  it.each([
+    ['Ich hätte dich anrufen sollen.', 'shouldHave: hätte … anrufen … sollen'],
+    ['Er sagt, dass du mir die Wahrheit hättest sagen können.', 'shouldHave: hättest … sagen … können'],
+  ])('%s', (text, expected) => {
+    expect(found(text)).toContain(expected);
+    expect(topics(text)).not.toContain('modal');
+    expect(topics(text)).not.toContain('would');
+  });
+
+  it('does not say that a modal verb goes with the subject when it does not', () => {
+    expect(topics('Ich habe gestern nicht kommen können.')).not.toContain('modal');
+    expect(topics('Er wird morgen kommen können.')).not.toContain('modal');
+  });
+});
+
+describe('words that are joined by "und"', () => {
+  it.each([
+    ['Er ging langsam, weil die Straße breit und leer war.', 'subordinate: weil … breit'],
+    ['Sie blieb, weil sie verletzt und müde war.', 'subordinate: weil … verletzt'],
+    ['Er ist froh, weil er die alten und neuen Bücher liest.', 'subordinate: weil … alten'],
+    ['Ich mag die roten und blauen Blumen.', 'modal: mag … roten'],
+  ])('%s', (text, wrong) => expect(found(text)).not.toContain(wrong));
+
+  it.each([
+    ['Alle hörten auf zu reden und sahen Tom an.', 'zuInfinitive: zu … reden'],
+    ['Er versucht, das Rätsel zu lösen und einen Preis zu gewinnen.', 'zuInfinitive: zu … lösen'],
+    ['Ich will hier essen und einen Film sehen.', 'modal: will … essen'],
+    ['Wie viel Salz soll ich dazugeben?', 'modal: soll … dazugeben'],
+  ])('%s', (text, expected) => expect(found(text)).toContain(expected));
+
+  it('finds the verb behind two adjectives', () => {
+    expect(found('Er ist froh, weil er die alten und neuen Bücher liest.')).toContain('subordinate: weil … liest');
+  });
+});
+
+describe('a verb after "zu"', () => {
+  it.each<[string, Topic]>([
+    ['Er hatte nichts zu verraten.', 'pastPerfect'],
+    ['Er wurde gezwungen das Land zu verlassen.', 'passive'],
+    ['Du musst versuchen ihn anzurufen.', 'modal'],
+  ])('%s has no %s with it', (text, topic) => expect(topics(text)).not.toContain(topic));
+
+  it('may be a short one', () => {
+    expect(found('Er versuchte, ihr nichts anzutun.')).toContain('zuInfinitive: anzutun');
+    expect(found('Es ist schön, dabeizusein.')).toContain('zuInfinitive: dabeizusein');
+  });
+});
+
 describe('the order of the words', () => {
   it.each([
     ['Ich bleibe zu Hause, weil ich krank bin.', 'subordinate: weil … bin'],
+    ['Er tut, als ob er schläft.', 'subordinate: als ob … schläft'],
     ['Ob er heute kommt, weiß ich nicht.', 'subordinate: Ob … kommt'],
     ['Ich glaube, dass sie recht hat und bleibt.', 'subordinate: dass … hat'],
     ['Die Frau, die dort wartet, ist meine Lehrerin.', 'relative: die … wartet'],
@@ -146,6 +197,20 @@ it('finds each thing once, in the order of the sentence', () => {
   expect(found('Als er nach Hause kam, war sie schon gegangen.')).toEqual([
     'subordinate: Als … kam', 'simplePast: kam', 'pastPerfect: war … gegangen',
   ]);
+});
+
+it('keeps the order when a word is there twice', () => {
+  expect(found('Mit Tom fahre ich mit dem Bus zum Bahnhof, um mit dem Zug zu fahren.').filter((one) => one.startsWith('dative'))).toEqual([
+    'dativePreposition: mit dem Bus', 'dativePreposition: zum Bahnhof', 'dativePreposition: mit dem Zug',
+  ]);
+});
+
+it('has every topic once, with all its places', () => {
+  expect(grammarOf('Ich fahre mit dem Bus zum Bahnhof und warte dort auf dich.')).toEqual([
+    { topic: 'dativePreposition', places: ['mit dem Bus', 'zum Bahnhof'] },
+  ]);
+  // A sentence of a book may have more than one space, or a new line.
+  expect(grammarOf('Er ist nicht  nur klug, sondern\nauch nett.')[0]).toEqual({ topic: 'pair', places: ['nicht nur … sondern auch'] });
 });
 
 it('says nothing about a few words without grammar', () => {
