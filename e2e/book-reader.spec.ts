@@ -71,15 +71,26 @@ test('a swipe and the arrow keys turn the page too', async ({ page, browserName 
   expect(second).toBeGreaterThan(start);
   await page.keyboard.press('ArrowLeft');
   expect(await firstWord(page)).toBe(start);
-  await page.getByRole('button', { name: /^Delete/ }).tap();
-  await page.keyboard.press('ArrowRight');
-  await page.getByRole('button', { name: 'Close' }).tap({ position: { x: 20, y: 20 } });
-  expect(await firstWord(page)).toBe(start);
   // Only Safari on a real device can make such touches by itself.
   if (browserName === 'webkit') return;
   await swipe(300, 100);
   expect(await firstWord(page)).toBe(second);
   await swipe(100, 300);
+  expect(await firstWord(page)).toBe(start);
+});
+
+test('the arrow keys do not turn the page behind a sheet, not even while it fades in', async ({ page }) => {
+  await open(page, PAGES);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.reload();
+  await settled(page);
+  const start = await firstWord(page);
+  await page.getByRole('button', { name: /^Delete/ }).tap();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await page.getByRole('button', { name: 'Close' }).tap({ position: { x: 20, y: 20 } });
+  await settled(page);
   expect(await firstWord(page)).toBe(start);
 });
 
