@@ -1,18 +1,18 @@
 import {
   ServerError,
   type Changes,
-  type EpisodeFiles,
   type NewItem,
   type News,
   type SharedNotebook,
   type SharedPosition,
+  type Transcript,
 } from '../types';
 
 /** For tests: follows the rules of the notebook in `worker/`, in memory. */
 export function fakeServer() {
   const items = new Map<string, { item: NewItem; gone: boolean; revision: number }>();
   const positions = new Map<string, SharedPosition & { revision: number }>();
-  const uploaded = new Map<string, EpisodeFiles>();
+  const uploaded = new Map<string, Transcript>();
   const state = { offline: false, full: false, revision: 0, requests: [] as Changes[] };
   const reach = () => {
     if (state.offline) throw new ServerError('offline');
@@ -48,12 +48,16 @@ export function fakeServer() {
         positions: [...positions.values()].filter((entry) => entry.revision > changes.since),
       };
     },
-    async upload(_session, id, content) {
+    async upload(_session, id, transcript) {
       reach();
       if (state.full) throw new ServerError('full');
-      uploaded.set(id, content);
+      uploaded.set(id, transcript);
     },
-    download: async (_session, id) => uploaded.get(id)!,
+    async transcript(_session, id) {
+      const transcript = uploaded.get(id);
+      if (!transcript) throw new ServerError('gone');
+      return transcript;
+    },
   };
   return { notebook, state, uploaded };
 }

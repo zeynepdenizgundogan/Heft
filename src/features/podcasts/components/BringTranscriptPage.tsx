@@ -5,20 +5,20 @@ import { strings } from '@/shared/strings';
 import { spacing } from '@/shared/theme';
 import { AppText, IconButton } from '@/shared/ui';
 
-import { useDownload } from '../hooks/useDownload';
+import { useBringTranscript } from '../hooks/useBringTranscript';
 import { describeEpisode } from '../model/format';
 import { CallStatus } from './CallStatus';
 import { DeleteButton } from './DeleteButton';
 
-interface DownloadPageProps {
+interface BringTranscriptPageProps {
   episode: ListedEpisode;
   onReady: () => void;
   onBack: () => void;
 }
 
-/** An episode that another device has prepared, while it comes to this one. */
-export function DownloadPage({ episode, onReady, onBack }: DownloadPageProps) {
-  const { state, share, start } = useDownload(episode, onReady);
+/** An episode that another device has prepared, while its transcript comes to this one. */
+export function BringTranscriptPage({ episode, onReady, onBack }: BringTranscriptPageProps) {
+  const { state, start } = useBringTranscript(episode, onReady);
   return (
     <>
       <View style={styles.header}>
@@ -32,12 +32,7 @@ export function DownloadPage({ episode, onReady, onBack }: DownloadPageProps) {
         <AppText variant="caption" color="textSecondary">
           {describeEpisode(episode)}
         </AppText>
-        {state.status === 'busy' && (
-          <AppText color="textSecondary">
-            {strings.listen.downloading(Math.round(share * 100))}
-          </AppText>
-        )}
-        <CallStatus state={state} onRetry={start} quiet />
+        <CallStatus state={state} onRetry={start} />
       </View>
     </>
   );

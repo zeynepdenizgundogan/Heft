@@ -32,7 +32,7 @@ const transcript: Transcript = {
   glossary: { Bahnhof: { word: 'der Bahnhof', meaning: 'train station' } },
 };
 const data = (position = 0) =>
-  memoryData({ episodes: [{ episode: { ...episode, position }, transcript }] });
+  memoryData({ episodes: [{ episode: { ...episode, position }, transcript, onDevice: true }] });
 
 const { listen } = strings;
 const playMark = (sentence: number) =>

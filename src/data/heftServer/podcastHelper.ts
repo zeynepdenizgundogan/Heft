@@ -51,12 +51,8 @@ export function createPodcastHelper(ask: Ask, pause = wait): PodcastHelper {
   return {
     find: (session, name, options) => call(session, 'find', [name], options),
     episodes: (session, feed, options) => call(session, 'episodes', [feed], options),
-    async audio(session, feed, episodeId, options) {
-      const file = await call<{ path: string }>(session, 'audio', [feed, episodeId], options);
-      const { token } = session;
-      const signal = options?.signal;
-      return ask(`/podcast/file=${file.path}`, { token, as: 'arrayBuffer', signal });
-    },
+    fetchAudio: (session, feed, episodeId, options) =>
+      call(session, 'audio', [feed, episodeId], options),
     transcript: (session, feed, episodeId, options) =>
       call(session, 'transcribe', [feed, episodeId], options),
   };

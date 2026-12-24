@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 
 import type { Env } from './env';
+import { findAudio, type ListedAudio } from './feed';
 
 /** A saved word, or an episode without its files. Its content never changes, only its place. */
 export interface Item {
@@ -88,6 +89,18 @@ export class Notebook extends DurableObject<Env> {
 
   async hasEpisode(id: string): Promise<boolean> {
     return this.has(id);
+  }
+
+  async episodes(): Promise<string[]> {
+    const rows = this.sql.exec<{ id: string }>(
+      "SELECT id FROM items WHERE kind = 'episode' AND value IS NOT NULL",
+    );
+    return rows.toArray().map(({ id }) => id);
+  }
+
+  /** Here, because reading a long feed takes longer than a free Worker may compute. */
+  findAudio(feed: string, episodeId: string): Promise<ListedAudio | null> {
+    return findAudio(feed, episodeId);
   }
 
   private revision(): number {

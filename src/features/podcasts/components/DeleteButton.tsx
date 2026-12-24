@@ -6,13 +6,14 @@ import { strings } from '@/shared/strings';
 import { AppText, BottomSheet, Button, IconButton } from '@/shared/ui';
 
 import { useDeleteEpisode } from '../hooks/useDeleteEpisode';
+import { useEpisodes } from '../hooks/useEpisodes';
 
 interface DeleteButtonProps {
   episode: ListedEpisode;
   onDeleted: () => void;
 }
 
-/** Asks whether to delete the episode here or everywhere. */
+/** Asks whether to delete only the download or the whole episode. */
 export function DeleteButton(props: DeleteButtonProps) {
   const reducedMotion = useReducedMotion();
   const [asking, setAsking] = useState(false);
@@ -35,20 +36,20 @@ export function DeleteButton(props: DeleteButtonProps) {
 
 function DeleteChoices({ episode, onDeleted }: DeleteButtonProps) {
   const { listen } = strings;
-  const { shared, deleting, removeHere, removeEverywhere } = useDeleteEpisode(episode.id, onDeleted);
+  // A download may have finished while the page was open.
+  const onDevice = useEpisodes()?.find(({ id }) => id === episode.id)?.onDevice;
+  const { deleting, removeDownload, removeEverywhere } = useDeleteEpisode(episode.id, onDeleted);
   return (
     <>
       <AppText variant="heading">{listen.deleteTitle}</AppText>
-      {episode.onDevice && (
+      {onDevice && (
         <>
-          <AppText color="textSecondary">
-            {shared === false ? listen.notShared : listen.removeHereHint}
-          </AppText>
+          <AppText color="textSecondary">{listen.removeDownloadHint}</AppText>
           <Button
             kind="quiet"
-            label={listen.removeHere}
-            disabled={!shared || deleting}
-            onPress={removeHere}
+            label={listen.removeDownload}
+            disabled={deleting}
+            onPress={removeDownload}
           />
         </>
       )}

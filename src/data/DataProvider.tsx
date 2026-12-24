@@ -5,6 +5,7 @@ import type { Sync } from './sync/sync';
 import type {
   Account,
   ContentItem,
+  PodcastAudio,
   PodcastHelper,
   Repositories,
   SessionStore,
@@ -16,6 +17,7 @@ export interface AppData extends Repositories {
   account: Account;
   sessions: SessionStore;
   podcastHelper: PodcastHelper;
+  podcastAudio: PodcastAudio;
   notebook: SharedNotebook;
   /** Tells when words or episodes change. */
   announcer: Announcer;

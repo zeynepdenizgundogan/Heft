@@ -55,7 +55,7 @@ it('a word that is deleted after a lost answer stays deleted', async () => {
 });
 
 it('does not send an episode again after a lost answer', async () => {
-  await phone.episodes.add(episode('e'), transcript, audio);
+  await phone.episodes.add(episode('e'), transcript);
   const { sync } = server.notebook;
   const upload = jest.spyOn(server.notebook, 'upload');
   server.notebook.sync = async (session, changes, signal) => {
@@ -67,7 +67,7 @@ it('does not send an episode again after a lost answer', async () => {
   server.notebook.sync = sync;
   await phone.sync();
   expect(upload).toHaveBeenCalledTimes(1);
-  expect(await phone.episodes.list()).toMatchObject([{ id: 'e', onDevice: true }]);
+  expect(await phone.episodes.list()).toMatchObject([{ id: 'e', hasTranscript: true }]);
 });
 
 it('a word whose request got lost is sent again', async () => {
@@ -80,10 +80,11 @@ it('a word whose request got lost is sent again', async () => {
   expect(await tablet.words.list()).toEqual([word('a')]);
 });
 
-it('an episode prepared on two devices keeps its files and the latest place on both', async () => {
-  await phone.episodes.add(episode('phone'), transcript, audio);
+it('an episode prepared on two devices keeps its audio and the latest place on both', async () => {
+  await phone.episodes.add(episode('phone'), transcript);
   await phone.episodes.setPosition('phone', 10, 100);
-  await tablet.episodes.add(episode('tablet'), transcript, audio);
+  await tablet.episodes.add(episode('tablet'), transcript);
+  await tablet.episodes.addAudio('tablet', audio);
   await tablet.episodes.setPosition('tablet', 900, 200);
   await tablet.preferences.set('lastEpisodeId', 'tablet');
   await phone.sync();
@@ -92,15 +93,15 @@ it('an episode prepared on two devices keeps its files and the latest place on b
   expect(upload).not.toHaveBeenCalled();
   await tablet.sync();
   await phone.sync();
-  for (const { episodes } of [phone, tablet]) {
-    expect(await episodes.list()).toMatchObject([{ id: 'phone', position: 900, onDevice: true }]);
-  }
+  const found = { id: 'phone', position: 900, hasTranscript: true };
+  expect(await phone.episodes.list()).toMatchObject([{ ...found, onDevice: false }]);
+  expect(await tablet.episodes.list()).toMatchObject([{ ...found, onDevice: true }]);
   expect((await tablet.preferences.load()).lastEpisodeId).toBe('phone');
 });
 
 it('the same when both send it at the same moment', async () => {
-  await tablet.episodes.add(episode('tablet'), transcript, audio);
-  await phone.episodes.add(episode('phone'), transcript, audio);
+  await tablet.episodes.add(episode('tablet'), transcript);
+  await phone.episodes.add(episode('phone'), transcript);
   const { upload } = server.notebook;
   server.notebook.upload = async (...args) => {
     server.notebook.upload = upload;
@@ -108,16 +109,25 @@ it('the same when both send it at the same moment', async () => {
     await upload(...args);
   };
   await tablet.sync();
-  expect(await tablet.episodes.list()).toMatchObject([{ id: 'phone', onDevice: true }]);
+  expect(await tablet.episodes.list()).toMatchObject([{ id: 'phone', hasTranscript: true }]);
   expect(await tablet.episodes.transcript('phone')).toEqual(transcript);
 });
 
 it('removes a deleted episode that was listed just before Heft was closed', async () => {
-  await phone.episodes.add(episode('e'), transcript, audio);
+  await phone.episodes.add(episode('e'), transcript);
   await phone.sync();
   await tablet.episodes.put(episode('e'));
   await phone.episodes.remove('e');
   await phone.sync();
   await tablet.sync();
   expect(await tablet.episodes.list()).toEqual([]);
+});
+
+it('sends its own episode even when a transcript of another one does not come', async () => {
+  await phone.episodes.add(episode('other'), transcript);
+  await phone.sync();
+  await tablet.episodes.add({ ...episode('own'), feedId: 'own' }, transcript);
+  server.notebook.transcript = () => Promise.reject(new ServerError('other'));
+  await expect(tablet.sync()).rejects.toMatchObject({ problem: 'other' });
+  expect(server.uploaded.has('own')).toBe(true);
 });

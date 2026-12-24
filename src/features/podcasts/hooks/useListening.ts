@@ -7,9 +7,9 @@ import { useAsyncError } from '@/shared/lib/useAsyncError';
 type Listening =
   | { status: 'loading' }
   | { status: 'missing' }
-  /** Its files are still on Heft's server. */
+  /** Its transcript is still on Heft's server. */
   | { status: 'away'; episode: ListedEpisode }
-  | { status: 'open'; episode: ListedEpisode; transcript: Transcript; audio: EpisodeAudio };
+  | { status: 'open'; episode: ListedEpisode; transcript: Transcript; audio: EpisodeAudio | null };
 
 /** Opens an episode of the user's library. */
 export function useListening(episodeId: string) {
@@ -27,7 +27,7 @@ export function useListening(episodeId: string) {
       audio = await episodes.openAudio(episodeId);
       if (left) return audio?.close();
       if (!episode) return setListening({ status: 'missing' });
-      if (!transcript || !audio) return setListening({ status: 'away', episode });
+      if (!transcript) return setListening({ status: 'away', episode });
       setListening({ status: 'open', episode, transcript, audio });
       await preferences.set('lastEpisodeId', episodeId);
     };

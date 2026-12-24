@@ -75,7 +75,7 @@ export function EpisodesScreen({ feed, title }: { feed: string; title: string })
           return (
             <FeedEpisodeRow
               episode={item}
-              saved={saved ? (saved.onDevice ? 'onDevice' : 'away') : null}
+              saved={saved ? (saved.onDevice ? 'onDevice' : 'inLibrary') : null}
               onPress={() =>
                 saved ? open(saved) : setPicked({ podcast: title, feed, episode: item })
               }

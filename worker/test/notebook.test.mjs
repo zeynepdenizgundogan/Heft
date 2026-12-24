@@ -71,34 +71,33 @@ test('the place that was listened to last wins', async () => {
   assert.deepEqual((await sync({})).positions, []);
 });
 
-test('keeps the files of an episode until it is removed', async () => {
+test('keeps the transcript of an episode until it is removed', async () => {
   const { send, sync } = await start();
-  const part = new Uint8Array(1024 * 1024).map((_, index) => index % 251);
   assert.equal((await send('POST', '/episodes/e/transcript', new TextEncoder().encode('{"ü":1}'))).status, 200);
-  assert.equal((await send('POST', '/episodes/e/0', part)).status, 200);
   await sync({ added: [episode('e')] });
-
   assert.deepEqual(await (await send('GET', '/episodes/e/transcript')).json(), { ü: 1 });
-  assert.deepEqual(new Uint8Array(await (await send('GET', '/episodes/e/0')).arrayBuffer()), part);
-  assert.deepEqual(await (await send('GET', '/episodes/e/1')).json(), { problem: 'gone' });
 
   await sync({ removed: ['e'] });
-  assert.equal((await send('GET', '/episodes/e/0')).status, 404);
-  // The place it had can be used again.
-  assert.equal((await send('POST', '/episodes/e/0', part)).status, 200);
+  const gone = await send('GET', '/episodes/e/transcript');
+  assert.deepEqual([gone.status, await gone.json()], [404, { problem: 'gone' }]);
 });
 
-test('drops the files of an episode that another device had already sent', async () => {
+test('takes no audio', async () => {
+  const { send } = await start();
+  assert.equal((await send('POST', '/episodes/e/0', new Uint8Array([1]))).status, 404);
+});
+
+test('drops the transcript of an episode that another device had already sent', async () => {
   const { send, sync } = await start();
   await sync({ added: [episode('first', 'feed 720')] });
-  await send('POST', '/episodes/second/0', new Uint8Array([1]));
+  await send('POST', '/episodes/second/transcript', new Uint8Array([1]));
   assert.deepEqual((await sync({ added: [episode('second', 'feed 720')] })).removed, ['second']);
-  assert.equal((await send('GET', '/episodes/second/0')).status, 404);
+  assert.equal((await send('GET', '/episodes/second/transcript')).status, 404);
 });
 
 test('refuses strangers, and requests that make no sense', async () => {
   const server = await start();
-  for (const path of ['/sync', '/episodes/e/0']) {
+  for (const path of ['/sync', '/episodes/e/transcript']) {
     assert.equal((await server.dispatch('POST', path, { body: {} })).status, 401);
   }
   assert.equal((await server.send('POST', '/sync', { since: 0 })).status, 400);
@@ -106,5 +105,5 @@ test('refuses strangers, and requests that make no sense', async () => {
   for (const path of ['/episodes/e/other', '/episodes/../0', '/episodes/e']) {
     assert.equal((await server.send('GET', path)).status, 404, path);
   }
-  assert.equal((await server.send('POST', '/episodes/e/0', new Uint8Array(3 * 1024 * 1024))).status, 400);
+  assert.equal((await server.send('POST', '/episodes/e/transcript', new Uint8Array(3 * 1024 * 1024))).status, 400);
 });

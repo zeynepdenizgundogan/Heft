@@ -8,6 +8,7 @@ import { strings } from '@/shared/strings';
 import { spacing } from '@/shared/theme';
 import { AppText, BottomSheet } from '@/shared/ui';
 
+import { useAudioSource } from '../hooks/useAudioSource';
 import { useFollow } from '../hooks/useFollow';
 import { usePlayback } from '../hooks/usePlayback';
 import { sentenceAtTime } from '../model/sentenceAtTime';
@@ -20,16 +21,18 @@ interface TranscriptPageProps {
   transcript: Transcript;
   /** The words of each sentence. */
   paragraphs: Paragraph[];
-  uri: string;
+  /** The audio on this device. Null when it has to come from the internet. */
+  file: string | null;
   onBack: () => void;
 }
 
 export function TranscriptPage(props: TranscriptPageProps) {
-  const { episode, transcript, paragraphs, uri, onBack } = props;
+  const { episode, transcript, paragraphs, file, onBack } = props;
   const reducedMotion = useReducedMotion();
   const { fontSize, canStep, changeFontSize } = useFontSize();
-  const playback = usePlayback(episode, uri);
-  const { interrupt, playFrom } = playback;
+  const source = useAudioSource(episode, file);
+  const playback = usePlayback(episode, source);
+  const { interrupt, playFrom, play } = playback;
   const current = sentenceAtTime(transcript.sentences, playback.time);
   const { listProps, following, follow } = useFollow(current, {
     ready: fontSize !== null,
@@ -37,18 +40,18 @@ export function TranscriptPage(props: TranscriptPageProps) {
   });
   const [selection, setSelection] = useState<{ sentence: number; token: number } | null>(null);
   /** The sound stops while a word is open. */
-  const goOn = useRef<() => void>(undefined);
+  const wasPlaying = useRef(false);
 
   const select = useCallback(
     (sentence: number, token: number) => {
-      goOn.current = interrupt();
+      wasPlaying.current = interrupt();
       setSelection({ sentence, token });
     },
     [interrupt],
   );
   const closeWord = () => {
     setSelection(null);
-    goOn.current?.();
+    if (wasPlaying.current) play();
   };
   const playSentence = useCallback(
     (seconds: number) => {
@@ -96,7 +99,11 @@ export function TranscriptPage(props: TranscriptPageProps) {
           )}
         />
       )}
-      <PlayerBar playback={playback} onBackToCurrent={following ? null : follow} />
+      <PlayerBar
+        playback={playback}
+        problem={source.problem}
+        onBackToCurrent={following ? null : follow}
+      />
       {selected && (
         <BottomSheet onClose={closeWord} animated={!reducedMotion}>
           <WordSheet

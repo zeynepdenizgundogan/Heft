@@ -17,7 +17,7 @@ const helper: Partial<PodcastHelper> = {
     { id: 'ep/1', title: '720: Anschluss finden', date: '2026-12-19', seconds: 1743 },
     { id: 'ep/2', title: '719: 20 Jahre', date: null, seconds: null },
   ],
-  audio: async () => new ArrayBuffer(1),
+  fetchAudio: async () => undefined,
   transcript: async () => transcript,
 };
 
@@ -32,7 +32,7 @@ async function pickEpisode() {
   await press(/720: Anschluss finden/);
 }
 
-it('finds an episode, prepares it and opens it', async () => {
+it('finds an episode, prepares it without keeping its audio, and opens it', async () => {
   const data = memoryData({ podcastHelper: helper });
   await renderApp(data, '/library');
   await pickEpisode();
@@ -40,8 +40,10 @@ it('finds an episode, prepares it and opens it', async () => {
 
   expect(await screen.findByText('willkommen')).toBeTruthy();
   expect(await data.episodes.list()).toMatchObject([
-    { title: '720: Anschluss finden', podcast: 'Easy German', feed, visibility: 'personal' },
+    { title: '720: Anschluss finden', podcast: 'Easy German', feed, visibility: 'personal', onDevice: false },
   ]);
+  await press(strings.common.back);
+  expect(await screen.findByText(new RegExp(podcasts.inLibrary))).toBeTruthy();
 });
 
 it('shows the current step, the reason of a failure, and tries again', async () => {
@@ -70,7 +72,7 @@ it('shows the current step, the reason of a failure, and tries again', async () 
 
 it('keeps nothing when the sheet is closed halfway', async () => {
   let aborted = false;
-  const audio: PodcastHelper['audio'] = (_session, _feed, _id, options) =>
+  const fetchAudio: PodcastHelper['fetchAudio'] = (_session, _feed, _id, options) =>
     new Promise((_resolve, reject) =>
       options?.signal?.addEventListener('abort', () => {
         aborted = true;
@@ -78,7 +80,7 @@ it('keeps nothing when the sheet is closed halfway', async () => {
       }),
     );
   const data = memoryData({
-    podcastHelper: { ...helper, audio },
+    podcastHelper: { ...helper, fetchAudio },
   });
   await renderApp(data, '/library');
   await pickEpisode();

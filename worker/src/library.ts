@@ -4,13 +4,18 @@ import type { Changes, Item, Position } from './notebook';
 import { isFull, refuse } from './refuse';
 
 const ID = /^[\w-]{1,64}$/;
-const FILE = /^\/episodes\/([\w-]{1,64})\/(transcript|\d{1,3})$/;
-const MAX_FILE = 2_000_000;
+const TRANSCRIPT = /^\/episodes\/([\w-]{1,64})\/transcript$/;
+/** A row of the database holds at most 2 MB. */
+const MAX_TRANSCRIPT = 2_000_000;
+
+/** Whether this copy of the server has made sure that no audio from before is left. */
+let audioIsGone = false;
 
 export async function handleSync(request: Request, env: Env): Promise<Response> {
   const changes = await request.json().catch(() => null);
   if (!isChanges(changes)) return refuse(400, 'unknown');
   const notebook = notebookOf(env);
+  await deleteOldAudio(env);
   const clear = (ids: string[]) => Promise.all(ids.map((id) => filesOf(env, id).clear()));
   // The files go first: on a full server that makes the room to write down the rest. When something
   // fails after this, the device sends the removal again.
@@ -25,16 +30,29 @@ export async function handleSync(request: Request, env: Env): Promise<Response> 
   }
 }
 
-export async function handleEpisodeFile(path: string, request: Request, env: Env): Promise<Response> {
-  const [, id, name] = FILE.exec(path) ?? [];
-  if (!id || !name) return refuse(404, 'unknown');
+/** The server used to keep the audio too. This can go once every episode has been through it. */
+async function deleteOldAudio(env: Env) {
+  if (audioIsGone) return;
+  try {
+    const ids = await notebookOf(env).episodes();
+    await Promise.all(ids.map((id) => filesOf(env, id).deleteAudio()));
+    audioIsGone = true;
+  } catch (error) {
+    // Not worth stopping the sync. The next one tries again.
+    console.error(error);
+  }
+}
+
+export async function handleTranscript(path: string, request: Request, env: Env): Promise<Response> {
+  const [, id] = TRANSCRIPT.exec(path) ?? [];
+  if (!id) return refuse(404, 'unknown');
   const files = filesOf(env, id);
   if (request.method === 'POST') {
     const data = await request.arrayBuffer();
-    if (data.byteLength > MAX_FILE) return refuse(400, 'unknown');
-    return (await files.put(id, name, data)) ? Response.json({}) : refuse(507, 'full');
+    if (data.byteLength > MAX_TRANSCRIPT) return refuse(400, 'unknown');
+    return (await files.put(id, data)) ? Response.json({}) : refuse(507, 'full');
   }
-  const data = await files.read(name);
+  const data = await files.read();
   return data ? new Response(data) : refuse(404, 'gone');
 }
 

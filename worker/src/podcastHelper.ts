@@ -4,7 +4,6 @@ import { refuse } from './refuse';
 const HUB = 'https://huggingface.co/api';
 const SPACE_NAME = 'heft-podcast-helper';
 const CALL = /^\/call\/(find|episodes|audio|transcribe)(\/\w+)?$/;
-const FILE = /^\/file=\/tmp\/gradio\/\w+\/\w+\.mp3$/;
 
 let ownerName: string | null = null;
 
@@ -32,7 +31,7 @@ async function passOn(path: string, request: Request, token: string): Promise<Re
     return Response.json({ stage: (await answer.json<{ stage: string }>()).stage });
   }
 
-  if (!CALL.test(path) && !FILE.test(path)) return refuse(404, 'unknown');
+  if (!CALL.test(path)) return refuse(404, 'unknown');
   const space = `${ownerName}-${SPACE_NAME}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const answer = await fetch(`https://${space}.hf.space/gradio_api${path}`, {
     method: request.method,

@@ -10,8 +10,8 @@ import { describeEpisode } from '../model/format';
 
 interface FeedEpisodeRowProps {
   episode: FeedEpisode;
-  /** Where the episode is, if the user has prepared it. */
-  saved: 'onDevice' | 'away' | null;
+  /** Whether the user has prepared the episode, and also downloaded it. */
+  saved: 'inLibrary' | 'onDevice' | null;
   onPress: () => void;
 }
 
@@ -35,7 +35,13 @@ export function FeedEpisodeRow({ episode, saved, onPress }: FeedEpisodeRowProps)
           {details.filter(Boolean).join(' · ')}
         </AppText>
       </View>
-      {saved && <Feather name={saved === 'away' ? 'download-cloud' : 'check'} size={22} color={theme.primary} />}
+      {saved && (
+        <Feather
+          name={saved === 'onDevice' ? 'check-circle' : 'check'}
+          size={22}
+          color={theme.primary}
+        />
+      )}
     </Pressable>
   );
 }

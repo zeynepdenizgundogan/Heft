@@ -59,6 +59,22 @@ export function createSync(repositories: Repositories, notebook: SharedNotebook)
       if (added.length + removed.length + positions.length > 0) onNews?.();
     };
 
+    /** So that every episode can be read without internet. Its audio comes only when asked for. */
+    const bringTranscripts = async () => {
+      for (const { id, hasTranscript } of await episodes.list()) {
+        if (hasTranscript || !synced.items.includes(id)) continue;
+        try {
+          await episodes.addTranscript(id, await notebook.transcript(session, id, signal));
+        } catch (error) {
+          // One that got lost must not hold up the others.
+          if (error instanceof ServerError && error.problem === 'gone') continue;
+          throw error;
+        }
+        onNews?.();
+      }
+    };
+
+    let full = false;
     try {
       await exchange(changes);
       for (const episode of uploads) {
@@ -69,10 +85,9 @@ export function createSync(repositories: Repositories, notebook: SharedNotebook)
           continue;
         }
         const transcript = await episodes.transcript(episode.id);
-        const audio = await episodes.audio(episode.id);
         // It may have been deleted meanwhile.
-        if (!transcript || !audio) continue;
-        await notebook.upload(session, episode.id, { transcript, audio }, signal);
+        if (!transcript) continue;
+        await notebook.upload(session, episode.id, transcript, signal);
         await exchange({
           since: synced.revision,
           added: [episodeItem(episode)],
@@ -81,10 +96,11 @@ export function createSync(repositories: Repositories, notebook: SharedNotebook)
         });
       }
     } catch (error) {
-      if (error instanceof ServerError && error.problem === 'full') return { full: true };
-      throw error;
+      if (!(error instanceof ServerError && error.problem === 'full')) throw error;
+      full = true;
     }
-    return { full: false };
+    await bringTranscripts();
+    return { full };
   };
 }
 

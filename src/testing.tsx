@@ -9,6 +9,7 @@ import {
   type Account,
   type AppData,
   type Episode,
+  type PodcastAudio,
   type PodcastHelper,
   type Preferences,
   type Repositories,
@@ -34,10 +35,11 @@ import ReaderRoute from './app/reader/[textId]';
 interface InitialData {
   words?: SavedWord[];
   library?: AppData['library'];
-  /** Without a transcript, only Heft's server has the episode's files. */
-  episodes?: { episode: Episode; transcript: Transcript | null }[];
+  /** Without a transcript, only Heft's server has it. `onDevice` is about the audio. */
+  episodes?: { episode: Episode; transcript: Transcript | null; onDevice?: boolean }[];
   preferences?: Partial<Preferences>;
   podcastHelper?: Partial<PodcastHelper>;
+  podcastAudio?: Partial<PodcastAudio>;
   /** Who is logged in when the app opens. Null shows the log-in page. */
   session?: Session | null;
   account?: Partial<Account>;
@@ -52,6 +54,9 @@ const unexpected = () => Promise.reject(new Error('This test did not expect to u
 export function memoryData(initial: InitialData = {}) {
   let words = initial.words ?? [];
   let episodes = initial.episodes ?? [];
+  const change = (id: string, part: Partial<(typeof episodes)[number]>) => {
+    episodes = episodes.map((entry) => (entry.episode.id === id ? { ...entry, ...part } : entry));
+  };
   let preferences: Preferences = { ...DEFAULT_PREFERENCES, ...initial.preferences };
   let session = initial.session === undefined ? OWNER : initial.session;
   const repositories: Repositories = {
@@ -68,7 +73,11 @@ export function memoryData(initial: InitialData = {}) {
     episodes: {
       list: async () =>
         episodes
-          .map(({ episode, transcript }) => ({ ...episode, onDevice: transcript !== null }))
+          .map(({ episode, transcript, onDevice = false }) => ({
+            ...episode,
+            hasTranscript: transcript !== null,
+            onDevice,
+          }))
           .sort((a, b) => b.addedAt - a.addedAt),
       put: async (episode) => {
         episodes = [...episodes, { episode, transcript: null }];
@@ -76,16 +85,13 @@ export function memoryData(initial: InitialData = {}) {
       add: async (episode, transcript) => {
         episodes = [...episodes.filter((one) => one.episode.id !== episode.id), { episode, transcript }];
       },
-      addFiles: async (id, transcript) => {
-        episodes = episodes.map((entry) =>
-          entry.episode.id === id ? { ...entry, transcript } : entry,
-        );
-      },
+      addTranscript: async (id, transcript) => change(id, { transcript }),
+      addAudio: async (id) => change(id, { onDevice: true }),
       audio: async () => new ArrayBuffer(1),
       transcript: async (id) =>
         episodes.find(({ episode }) => episode.id === id)?.transcript ?? null,
       openAudio: async (id) =>
-        episodes.some(({ episode, transcript }) => episode.id === id && transcript)
+        episodes.some(({ episode, onDevice }) => episode.id === id && onDevice)
           ? { uri: `memory:${id}`, close: () => undefined }
           : null,
       setPosition: async (id, position, listenedAt) => {
@@ -95,11 +101,7 @@ export function memoryData(initial: InitialData = {}) {
             : entry,
         );
       },
-      removeFiles: async (id) => {
-        episodes = episodes.map((entry) =>
-          entry.episode.id === id ? { ...entry, transcript: null } : entry,
-        );
-      },
+      removeAudio: async (id) => change(id, { onDevice: false }),
       remove: async (id) => {
         episodes = episodes.filter(({ episode }) => episode.id !== id);
       },
@@ -120,7 +122,7 @@ export function memoryData(initial: InitialData = {}) {
     notebook: {
       sync: unexpected,
       upload: unexpected,
-      download: unexpected,
+      transcript: unexpected,
       ...initial.notebook,
     },
     account: {
@@ -141,10 +143,11 @@ export function memoryData(initial: InitialData = {}) {
     podcastHelper: {
       find: unexpected,
       episodes: unexpected,
-      audio: unexpected,
+      fetchAudio: unexpected,
       transcript: unexpected,
       ...initial.podcastHelper,
     },
+    podcastAudio: { link: unexpected, download: unexpected, ...initial.podcastAudio },
   };
   return data;
 }

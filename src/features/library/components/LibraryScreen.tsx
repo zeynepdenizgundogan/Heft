@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
-import { EpisodeCard, useEpisodes } from '@/features/podcasts';
+import { DownloadableEpisode, useEpisodes } from '@/features/podcasts';
 import { ServerFull } from '@/features/sync';
 import { strings } from '@/shared/strings';
 import { spacing } from '@/shared/theme';
@@ -22,7 +22,7 @@ export function LibraryScreen() {
         data={episodes ?? []}
         keyExtractor={({ id }) => id}
         contentContainerStyle={styles.list}
-        renderItem={({ item }) => <EpisodeCard episode={item} />}
+        renderItem={({ item }) => <DownloadableEpisode episode={item} />}
         ListHeaderComponent={
           <View style={styles.header}>
             <AppText variant="heading" accessibilityRole="header">
