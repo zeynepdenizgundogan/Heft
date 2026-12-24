@@ -108,6 +108,7 @@ test('opening a book does not change the page, also where that page can’t be a
   await expect(page.getByText(/Page 18$/)).toBeVisible();
   await page.getByRole('button', { name: /^Bilder/ }).tap();
   await expect(page.getByText('Das ist die Seite Nummer 18.')).toBeVisible();
+  await expect(page.getByLabel('Page 18 of 20')).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).tap();
   await expect(page.getByText(/Page 18$/)).toBeVisible();
   expect(kept!.book.page).toBe(17);
