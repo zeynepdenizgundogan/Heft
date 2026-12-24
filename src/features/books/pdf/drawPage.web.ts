@@ -1,14 +1,17 @@
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 
-/** iPhones and iPads refuse larger canvases, and several pages are drawn at once. */
-const MOST_PIXELS = 12_000_000;
+import { empty } from './canvas.web';
 
-/** Draws a page as wide as `width` into `holder`. The old picture stays until the new one is ready. */
+/** iPhones and iPads refuse larger canvases. */
+const MOST_PIXELS = 12_000_000;
+/** Sharp also after zooming in with two fingers. */
+const SHARP = 2;
+
+/** Draws a page as wide as `holder`. The old picture stays until the new one is ready. */
 export function drawPage(
   pdf: PDFDocumentProxy,
   index: number,
   holder: HTMLElement,
-  width: number,
   onFail: (error: unknown) => void,
 ): () => void {
   let stopped = false;
@@ -18,11 +21,12 @@ export function drawPage(
     if (stopped) return;
     const size = page.getViewport({ scale: 1 });
     const most = Math.sqrt(MOST_PIXELS / (size.width * size.height));
-    const viewport = page.getViewport({ scale: Math.min((width / size.width) * devicePixelRatio, most) });
+    const wanted = (holder.clientWidth / size.width) * devicePixelRatio * SHARP;
+    const viewport = page.getViewport({ scale: Math.min(wanted, most) });
     const canvas = document.createElement('canvas');
     canvas.width = Math.floor(viewport.width);
     canvas.height = Math.floor(viewport.height);
-    canvas.style.cssText = 'display: block; width: 100%; height: 100%';
+    canvas.style.cssText = 'display: block; width: 100%';
     task = page.render({ canvas, viewport });
     try {
       await task.promise;
@@ -44,12 +48,6 @@ export function drawPage(
     stopped = true;
     task?.cancel();
   };
-}
-
-/** Safari keeps the memory of a canvas for a while, unless it has no size. */
-function empty(canvas: HTMLCanvasElement) {
-  canvas.width = 0;
-  canvas.height = 0;
 }
 
 export function clearPage(holder: HTMLElement) {

@@ -4,12 +4,12 @@ import type { Book, Shelf } from '@/data';
 import { memoryData, renderApp } from '@/testing';
 
 import { strings } from '../strings';
-import type { BookPagesProps } from './BookPages';
+import type { BookTextProps } from './BookText';
 
-jest.mock('./BookPages', () => {
+jest.mock('./BookText', () => {
   const { Text } = jest.requireActual('react-native');
   return {
-    BookPages: ({ firstPage, onTurn }: BookPagesProps) => (
+    BookText: ({ firstPage, onTurn }: BookTextProps) => (
       <Text onPress={() => onTurn(10)}>{`opened at ${firstPage}`}</Text>
     ),
   };

@@ -1,9 +1,16 @@
 import { useState } from 'react';
 
-import { useData, type Book } from '@/data';
+import { useData, type Book, type BookContents, type UnreadBook } from '@/data';
 import { useServerCall } from '@/features/account';
 
 import { explain } from '../model/explain';
+import { readBook } from '../pdf/readBook';
+
+/** For a book that was added before Heft had a reader. */
+async function readNow({ file, glossary }: UnreadBook, signal?: AbortSignal): Promise<BookContents> {
+  const { parts, pictures } = await readBook(file, { signal });
+  return { parts, pictures, glossary };
+}
 
 /** Brings a book to this device. `progress` is in percent, or null when nothing is on its way. */
 export function useDownloadBook(book: Book, onDone: () => void) {
@@ -13,7 +20,8 @@ export function useDownloadBook(book: Book, onDone: () => void) {
   const download = () => {
     setPart(0);
     void run(async (session, { signal }) => {
-      const contents = await bookshelf.download(session, book, { signal, onProgress: setPart });
+      const got = await bookshelf.download(session, book, { signal, onProgress: setPart });
+      const contents = 'parts' in got ? got : await readNow(got, signal);
       if (signal?.aborted) return;
       await books?.add(book, contents);
       onDone();

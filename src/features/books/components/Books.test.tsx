@@ -4,20 +4,23 @@ import { ServerError, type Book, type Bookshelf } from '@/data';
 import { strings as shared } from '@/shared/strings';
 import { memoryData, OWNER, renderApp } from '@/testing';
 
+import type { readBook, Reading, ReadOptions } from '../pdf/readBook';
 import { strings } from '../strings';
 
 const STORY = 'Es war einmal ein Mann. Er fuhr mit vielen Zügen durch das ganze Land.';
-let mockPages: string[] | Promise<string[]> | Error = [STORY];
+const reading = (...texts: string[]): Reading => ({
+  pages: texts.length,
+  parts: texts.map((text, page) => ({ page, kind: 'text', text })),
+  pictures: [],
+});
+let mockRead: typeof readBook;
 jest.mock('../pdf/pickPdf', () => ({
   pickPdf: async () => ({ name: 'Der_Mann im Zug.pdf', file: new ArrayBuffer(2_500_000) }),
 }));
-jest.mock('../pdf/readPages', () => ({
-  readPages: async () => {
-    if (mockPages instanceof Error) throw mockPages;
-    return mockPages;
-  },
+jest.mock('../pdf/readBook', () => ({
+  readBook: (...args: Parameters<typeof readBook>) => mockRead(...args),
 }));
-beforeEach(() => (mockPages = [STORY]));
+beforeEach(() => (mockRead = async () => reading(STORY)));
 
 const book = (id: string, more: Partial<Book> = {}): Book => ({
   id, title: `Book ${id}`, pages: 64, size: 12_000_000, addedAt: 1, page: 0, pageAt: 0, ...more,
@@ -63,8 +66,9 @@ describe('adding a book', () => {
 
     const [added] = (await data.bookshelf.list(OWNER, [])).books;
     expect(added).toMatchObject({ title: 'Der Mann', pages: 1, size: 2_500_000 });
-    const { glossary } = (await data.books!.open(added!.id))!;
+    const { glossary, parts } = (await data.books!.open(added!.id))!;
     expect(glossary).toEqual({ Zügen: { word: 'der Zug', meaning: 'train' } });
+    expect(parts).toEqual([{ page: 0, kind: 'text', text: STORY }]);
   });
 
   it('does not add a book twice when the first try arrived without an answer', async () => {
@@ -85,26 +89,53 @@ describe('adding a book', () => {
   });
 
   it('stays closed when the user closes it while the book is read', async () => {
-    let finish: (pages: string[]) => void = () => {};
-    mockPages = new Promise((resolve) => (finish = resolve));
+    let finish: (book: Reading) => void = () => {};
+    let signal: AbortSignal | undefined;
+    mockRead = (_file, options) => {
+      signal = options?.signal;
+      return new Promise((resolve) => (finish = resolve));
+    };
     await renderApp(memoryData({ books: [] }), '/library');
     await press(strings.add);
     expect(await screen.findByText(strings.reading)).toBeTruthy();
     await press(shared.common.close);
-    await act(async () => finish([STORY]));
+    expect(signal?.aborted).toBe(true);
+    await act(async () => finish(reading(STORY)));
     expect(screen.queryByLabelText(strings.name)).toBeNull();
   });
 
-  it('refuses pictures of pages, and what it can’t open', async () => {
-    mockPages = ['', ''];
+  it('tells how far it is, and that pictures of pages take longer', async () => {
+    let tell: ReadOptions['onProgress'];
+    mockRead = (_file, options) => {
+      tell = options?.onProgress;
+      return new Promise(() => {});
+    };
+    await renderApp(memoryData({ books: [] }), '/library');
+    await press(strings.add);
+    await act(async () => tell?.({ page: 3, pages: 64, scanned: false }));
+    expect(screen.getByText(strings.readingPage(3, 64))).toBeTruthy();
+    await act(async () => tell?.({ page: 4, pages: 64, scanned: true }));
+    expect(screen.getByText(strings.scanning)).toBeTruthy();
+    expect(screen.getByText(strings.readingPage(4, 64))).toBeTruthy();
+  });
+
+  it('refuses a book without words, and what it can’t open', async () => {
+    mockRead = async () => reading('', '');
     await renderApp(memoryData({ books: [] }), '/library');
     await press(strings.add);
     expect(await screen.findByText(strings.noText)).toBeTruthy();
     expect(screen.queryByRole('button', { name: strings.save })).toBeNull();
     await press(shared.common.close);
-    mockPages = new Error('InvalidPDFException');
+    mockRead = async () => Promise.reject(new Error('InvalidPDFException'));
     await press(strings.add);
     expect(await screen.findByText(strings.unreadable)).toBeTruthy();
+  });
+
+  it('says when it needs internet to read pictures', async () => {
+    mockRead = async () => Promise.reject(new ServerError('offline'));
+    await renderApp(memoryData({ books: [] }), '/library');
+    await press(strings.add);
+    expect(await screen.findByText(strings.problems.offline)).toBeTruthy();
   });
 
   it('stops when the user closes the sheet', async () => {
@@ -147,6 +178,16 @@ describe('the page of a book', () => {
     await press(strings.downloadIt);
     expect(await screen.findByLabelText(strings.spokenPlace(1, 64))).toBeTruthy();
     expect(await data.books!.open('a')).not.toBeNull();
+  });
+
+  it('reads a book from before the reader when it is downloaded', async () => {
+    const glossary = { Zug: { word: 'der Zug', meaning: 'train' } };
+    const download = async () => ({ file: new ArrayBuffer(3), glossary });
+    const data = memoryData({ books: [{ book: book('a') }], bookshelf: { download } });
+    await renderApp(data, '/book/a');
+    await press(strings.downloadIt);
+    expect(await screen.findByLabelText(strings.spokenPlace(1, 64))).toBeTruthy();
+    expect(await data.books!.open('a')).toEqual({ parts: reading(STORY).parts, pictures: [], glossary });
   });
 
   it('makes room on this device only', async () => {
