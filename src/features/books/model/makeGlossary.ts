@@ -1,8 +1,9 @@
 import type { BookPart, Glossary, WordForms } from '@/data';
 import { parseText } from '@/features/reader';
 
-export const textsOf = (parts: BookPart[]): string[] =>
-  parts.flatMap((part) => (part.kind === 'picture' ? [] : part.text));
+import { textOf } from './textOf';
+
+export const textsOf = (parts: BookPart[]): string[] => parts.map(textOf).filter(Boolean);
 
 /** The base form and short meaning of the words of a book, as the podcast helper makes it for an episode. */
 export function makeGlossary(texts: string[], { words, forms }: WordForms): Glossary {

@@ -1,8 +1,8 @@
 import { ServerError } from '@/data';
 import { baseUrl } from '@/shared/lib/baseUrl';
 
-import type { Line } from '../model/lines';
-import { scannedLines } from '../model/scannedLines';
+import type { Line, Piece } from '../model/lines';
+import { scannedLines, scannedPieces } from '../model/scannedLines';
 
 /** From `tools/make-installable.mjs`. They are not kept for reading without internet, because they are large. */
 const FILES = `${baseUrl}/tesseract`;
@@ -28,9 +28,9 @@ export async function startScanner() {
   const { setParameters, recognize, terminate } = worker;
   await setParameters({ tessedit_pageseg_mode: PSM.AUTO });
   return {
-    async read(canvas: HTMLCanvasElement): Promise<Line[]> {
+    async read(canvas: HTMLCanvasElement): Promise<{ lines: Line[]; pieces: Piece[] }> {
       const { data } = await recognize(canvas, {}, { blocks: true, text: false });
-      return scannedLines(data.blocks, canvas.width);
+      return { lines: scannedLines(data.blocks, canvas.width), pieces: scannedPieces(data.blocks, canvas.width) };
     },
     stop: () => void terminate(),
   };

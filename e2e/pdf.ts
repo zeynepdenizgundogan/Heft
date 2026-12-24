@@ -6,8 +6,8 @@ interface PdfPicture {
 }
 
 interface PdfPage {
-  /** A line with `#` in front is large. */
-  lines: string[];
+  /** A line with `#` in front is large. One with a place, in points from the left and from above, moves no other. */
+  lines: (string | { text: string; x: number; y: number })[];
   picture?: PdfPicture;
 }
 
@@ -23,10 +23,13 @@ export function makePdf(pages: PdfPage[]): Buffer {
   for (const [index, { lines, picture }] of pages.entries()) {
     const [content, image] = [5 + index * 3, 6 + index * 3];
     let below = HEIGHT - 60;
+    const write = (words: string, size: number, x: number, y: number) =>
+      `BT /F1 ${size} Tf ${x} ${y} Td (${words.replace(/[()\\]/g, '\\$&')}) Tj ET`;
     const text = lines.map((line) => {
+      if (typeof line !== 'string') return write(line.text, 12, line.x, HEIGHT - line.y);
       const [size, words] = line.startsWith('#') ? [22, line.slice(1)] : [12, line];
       below -= size * 1.5;
-      return `BT /F1 ${size} Tf 40 ${below} Td (${words.replace(/[()\\]/g, '\\$&')}) Tj ET`;
+      return write(words, size, 40, below);
     });
     if (picture) {
       const [x, y, width, height] = picture.place;

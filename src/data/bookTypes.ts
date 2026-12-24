@@ -30,9 +30,21 @@ export type BookPart = { page: number } & (
   | { kind: 'heading'; text: string }
   /** `turns` are the pages that begin inside of it, and how many of its words come before. */
   | { kind: 'text'; text: string; turns?: { page: number; word: number }[] }
-  /** `picture` is its place in `pictures`. The size is in pixels. */
-  | { kind: 'picture'; picture: number; width: number; height: number }
+  /**
+   * `picture` is its place in `pictures`. The size is in pixels. With `lines` it is a whole page that stays
+   * as it was printed, and they are where its words are.
+   */
+  | { kind: 'picture'; picture: number; width: number; height: number; lines?: PrintedLine[] }
 );
+
+/** All numbers are widths of the page. `bottom` is the line the letters stand on. */
+export interface PrintedLine {
+  text: string;
+  left: number;
+  right: number;
+  bottom: number;
+  height: number;
+}
 
 /** What Heft read from a PDF. This is what a device keeps. */
 export interface BookContents {

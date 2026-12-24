@@ -96,3 +96,20 @@ it('puts pictures between the lines around them, and goes on with the text after
 it('has nothing to say about empty pages', () => {
   expect(makeParts([page([]), page([])])).toEqual([]);
 });
+
+describe('a page that stays as it was printed', () => {
+  const run = { text: 'Ich ___ müde.', left: 0.1, right: 0.4, bottom: 0.2, height: 0.02 };
+  const printed = { ...page(['Ich ___ müde.']), printed: { picture: 7, size: { width: 1400, height: 1980 }, runs: [run] } };
+
+  it('is one picture with its lines, and the text around it does not go on through it', () => {
+    const [before, middle, after] = makeParts([page([FULL]), printed, page([`f${FULL}`])]);
+    expect(before).toEqual({ page: 0, kind: 'text', text: FULL });
+    expect(middle).toEqual({ page: 1, kind: 'picture', picture: 7, width: 1400, height: 1980, lines: [run] });
+    expect(after).toEqual({ page: 2, kind: 'text', text: `f${FULL}` });
+  });
+
+  it('does not say how large the letters of a story are', () => {
+    const large = Array.from({ length: 5 }, () => ({ ...printed, lines: printed.lines.map((line) => ({ ...line, text: FULL, height: 0.01 })) }));
+    expect(makeParts([...large, page([FULL, 'Ja.'])]).at(-1)).toMatchObject({ kind: 'text' });
+  });
+});

@@ -73,7 +73,7 @@ Expo's docs may be blocked in cloud sessions. The same pages are at `https://raw
 
 - **Text**: something to read. **Library**: all texts. **Glossary**: a text's words with their dictionary form and meaning.
 - **Podcast**, **episode**: an episode has audio and a **transcript**, which is a list of sentences with their times and a glossary. The transcript is on every device and on Heft's server. The audio plays from the podcast's own address, until the owner **downloads** it. Then the episode is **on this device**.
-- **Book**: a PDF of the owner, read as text and pictures in Heft's own reader. It is on Heft's server until they delete it, and its text and pictures are on a device only after they **download** it there. The **original page** is the page of the PDF. It is personal and never enters the repo.
+- **Book**: a PDF of the owner, read as text and pictures in Heft's own reader. It is on Heft's server until they delete it, and its text and pictures are on a device only after they **download** it there. The **original page** is the page of the PDF. A **printed page** is one with exercises, tables or columns, which the reader shows as it was printed. It is personal and never enters the repo.
 - **Podcast helper**: the owner's private Hugging Face Space that prepares episodes.
 - **Account**: the owner's email and password on Heft's server. There is only one. **Session**: being logged in on one device. **Stay signed in**: the session outlives closing Heft.
 - **Saved word**: a word the user kept, with its article, meaning, details and notes. Words from before the dictionary have the sentence they were tapped in instead of details.
