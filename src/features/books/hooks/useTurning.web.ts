@@ -6,7 +6,7 @@ const FAR = 50;
 export function useTurning(step: (direction: 1 | -1) => void) {
   const start = useRef<{ x: number; y: number } | null>(null);
   const press = useEffectEvent(({ key, target }: KeyboardEvent) => {
-    if (target instanceof HTMLInputElement || document.querySelector('[role=dialog]')) return;
+    if (target instanceof HTMLInputElement || document.querySelector('[aria-modal=true]')) return;
     if (key === 'ArrowRight') step(1);
     if (key === 'ArrowLeft') step(-1);
   });
