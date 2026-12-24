@@ -24,13 +24,15 @@
     "bindings": [
       { "name": "ACCOUNT", "class_name": "Account" },
       { "name": "NOTEBOOK", "class_name": "Notebook" },
-      { "name": "EPISODE_FILES", "class_name": "EpisodeFiles" }
+      { "name": "EPISODE_FILES", "class_name": "EpisodeFiles" },
+      { "name": "BOOKSHELF", "class_name": "Bookshelf" }
     ]
   },
   // Never edit an entry that has been published. Add a new one.
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Account"] },
-    { "tag": "v2", "new_sqlite_classes": ["Notebook", "EpisodeFiles"] }
+    { "tag": "v2", "new_sqlite_classes": ["Notebook", "EpisodeFiles"] },
+    { "tag": "v3", "new_sqlite_classes": ["Bookshelf"] }
   ],
   // A test link has these settings. Its account and notebook are its own and start empty.
   "previews": {
@@ -39,7 +41,8 @@
       "bindings": [
         { "name": "ACCOUNT", "class_name": "Account" },
         { "name": "NOTEBOOK", "class_name": "Notebook" },
-        { "name": "EPISODE_FILES", "class_name": "EpisodeFiles" }
+        { "name": "EPISODE_FILES", "class_name": "EpisodeFiles" },
+        { "name": "BOOKSHELF", "class_name": "Bookshelf" }
       ]
     }
   }

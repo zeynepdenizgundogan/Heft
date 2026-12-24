@@ -41,6 +41,10 @@ class Dictionary:
         # Inside a sentence a capital means a noun, so that reading is the more certain one.
         return openers | entries
 
+    def forms(self) -> set[str]:
+        """Every form it knows, in small letters."""
+        return {*self._meanings, *self._base_forms}
+
     def _look_up(self, word: str, may_be_noun: bool) -> dict | None:
         written = word.lower()
         bases = self._base_forms.get(written, [])

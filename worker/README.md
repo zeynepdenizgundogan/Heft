@@ -27,6 +27,11 @@ Every branch that is pushed gets its own address, `https://<branch>-heft.<accoun
 | `POST /sync` with `{since, added, removed, positions}` | Takes a device's changes and answers with everything new since `since` (see `src/notebook.ts`) |
 | `POST /words` with `{words}` | Answers the dictionary's entries of at most 40 base forms, without the ones it does not have |
 | `/episodes/<id>/transcript` | `POST` keeps and `GET` returns the transcript of an episode, at most 2 MB |
+| `POST /books` with `{places}` | Takes the page where the owner stopped in each book, and answers the books and how much room they use |
+| `POST /books/<id>` with the title, size and glossary | Announces a book. Its pieces of 1 MB follow with `POST /books/<id>/<number>`, and it is listed when all are there |
+| `GET /books/<id>/<number>`, `GET /books/<id>/glossary` | A piece of the book, and its words with their base form and short meaning |
+| `POST /books/<id>/delete` | Deletes the book and everything about it |
+| `GET /forms` | Every form of the German words, from which the app makes the glossary of a new book |
 | `POST /audio` with `{feed, feedId}` | Answers `{path}`, a signed link to the audio of an episode, without inserted ads when the site has such a copy |
 | `GET /audio/...` | That link. Works for 12 hours, and takes a `Range` header |
 | `/podcast/call/...` | Passed on to the helper |
@@ -36,3 +41,5 @@ Everything but the first line and the link needs `Authorization: Bearer <token>`
 ## The dictionary
 
 `dictionary/` is made by `tools/dictionary/build.py`, which says where its data comes from. Cloudflare keeps the files next to the server, which reads only the ones it needs. A word's file is found with a small hash that both sides know.
+
+`dictionary/forms/all.json` is made by `tools/dictionary/forms.py`. The app gets it only when the owner adds a book, to find the base form and short meaning of the words in it.

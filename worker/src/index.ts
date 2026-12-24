@@ -1,6 +1,7 @@
-/** Heft's server: the owner's account, their words and episodes, and the way to the podcast helper. */
+/** Heft's server: the owner's account, their words, episodes and books, and the way to the podcast helper. */
 import type { Credentials, SignIn } from './account';
 import { handleAudio, handleAudioLink } from './audio';
+import { handleBooks, handleForms } from './books';
 import { handleWords } from './dictionary';
 import type { Env } from './env';
 import { handleSync, handleTranscript } from './library';
@@ -9,6 +10,7 @@ import { refuse } from './refuse';
 import { handleSite, isForSite } from './site';
 
 export { Account } from './account';
+export { Bookshelf } from './bookshelf';
 export { EpisodeFiles } from './episodeFiles';
 export { Notebook } from './notebook';
 
@@ -61,6 +63,8 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (request.method === 'POST' && pathname === '/audio') return handleAudioLink(request, env);
   if (request.method === 'POST' && pathname === '/sync') return handleSync(request, env);
   if (request.method === 'POST' && pathname === '/words') return handleWords(request, env);
+  if (request.method === 'GET' && pathname === '/forms') return handleForms(env);
+  if (/^\/books(\/|$)/.test(pathname)) return handleBooks(pathname, request, env);
   if (pathname.startsWith('/episodes/')) return handleTranscript(pathname, request, env);
   return refuse(404, 'unknown');
 }

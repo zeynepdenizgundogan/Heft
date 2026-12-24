@@ -8,7 +8,6 @@ and `sentences.json` is a list of [German, English] from https://tatoeba.org (CC
 
 import gzip
 import json
-import shutil
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -68,8 +67,7 @@ def main(words_path: str, sentences_path: str) -> None:
         for part in entry:
             examples.add(word, part["kind"], part["senses"], "preposition" in found[word])
         files[file_of(word)][word] = entry
-    shutil.rmtree(OUT, ignore_errors=True)
-    OUT.mkdir(parents=True)
+    OUT.mkdir(parents=True, exist_ok=True)
     for number, words in enumerate(files):
         (OUT / f"{number}.json").write_text(json.dumps(words, ensure_ascii=False, separators=(",", ":")))
     print(len(found), "words")
