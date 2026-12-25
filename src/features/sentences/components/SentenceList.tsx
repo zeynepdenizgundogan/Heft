@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ComponentType } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import type { SavedSentence } from '@/data';
@@ -13,8 +13,13 @@ import { strings } from '../strings';
 import { SavedSentenceRow } from './SavedSentenceRow';
 import { SentenceSheet } from './SentenceSheet';
 
+interface SentenceListProps {
+  /** What else to say about an open sentence. */
+  About: ComponentType<{ text: string }>;
+}
+
 /** The sentences of the notebook. */
-export function SentenceList() {
+export function SentenceList({ About }: SentenceListProps) {
   const theme = useTheme();
   const router = useRouter();
   const reducedMotion = useReducedMotion();
@@ -42,6 +47,7 @@ export function SentenceList() {
       {open && (
         <BottomSheet onClose={() => setOpen(null)} animated={!reducedMotion}>
           <SentenceSheet sentence={open} old={open} />
+          <About text={open.text} />
         </BottomSheet>
       )}
       {deleted && (

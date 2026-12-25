@@ -10,12 +10,15 @@ When something is wrong, find the feature here, open its folder, and run its tes
 | Reader | A text, and the sheet that opens when a word is tapped | `src/features/reader/` | Words, Sentences |
 | Podcasts | Find, prepare, play and download episodes | `src/features/podcasts/` | Reader, Sentences, Account |
 | Books | The owner's own PDFs: add, download, read, delete | `src/features/books/`, `src/data/books/` | Reader, Sentences, Account |
-| Notebook | The tab with everything the user kept, in the sections Words and Sentences | `src/features/notebook/` | Words, Sentences |
+| Notebook | The tab with everything the user kept, in the sections Words and Sentences | `src/features/notebook/` | Words, Sentences, Grammar |
 | Words | The saved words, looking a word up, notes | `src/features/words/` | Account |
 | Sentences | Marking a part of a text, its color and note, the saved sentences | `src/features/sentences/` | |
+| Grammar | Finds the grammar of a kept sentence and explains it in English | `src/features/grammar/` | Reader |
 | Sync | Keeps this device and the server the same | `src/features/sync/`, `src/data/sync/` | Account |
 
 How a book is read when it is added: `src/features/books/pdf/readBook.web.ts` goes through the pages, and the rules are in `model/`. `lines.ts` or `scannedLines.ts` make lines, `withoutMargins.ts` leaves out page numbers, `makeParts.ts` makes titles and paragraphs, and `pictureBoxes.ts` finds the pictures.
+
+How grammar is found: `src/features/grammar/model/findGrammar.ts` cuts the sentence into clauses and asks `order.ts` (where the verb stands), `verbs.ts` (tenses and verbs in two parts) and `cases.ts` (prepositions, genitive, reflexive). The explanations are in `strings.ts`.
 
 Inside a feature: `components/` is what is on the screen, `hooks/` gets and saves data, `model/` has the rules. A test is next to the file it tests and ends in `.test.ts` or `.test.tsx`.
 
