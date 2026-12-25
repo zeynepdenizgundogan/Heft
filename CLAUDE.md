@@ -81,4 +81,5 @@ Expo's docs may be blocked in cloud sessions. The same pages are at `https://raw
 - **Sentence**: a part of a text that the user marked and added to the notebook, as long as they like, with where it is from. Not to be confused with a sentence of a transcript.
 - **Mark**: a color at one place in one text. A sentence always has one. A word has one only where the user picked a color.
 - **Details**: what the dictionary says about a word. At most three meanings, each with what it needs (cases, prepositions, reflexive) and an easy **example** with its English.
+- **Grammar**: what the rules in Heft find in a kept sentence. Each finding has a **topic**, such as "Perfect", with an explanation written by hand.
 - **Notes**: what the user wrote about a saved word. Always shown apart from the details.

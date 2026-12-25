@@ -42,7 +42,7 @@ A phase starts only after the owner has approved the one before it. The app is f
      - Scanned books too: the device that adds one reads its words once, while Heft stays open
      - Only books that are read from front to back. Textbooks came later, see `feature/textbooks`.
    - `feature/book-highlights`: marking and colors in books, as in texts and episodes
-   - Later, to be discussed: explaining the grammar of kept sentences, perhaps with the free part of Gemini
+   - `feature/grammar`: an open sentence in the notebook shows its grammar, with a short explanation in English. By rules in the app, without internet, key or cost. A trial: the owner decides whether it stays.
    - `feature/textbooks`: books with exercises. Built as a proposal, for the owner to keep or to throw away.
      - A page with gaps to write in, a table or columns stays as it was printed. The stories in the same book are still text.
      - Its words can be tapped, marked and kept, as in a text. A button enlarges the page.
