@@ -38,6 +38,7 @@ export function TranscriptPage(props: TranscriptPageProps) {
   const { listProps, following, follow } = useFollow(current, {
     ready: fontSize !== null,
     animated: !reducedMotion,
+    playing: playback.playing,
   });
   const [selection, setSelection] = useState<{ sentence: number; token: number } | null>(null);
   /** The sound stops while a word is open, and while the user marks something. */
@@ -74,6 +75,10 @@ export function TranscriptPage(props: TranscriptPageProps) {
     },
     [follow, playFrom],
   );
+  const playHere = () => {
+    follow();
+    play();
+  };
   const selected = selection && paragraphs[selection.sentence];
 
   return (
@@ -121,7 +126,7 @@ export function TranscriptPage(props: TranscriptPageProps) {
         </MarkingArea>
       )}
       <PlayerBar
-        playback={playback}
+        playback={{ ...playback, play: playHere }}
         problem={source.problem}
         onBackToCurrent={following ? null : follow}
       />
