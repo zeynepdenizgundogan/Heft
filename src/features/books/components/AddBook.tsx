@@ -17,6 +17,7 @@ export function AddBook({ books, onAdded }: AddBookProps) {
   const reducedMotion = useReducedMotion();
   const { picked, pick, close, rename, add, progress, full, problem } = useAddBook(onAdded);
   const draft = picked.status === 'ready' ? picked.draft : null;
+  const printed = draft?.reading.parts.filter((part) => part.kind === 'picture' && part.lines).length ?? 0;
   const refused = picked.status === 'refused' ? picked.reason : problem;
   return (
     <>
@@ -36,6 +37,7 @@ export function AddBook({ books, onAdded }: AddBookProps) {
               <AppText color="textSecondary">
                 {strings.details(draft.book.pages, formatSize(draft.file.byteLength))}
               </AppText>
+              {printed > 0 && <AppText color="textSecondary">{strings.printed(printed)}</AppText>}
             </>
           )}
           {refused && (

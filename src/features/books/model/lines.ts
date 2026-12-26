@@ -13,6 +13,8 @@ export interface Line {
 export interface Piece extends Line {
   /** Whether the line ends after it. */
   ends: boolean;
+  /** Not written from left to right, as the name below a photo sometimes is. */
+  turned?: boolean;
 }
 
 export function linesOf(pieces: Piece[]): Line[] {

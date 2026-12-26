@@ -9,6 +9,7 @@ import { BottomSheet, IconButton } from '@/shared/ui';
 import { useBookView } from '../hooks/useBookView';
 import { usePlace } from '../hooks/usePlace';
 import type { TappedWord } from '../model/tappedWord';
+import { textOf } from '../model/textOf';
 import type { TextPlace } from '../model/textPlace';
 import { strings } from '../strings';
 import { BookText, type BookTextHandle } from './BookText';
@@ -53,10 +54,8 @@ function BookReader(props: BookReaderProps) {
   }, [busyRef, marking, selected]);
   const byPage = view === 'pages';
   const marks = useMarks(book.id);
-  const parts = useMemo(
-    () => contents.parts.map((part) => (part.kind === 'picture' ? '' : part.text)),
-    [contents],
-  );
+  // A sentence goes on in the next line of a printed page.
+  const parts = useMemo(() => contents.parts.map((part) => textOf(part).replaceAll('\n', ' ')), [contents]);
 
   if (showsOriginal) return <OriginalPage book={book} firstPage={page} onClose={() => setShowsOriginal(false)} />;
   return (

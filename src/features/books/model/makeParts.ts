@@ -17,6 +17,8 @@ interface PlacedPicture {
 export interface ReadPage {
   lines: Line[];
   pictures: PlacedPicture[];
+  /** The page stays as it was printed, as this picture. */
+  printed?: { picture: number; size: { width: number; height: number }; runs: Line[] };
 }
 
 const ENDS_SENTENCE = /[.!?:…]["“”»«‹›‘’')]*$/;
@@ -30,14 +32,21 @@ const COLUMN = 0.1;
 
 /** Makes the titles, paragraphs and pictures of a book from the lines of its pages. */
 export function makeParts(pages: ReadPage[]): BookPart[] {
-  const all = pages.flatMap(({ lines }) => lines);
+  // The letters of an exercise say nothing about those of a story.
+  const stories = pages.filter(({ printed }) => !printed);
+  const all = stories.flatMap(({ lines }) => lines);
   const usual = usualHeight(all);
-  const step = usualStep(pages);
+  const step = usualStep(stories);
   const width = usualWidth(all);
-  const parts: (BookPart | OpenText)[] = [];
+  const parts: (Extract<BookPart, { kind: 'picture' }> | OpenText)[] = [];
   let text: OpenText | null = null;
 
-  for (const [page, { lines, pictures }] of pages.entries()) {
+  for (const [page, { lines, pictures, printed }] of pages.entries()) {
+    if (printed) {
+      parts.push({ page, kind: 'picture', picture: printed.picture, ...printed.size, lines: printed.runs });
+      text = null;
+      continue;
+    }
     const waiting = pictures.toSorted((a, b) => a.top - b.top);
     const show = ({ picture, size }: PlacedPicture) => parts.push({ page, kind: 'picture', picture, ...size });
     /** Something is between this line and the one before. */
@@ -65,7 +74,7 @@ export function makeParts(pages: ReadPage[]): BookPart[] {
     waiting.forEach(show);
   }
   return parts.map((part) => {
-    if (!('lines' in part)) return part;
+    if (part.kind === 'picture') return part;
     const { page, kind, lines, turns } = part;
     const text = joinLines(lines);
     return kind === 'text' && turns.length > 0 ? { page, kind, text, turns } : { page, kind, text };

@@ -14,6 +14,8 @@ export const strings = {
   reading: 'Reading the book…',
   readingPage: (page: number, pages: number) => `Page ${page} of ${pages}`,
   scanning: 'The pages of this book are pictures. Heft reads their words once, which can take a few minutes. Keep this open.',
+  printed: (pages: number) =>
+    `${pages} ${pages === 1 ? 'page has' : 'pages have'} exercises, tables or columns. Heft shows ${pages === 1 ? 'it' : 'them'} as printed, and you can still tap the words.`,
   name: 'Title',
   save: 'Add book',
   sending: (percent: number) => `Sending the book… ${percent} %. Keep this open until it is done.`,
@@ -41,6 +43,9 @@ export const strings = {
   next: 'Next page',
   previous: 'Previous page',
   picture: 'Picture',
+  printedPage: (page: number) => `Page ${page}, as it was printed`,
+  enlarge: (page: number) => `Enlarge page ${page}`,
+  showAll: (page: number) => `Show all of page ${page}`,
   original: 'Original page',
   loadingOriginal: 'Getting the page…',
 

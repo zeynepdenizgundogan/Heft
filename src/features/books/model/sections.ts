@@ -1,5 +1,7 @@
 import type { BookPart } from '@/data';
 
+import { textOf } from './textOf';
+
 /** Some parts of a book: from `start` up to `end`, which is not in it. */
 export interface Section {
   start: number;
@@ -8,6 +10,8 @@ export interface Section {
 
 /** In letters. Only a few sections are on the screen at once, and this many letters are still fast. */
 const LONG = 6000;
+/** A page that stays as it was printed is a large picture. It counts as many letters. */
+const PRINTED = 2000;
 
 /** Divides a book at its chapters. A long chapter is divided where a page begins. */
 export function sectionsOf(parts: BookPart[]): Section[] {
@@ -22,6 +26,7 @@ export function sectionsOf(parts: BookPart[]): Section[] {
       letters = 0;
     }
     if (part.kind === 'text') letters += part.text.length;
+    if (part.kind === 'picture' && part.lines) letters += Math.max(PRINTED, textOf(part).length);
   }
   return sections;
 }

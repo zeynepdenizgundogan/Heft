@@ -6,10 +6,10 @@ import { useServerCall } from '@/features/account';
 import { explain, UnreadableError } from '../model/explain';
 import { readBook } from '../pdf/readBook';
 
-/** For a book that was added before Heft had a reader. */
+/** For a book that was added before Heft had a reader. Its colors are at places of the text, so it stays text. */
 async function readNow({ file, glossary }: UnreadBook, signal?: AbortSignal): Promise<BookContents> {
   try {
-    const { parts, pictures } = await readBook(file, { signal });
+    const { parts, pictures } = await readBook(file, { signal, printed: false });
     return { parts, pictures, glossary };
   } catch (error) {
     throw error instanceof ServerError ? error : new UnreadableError();

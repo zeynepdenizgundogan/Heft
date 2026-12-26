@@ -47,9 +47,8 @@ export async function cut(from: HTMLCanvasElement, box: Box) {
   return { size, file: await blob.arrayBuffer() };
 }
 
-/** The brightness of a page, small enough to look at every pixel. */
-export function grayOf(from: HTMLCanvasElement) {
-  const width = 200;
+/** The brightness of a page, `width` pixels wide. */
+export function grayOf(from: HTMLCanvasElement, width: number) {
   const height = Math.round((from.height / from.width) * width);
   const canvas = document.createElement('canvas');
   canvas.width = width;

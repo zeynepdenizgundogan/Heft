@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test';
 
 import { addAndOpen, choose, openLibrary } from './library';
 import { makePdf } from './pdf';
+import { isOnLetters, word } from './printed';
 import { createStorage, test } from './server';
 
 const PIXELS: [number, number] = [1240, 1757];
@@ -52,6 +53,23 @@ test('the words and the picture of a scanned book are read once', async ({ page 
   expect(Number(drawing[0])).toBeCloseTo(700 / 420, 0);
   const order = await parts.evaluate((area) => [...area.querySelectorAll('[data-place]')].map((part) => part.querySelector('img') ? 'picture' : part.textContent));
   expect(order.slice(-3)).toEqual(['Die Großmutter wohnte draußen im Wald.', 'picture', 'Dann kam der Wolf.']);
+});
+
+test('a scanned page with columns stays as it was printed, and its words can be tapped', async ({ page }) => {
+  test.setTimeout(90_000);
+  await openLibrary(page, createStorage());
+  const ratio = await page.evaluate(() => devicePixelRatio);
+  const column = (...lines: string[]) => `<div style="width: 240px">${lines.map((line) => `<p>${line}</p>`).join('')}</div>`;
+  const left = column('Anna wohnt in Bonn.', 'Sie arbeitet sehr viel.', 'Sie mag Musik und Tee.', 'Morgens trinkt sie Kaffee.');
+  const right = column('Paul wohnt in Wien.', 'Er kocht gern für alle.', 'Er mag Fußball und Bücher.', 'Der Mann fährt nach Hause.');
+  const jpeg = await photo(page, `<h1>Zwei Freunde</h1><div style="display: flex; gap: 20px">${left}${right}</div>`);
+  await addAndOpen(page, makePdf([asPage(jpeg, [620 * ratio, 878 * ratio])]));
+  await expect(page.getByRole('img', { name: 'Page 1, as it was printed' })).toBeVisible();
+  for (const name of ['Freunde', 'Bonn', 'Morgens', 'Paul', 'fährt']) {
+    expect(await isOnLetters(page, name), name).toBeGreaterThan(0.6);
+  }
+  await word(page, 'fährt').tap();
+  await expect(page.getByLabel('Meaning', { exact: true })).toHaveValue('to go');
 });
 
 test('the pictures of a book with text are between its paragraphs, and are not read', async ({ page }) => {

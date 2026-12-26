@@ -16,7 +16,7 @@ When something is wrong, find the feature here, open its folder, and run its tes
 | Grammar | Finds the grammar of a kept sentence and explains it in English | `src/features/grammar/` | Reader |
 | Sync | Keeps this device and the server the same | `src/features/sync/`, `src/data/sync/` | Account |
 
-How a book is read when it is added: `src/features/books/pdf/readBook.web.ts` goes through the pages, and the rules are in `model/`. `lines.ts` or `scannedLines.ts` make lines, `withoutMargins.ts` leaves out page numbers, `makeParts.ts` makes titles and paragraphs, and `pictureBoxes.ts` finds the pictures.
+How a book is read when it is added: `src/features/books/pdf/readBook.web.ts` goes through the pages, and the rules are in `model/`. `lines.ts` or `scannedLines.ts` make lines, `withoutMargins.ts` leaves out page numbers, `makeParts.ts` makes titles and paragraphs, and `pictureBoxes.ts` finds the pictures. `printedPage.ts` decides which pages stay as they were printed, and `components/PrintedPage.web.tsx` shows them. `e2e/textbook.spec.ts` tests them.
 
 How grammar is found: `src/features/grammar/model/findGrammar.ts` cuts the sentence into clauses and asks `order.ts` (where the verb stands), `verbs.ts` (tenses and verbs in two parts) and `cases.ts` (prepositions, genitive, reflexive). The explanations are in `strings.ts`.
 

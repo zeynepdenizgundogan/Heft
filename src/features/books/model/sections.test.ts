@@ -24,3 +24,10 @@ it('finds the section of a part', () => {
   const sections = [{ start: 0, end: 5 }, { start: 5, end: 7 }];
   expect([0, 4, 5, 6, 99].map((part) => sectionAt(sections, part))).toEqual([0, 0, 1, 1, 1]);
 });
+
+it('has only a few printed pages in a section, because each is a large picture', () => {
+  const printed = (page: number): BookPart => ({ ...picture(page), lines: [] } as BookPart);
+  const sections = sectionsOf(Array.from({ length: 12 }, (_, page) => printed(page)));
+  expect(sections.length).toBeGreaterThan(2);
+  expect(sections[0]!.end).toBeLessThan(6);
+});
