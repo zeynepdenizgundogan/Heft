@@ -16,10 +16,10 @@ class PodcastError(Exception):
     """Something the listener can be told about."""
 
 
-def download(url: str, max_mb: int) -> bytes:
+def download(url: str, max_mb: int, client: str = "podcast-client") -> bytes:
     if urllib.parse.urlsplit(url).scheme not in ("http", "https"):
         raise PodcastError("That is not a web address.")
-    request = urllib.request.Request(url, headers={"User-Agent": "podcast-client"})
+    request = urllib.request.Request(url, headers={"User-Agent": client})
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
             data = response.read(max_mb * MB + 1)
