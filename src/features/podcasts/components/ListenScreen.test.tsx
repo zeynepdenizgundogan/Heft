@@ -133,11 +133,15 @@ it('stops following after scrolling by hand, until the user comes back', async (
   await fireEvent.scroll(list, scroll);
   expect(screen.queryByRole('button', { name: listen.backToCurrent })).toBeNull();
   // Holding a finger to mark something is not scrolling. The phone cancels the touch then.
-  await fireEvent(list, 'touchStart');
+  const touch = (type: string, pageY: number) =>
+    fireEvent(list, type, { nativeEvent: { touches: [{ pageY }] } });
+  await touch('touchStart', 400);
+  await touch('touchMove', 300);
   await fireEvent(list, 'touchCancel');
   await fireEvent.scroll(list, scroll);
   expect(screen.queryByRole('button', { name: listen.backToCurrent })).toBeNull();
-  await fireEvent(list, 'touchStart');
+  await touch('touchStart', 400);
+  await touch('touchMove', 300);
   await fireEvent.scroll(list, scroll);
   await press(listen.backToCurrent);
   expect(screen.queryByRole('button', { name: listen.backToCurrent })).toBeNull();
