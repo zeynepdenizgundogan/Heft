@@ -12,7 +12,7 @@ after(() => Promise.all(stops.map((stop) => stop())));
 function start(options = {}) {
   const asked = [];
   const outside = async (request) => {
-    asked.push({ url: request.url, token: request.headers.get('Authorization'), body: await request.text() });
+    asked.push({ method: request.method, url: request.url, token: request.headers.get('Authorization'), body: await request.text() });
     return options.outside?.(request) ?? Response.json({ name: 'Some_One', stage: 'RUNNING' });
   };
   const server = startServer({ secrets: options.secrets ?? secrets, outside });
@@ -67,6 +67,7 @@ test('passes calls on with the token, and nothing else', async () => {
   const { token } = await enter(server, '/signup');
   await server.send('POST', '/podcast/call/find', { token, body: { data: ['Easy German'] } });
   assert.deepEqual(server.asked.at(-1), {
+    method: 'POST',
     url: 'https://some-one-heft-podcast-helper.hf.space/gradio_api/call/find',
     token: 'Bearer hf_secret',
     body: '{"data":["Easy German"]}',
@@ -95,6 +96,29 @@ test('a helper that does not answer is a refusal, not a crash', async () => {
   const { token } = await enter(server, '/signup');
   const response = await server.send('POST', '/podcast/call/find', { token, body: { data: ['x'] } });
   assert.deepEqual([response.status, await response.json()], [502, { problem: 'helperRefused' }]);
+});
+
+test('a helper that sleeps is woken by opening its page, and only then', async () => {
+  let stage = 'SLEEPING';
+  const server = start({
+    outside: (request) => {
+      // It does not answer before it has started.
+      if (request.url.includes('hf.space')) throw new Error('no answer');
+      return Response.json({ name: 'Some_One', stage });
+    },
+  });
+  const { token } = await enter(server, '/signup');
+  const ask = async () => (await server.send('GET', '/podcast/stage', { token })).json();
+  assert.deepEqual(await ask(), { stage: 'SLEEPING' });
+  assert.deepEqual(server.asked.at(-1), {
+    method: 'GET',
+    url: 'https://some-one-heft-podcast-helper.hf.space/gradio_api/info',
+    token: 'Bearer hf_secret',
+    body: '',
+  });
+  stage = 'APP_STARTING';
+  assert.deepEqual(await ask(), { stage });
+  assert.match(server.asked.at(-1).url, /runtime$/);
 });
 
 test('says so while the secrets are missing', async () => {
