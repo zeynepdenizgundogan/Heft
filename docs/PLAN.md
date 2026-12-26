@@ -7,7 +7,7 @@ A phase starts only after the owner has approved the one before it. The app is f
    - Type a podcast's name, pick an episode, get a transcript made by free speech recognition
    - Preparing shows its steps, and an error gives the reason and a way to try again
    - An episode plays from the internet. A download button in the Library keeps its audio on the device, for listening offline. Without it, the episode can still be read offline, and words can be saved.
-   - The current sentence is marked and the page follows it. Scrolling by hand stops that until the owner taps "Back to current sentence".
+   - The current sentence is marked and the page follows it. Who scrolls by hand can look around: 5 seconds after that, the page goes back to the sound by itself.
    - A small play mark left of each sentence plays from there. Tapping a word pauses and opens the word sheet, and closing it goes on playing.
    - Five speeds, from 0.5× to 1.5×. An episode always opens at normal speed.
    - English meanings come from a free dictionary where it has the word
