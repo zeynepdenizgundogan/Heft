@@ -3,6 +3,7 @@ import { refuse } from './refuse';
 
 const HUB = 'https://huggingface.co/api';
 const SPACE_NAME = 'heft-podcast-helper';
+const WAKE_MS = 5_000;
 const CALL = /^\/call\/(find|episodes|audio|transcribe)(\/\w+)?$/;
 
 let ownerName: string | null = null;
@@ -25,15 +26,23 @@ async function passOn(path: string, request: Request, token: string): Promise<Re
     ownerName = (await answer.json<{ name: string }>()).name;
   }
 
+  const name = `${ownerName}-${SPACE_NAME}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const space = `https://${name}.hf.space/gradio_api`;
+
   if (path === '/stage') {
     const answer = await fetch(`${HUB}/spaces/${ownerName}/${SPACE_NAME}/runtime`, { headers });
     if (!answer.ok) return refuse(502, answer.status === 401 ? 'helperToken' : 'helperMissing');
-    return Response.json({ stage: (await answer.json<{ stage: string }>()).stage });
+    const { stage } = await answer.json<{ stage: string }>();
+    // Hugging Face starts a sleeping Space for a visitor, and a call alone was not enough once.
+    // The page answers only after the start, so nobody waits for it.
+    if (stage === 'SLEEPING') {
+      await fetch(`${space}/info`, { headers, signal: AbortSignal.timeout(WAKE_MS) }).catch(() => undefined);
+    }
+    return Response.json({ stage });
   }
 
   if (!CALL.test(path)) return refuse(404, 'unknown');
-  const space = `${ownerName}-${SPACE_NAME}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  const answer = await fetch(`https://${space}.hf.space/gradio_api${path}`, {
+  const answer = await fetch(`${space}${path}`, {
     method: request.method,
     headers: { ...headers, 'Content-Type': 'application/json' },
     body: request.method === 'POST' ? await request.text() : undefined,

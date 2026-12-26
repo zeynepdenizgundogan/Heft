@@ -23,7 +23,7 @@ Every branch that is pushed gets its own address, `https://<branch>-heft.<accoun
 | --- | --- |
 | `POST /signup`, `POST /login` with `{email, password, stay}` | Answers `{token}` |
 | `POST /logout` | Ends this device's session |
-| `GET /podcast/stage` | Whether the helper is awake |
+| `GET /podcast/stage` | Whether the helper is awake. If it sleeps, this wakes it up |
 | `POST /sync` with `{since, kinds, added, removed, positions}` | Takes a device's changes and answers with everything new since `since`, but only the kinds of things the device names (see `src/notebook.ts`) |
 | `POST /words` with `{words}` | Answers the dictionary's entries of at most 40 base forms, without the ones it does not have |
 | `/episodes/<id>/transcript` | `POST` keeps and `GET` returns the transcript of an episode, at most 2 MB |
