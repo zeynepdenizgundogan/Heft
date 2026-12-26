@@ -1,19 +1,43 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { FlatList } from 'react-native';
+import type { FlatList, GestureResponderEvent } from 'react-native';
 
 const RETRY_MS = 60;
+/** So long after the last scrolling by hand, the page goes back to the sentence that is spoken. */
+const RETURN_MS = 5000;
+/** A finger that rests on the page shakes less than this. */
+const SCROLL_PX = 10;
+
+const placeOf = ({ nativeEvent }: GestureResponderEvent) => nativeEvent.touches[0]?.pageY ?? 0;
 
 interface FollowOptions {
   /** The list is on the screen. */
   ready: boolean;
   animated: boolean;
+  playing: boolean;
 }
 
-/** Keeps the current sentence in view until the user scrolls by hand. */
-export function useFollow(current: number, { ready, animated }: FollowOptions) {
+/** Keeps the current sentence in view. Who scrolls by hand can look around for a while. */
+export function useFollow(current: number, { ready, animated, playing }: FollowOptions) {
   const list = useRef<FlatList>(null);
-  const touching = useRef(false);
+  const touchedAt = useRef(0);
+  const dragging = useRef(false);
   const [following, setFollowing] = useState(true);
+  const follow = useCallback(() => {
+    // The end of a touch gets lost when its row has left the page.
+    dragging.current = false;
+    setFollowing(true);
+  }, []);
+
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const returnLater = useCallback(() => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(follow, RETURN_MS);
+  }, [follow]);
+  const lookingAround = playing && !following;
+  useEffect(() => {
+    if (lookingAround) returnLater();
+    return () => clearTimeout(timer.current);
+  }, [lookingAround, returnLater]);
 
   const show = useCallback(
     (index: number) => {
@@ -35,17 +59,28 @@ export function useFollow(current: number, { ready, animated }: FollowOptions) {
     [show],
   );
 
+  const stopDragging = () => (dragging.current = false);
   /** Following scrolls the list too, so only a finger or a wheel counts as scrolling by hand. */
   const listProps = {
     ref: list,
     onScrollToIndexFailed,
-    onTouchStart: () => (touching.current = true),
-    onTouchEnd: () => (touching.current = false),
+    onTouchStart: (event: GestureResponderEvent) => {
+      dragging.current = false;
+      touchedAt.current = placeOf(event);
+    },
+    onTouchMove: (event: GestureResponderEvent) => {
+      if (Math.abs(placeOf(event) - touchedAt.current) > SCROLL_PX) dragging.current = true;
+    },
+    onTouchEnd: stopDragging,
     // The phone took over, because the user is marking something.
-    onTouchCancel: () => (touching.current = false),
-    onScroll: () => touching.current && setFollowing(false),
+    onTouchCancel: stopDragging,
+    onScroll: () => {
+      if (dragging.current) setFollowing(false);
+      // The page still rolls on after the finger has left.
+      if (lookingAround) returnLater();
+    },
     onWheel: () => setFollowing(false),
   };
 
-  return { listProps, following, follow: useCallback(() => setFollowing(true), []) };
+  return { listProps, following, follow };
 }
