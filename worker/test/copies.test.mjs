@@ -19,16 +19,23 @@ function mp3(seconds) {
   return file;
 }
 
-/** `lengths` are the seconds of the copies it gives, one after the other. The last is repeated. */
+/**
+ * `lengths` are the seconds of the copies it gives, one to each new listener. The last is repeated.
+ * Like the real site, it gives the same copy again to a listener with the same name.
+ */
 async function start(lengths, duration = '<itunes:duration>1:00</itunes:duration>') {
   let given = 0;
+  const listeners = new Map();
   const outside = (request) => {
     const { pathname } = new URL(request.url);
     if (pathname === '/feed') {
       return new Response(`<item><guid>ep</guid>${duration}<enclosure url="https://site.example/ep.mp3"/></item>`);
     }
     if (pathname === '/ep.mp3') {
-      const seconds = lengths[Math.min(given++, lengths.length - 1)];
+      given++;
+      const name = request.headers.get('User-Agent');
+      if (!listeners.has(name)) listeners.set(name, lengths[Math.min(listeners.size, lengths.length - 1)]);
+      const seconds = listeners.get(name);
       return new Response(null, { status: 302, headers: { Location: `/copy/${seconds}` } });
     }
     if (pathname === `/copy/${BROKEN}` && !request.headers.get('Range').startsWith('bytes=0-')) {

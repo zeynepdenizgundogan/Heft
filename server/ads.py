@@ -13,10 +13,13 @@ TOLERANCE = 1.5
 TRIES = 5
 
 
-def download_without_ad(download: Callable[[], bytes], seconds: int | None) -> bytes:
-    """The site gives another copy each time, and some have no ad. So it is worth asking again."""
-    for _ in range(TRIES):
-        mp3 = remove_inserted_ad(download(), seconds)
+def download_without_ad(download: Callable[[str], bytes], seconds: int | None) -> bytes:
+    """Some copies have no ad, so it is worth asking again.
+
+    The site gives a listener the same copy each time, so `download` gets another name for each try.
+    """
+    for number in range(1, TRIES + 1):
+        mp3 = remove_inserted_ad(download(f"podcast-client/{number}"), seconds)
         if _extra(_frames(mp3), seconds) <= TOLERANCE:
             break
     return mp3
