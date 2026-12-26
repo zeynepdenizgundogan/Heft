@@ -163,11 +163,19 @@ class Ads(unittest.TestCase):
         self.assertEqual(remove_inserted_ad(b"not an mp3" * 50, 30), b"not an mp3" * 50)
 
     def get(self, copies):
-        """What we end up with, and how often the site was asked."""
+        """What we end up with, and how often the site was asked. A listener gets the same copy again."""
         left = [b"".join(frames) for frames in copies]
-        mp3 = download_without_ad(lambda: left.pop(0), self.seconds)
+        listeners, asked = {}, []
+
+        def download(listener):
+            asked.append(listener)
+            if listener not in listeners:
+                listeners[listener] = left.pop(0)
+            return listeners[listener]
+
+        mp3 = download_without_ad(download, self.seconds)
         # Comparing two whole files that differ would take minutes.
-        return hash(mp3), len(copies) - len(left)
+        return hash(mp3), len(asked)
 
     def test_downloads_again_while_an_ad_can_not_be_cut(self):
         clean, unclear = self.before + self.after, self.before + self.ad + self.after
